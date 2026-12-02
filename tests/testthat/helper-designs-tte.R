@@ -140,8 +140,8 @@ ref_prob_hr <- list(
 # independent computation on grids of the observed times of the subjects
 # (convolutions by FFT and Richardson extrapolation;
 # ref_exact_tte_qdm.out). The references are accurate to about 1e-9 for
-# the analyses at a time (R1 to R3) and to about 1e-7 for those at an event
-# (R4, R5), which also integrate over the time of the analysis.
+# the analyses at a time (R1 to R3, R6) and to about 1e-7 for those at an
+# event (R4, R5), which also integrate over the time of the analysis.
 conduct_r2 <- conduct_tte(accrual_time = c(0, 6, 12), accrual_rate = c(1, 3),
                           dropout_time = c(0, 4),
                           dropout_hazard = c(0.02, 0.08), cut_time = 9)
@@ -179,6 +179,11 @@ ref_design_exact_tte <- function(name, gamma_go = 0.6, gamma_nogo = NULL,
     # Fixed control, milestone survival, analysis at the 4th event
     R5 = design_tte(8, 0, g, criterion = ms, milestone = 3,
                     conduct = conduct_r5, fixed_c = 0.72,
+                    approach = approach),
+    # External control data only, milestone survival (bound found by root
+    # finding), analysis during the enrollment, piecewise dropout hazard
+    R6 = design_tte(6, 0, g, g, ms, milestone = 3, conduct = conduct_r2,
+                    external_c = borrow(data_tte(20, 100), 0.5),
                     approach = approach)
   )
 }
@@ -227,5 +232,14 @@ ref_exact_tte <- list(
     go = matrix(c(0.00693706281599, 0.229138816792), 2),
     nogo = matrix(c(0.219185617282, 0.0333360572151), 2),
     both = matrix(c(0, 0), 2)
+  ),
+  R6 = list(
+    scenarios = data.frame(median_t = c(6, 12)),
+    gamma_go = c(0.6, 0.3), gamma_nogo = c(0.8, 0.4), tol = 1e-8,
+    go = matrix(c(0.524682931043, 0.756252655483, 0.803845160441,
+                  0.933557647221), 2),
+    nogo = matrix(c(0.0374943747458, 0.0083664622632, 0.260934020194,
+                    0.102748236351), 2),
+    both = matrix(c(0, 0, 0.0648306328833, 0.0363175414337), 2)
   )
 )

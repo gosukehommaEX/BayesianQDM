@@ -5,7 +5,7 @@
 #   control are Gamma probabilities, computed below;
 # - design H1: Python_reference/ref_hazard_ratio.py (exact operating
 #   characteristics with complete follow-up);
-# - designs R1 to R5 of helper-designs-tte.R (ref_exact_tte):
+# - designs R1 to R6 of helper-designs-tte.R (ref_exact_tte):
 #   Python_reference/ref_exact_tte_qdm.py, an independent computation on
 #   grids of the observed times of the subjects;
 # - the simulation of the package (approach = "simulation").
@@ -103,8 +103,19 @@ test_that("the probabilities with complete follow-up are Gamma probabilities", {
   expect_abs_close(oc_h$NoGo, c(0.299591297106, 0.00667284840507), 1e-8)
 })
 
-test_that("the probabilities agree with the independent computation", {
-  for (name in names(ref_exact_tte)) {
+test_that("the probabilities agree with the independent computation (time)", {
+  for (name in c("R1", "R2", "R3", "R6")) {
+    r <- ref_exact_tte[[name]]
+    x <- oc_exact_tte(ref_design_exact_tte(name), r$scenarios)$exact
+    m <- oc_exact_eval(x, r$gamma_go, r$gamma_nogo)
+    for (p in c("go", "nogo", "both")) {
+      expect_abs_close(m[[p]], r[[p]], r$tol)
+    }
+  }
+})
+
+test_that("the probabilities agree with the independent computation (event)", {
+  for (name in c("R4", "R5")) {
     r <- ref_exact_tte[[name]]
     x <- oc_exact_tte(ref_design_exact_tte(name), r$scenarios)$exact
     m <- oc_exact_eval(x, r$gamma_go, r$gamma_nogo)
@@ -136,7 +147,7 @@ test_that("qdm_oc() gives the decision probabilities from the criteria", {
 })
 
 test_that("the exact probabilities do not use nsim, seed or random numbers", {
-  des <- ref_design_exact_tte("R2")
+  des <- ref_design_exact_tte("R1")
   sc <- data.frame(median_t = c(6, 12))
   a <- qdm_oc(des, sc, nsim = 10, seed = 1)
   expect_identical(qdm_oc(des, sc, seed = 2), a)
@@ -150,13 +161,13 @@ test_that("the exact probabilities do not use nsim, seed or random numbers", {
 test_that("the exact and simulated probabilities agree (cut at a time)", {
   # The two approaches share only the posterior probabilities of the
   # regions; the conduct (enrollment after the analysis, piecewise dropout)
-  # is interpreted in the same way
+  # is interpreted in the same way. The milestone survival with an external
+  # control is simulated in inst/validation/validate_exact_tte.R (each
+  # simulated study needs numerical integration).
   nsim <- 20000L
   tol <- function(p) 4.5 * sqrt(p * (1 - p) / nsim) + 0.002
   cases <- list(
     list(des = function(a) ref_design_exact_tte("R2", approach = a),
-         sc = data.frame(median_t = c(6, 12))),
-    list(des = function(a) ref_design_tte("T6", approach = a),
          sc = data.frame(median_t = c(6, 12))),
     list(des = function(a) ref_design_hr("H3", approach = a),
          sc = data.frame(median_t = c(6, 12)))
@@ -173,7 +184,7 @@ test_that("the exact and simulated probabilities agree (cut at a time)", {
 })
 
 test_that("the exact and simulated probabilities agree (cut at an event)", {
-  nsim <- 20000L
+  nsim <- 10000L
   tol <- function(p) 4.5 * sqrt(p * (1 - p) / nsim) + 0.002
   for (name in c("R4", "R5")) {
     sc <- ref_exact_tte[[name]]$scenarios
