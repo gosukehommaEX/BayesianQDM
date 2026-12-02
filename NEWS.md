@@ -1,3 +1,5 @@
+# BayesianQDM 1.1.0.9000
+
 # BayesianQDM 1.1.0
 
 * A design can be built step by step, for example with the native pipe
