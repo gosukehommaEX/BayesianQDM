@@ -51,6 +51,34 @@ test_that("design_tte() validates its arguments", {
                "'nMC' must be at least 1")
 })
 
+test_that("design_tte() stores and checks the approach", {
+  expect_null(ref_design_tte("T1")$approach)
+  expect_identical(ref_design_tte("T1", approach = "simulation")$approach,
+                   "simulation")
+  expect_identical(ref_design_hr("H1", approach = "exact")$approach, "exact")
+  expect_identical(ref_design_tte("T3", nMC = 50L,
+                                  approach = "simulation")$approach,
+                   "simulation")
+  g <- prior_gamma(0.1, 1)
+  expect_error(design_tte(10, 0, g, criterion = crit_tte(), milestone = 3,
+                          fixed_c = 0.5, approach = "fast"),
+               "'approach' must be NULL, \"exact\" or \"simulation\".",
+               fixed = TRUE)
+  expect_error(design_tte(10, 0, g, criterion = crit_tte(), milestone = 3,
+                          fixed_c = 0.5, approach = c("exact", "simulation")),
+               "'approach' must be NULL", fixed = TRUE)
+  expect_error(ref_design_tte("T3", nMC = 50L, approach = "exact"),
+               paste("approach = \"exact\" cannot be used with a predictive",
+                     "criterion, whose probabilities are Monte Carlo",
+                     "estimates; use approach = \"simulation\"."),
+               fixed = TRUE)
+  expect_error(ref_design_tte("T2", approach = "exact"),
+               paste("approach = \"exact\" cannot be used for the milestone",
+                     "survival with a concurrent control group; use",
+                     "approach = \"simulation\"."),
+               fixed = TRUE)
+})
+
 test_that("design_tte() checks the conduct of the future study", {
   g <- prior_gamma(0.1, 1)
   cr <- criterion_predictive(0, m_t = 10, m_c = 8, gamma_go = 0.8,

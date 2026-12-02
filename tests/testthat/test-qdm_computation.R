@@ -32,6 +32,20 @@ test_that("qdm_computation() rejects arguments that the endpoint does not use", 
                "which design_continuous2() does not have.", fixed = TRUE)
 })
 
+test_that("qdm_computation() sets the approach of a time-to-event design", {
+  des <- ref_design_tte("T1") |>
+    qdm_computation(approach = "simulation") |>
+    qdm_build()
+  expect_identical(des, ref_design_tte("T1", approach = "simulation"))
+  expect_identical(design_approach(des), "simulation")
+  for (style in c("pipe", "design")) {
+    code <- show_code(des, style = style, name = NULL)
+    expect_match(paste(code, collapse = "\n"), "approach = \"simulation\"",
+                 fixed = TRUE)
+    expect_identical(eval(parse(text = code)), des)
+  }
+})
+
 test_that("qdm_computation() changes the computation of a design", {
   expect_identical(
     ref_design_cont("C1") |> qdm_computation(method = "MM") |> qdm_build(),

@@ -26,6 +26,8 @@
 #include <limits>
 #include <vector>
 
+#include "psurvdiff.h"
+
 namespace {
 
 struct SurvDiffArgs {
@@ -109,6 +111,63 @@ double integrate_segment(SurvDiffArgs &args, double lo, double hi,
 
 }  // namespace
 
+// P(S_t - S_c > q) for one set of parameters; the largest error estimate
+// and QUADPACK error code are recorded in max_abserr and max_ier. Also used
+// by oc_exact_tte.cpp.
+double psurvdiff_upper_one(double q, double t0, double a_t, double b_t,
+                           double a_c, double b_c, double &max_abserr,
+                           int &max_ier) {
+  // Quantiles used to split the range of integration
+  const double probs[3] = {1e-12, 0.5, 1.0 - 1e-12};
+  SurvDiffArgs args = {q, t0, a_t, b_t, a_c, b_c,
+                       a_c * std::log(b_c) - R::lgammafn(a_c + 1.0), 0};
+  double value = 0.0;
+  if (args.q <= -1.0) {
+    value = 1.0;
+  } else if (args.q < 1.0) {
+    const double scale_c = 1.0 / args.b_c;
+    // Range of lambda_c with 0 < q + exp(-lambda_c t0) < 1
+    const double lo = args.q > 0.0 ? -std::log1p(-args.q) / args.t0 : 0.0;
+    double hi = std::numeric_limits<double>::infinity();
+    if (args.q < 0.0) {
+      hi = -std::log(-args.q) / args.t0;
+      // S_c <= -q, that is lambda_c >= hi, implies S_t - S_c > q
+      value += R::pgamma(hi, args.a_c, scale_c, 0, 0);
+    }
+    // The control density beyond this quantile is negligible
+    hi = std::min(hi, R::qgamma(1e-16, args.a_c, scale_c, 0, 0));
+    if (hi > lo) {
+      const double median = R::qgamma(0.5, args.a_c, scale_c, 1, 0);
+      std::vector<double> cut;
+      cut.push_back(lo);
+      cut.push_back(hi);
+      for (int k = 0; k < 3; ++k) {
+        const double xc = R::qgamma(probs[k], args.a_c, scale_c, 1, 0);
+        if (xc > lo && xc < hi) {
+          cut.push_back(xc);
+        }
+        // Control hazard at which the conditional probability is at the
+        // quantile of the treatment hazard
+        const double st = std::exp(
+          -R::qgamma(probs[k], args.a_t, 1.0 / args.b_t, 1, 0) * args.t0);
+        if (st - args.q > 0.0 && st - args.q < 1.0) {
+          const double xt = -std::log(st - args.q) / args.t0;
+          if (xt > lo && xt < hi) {
+            cut.push_back(xt);
+          }
+        }
+      }
+      std::sort(cut.begin(), cut.end());
+      cut.erase(std::unique(cut.begin(), cut.end()), cut.end());
+      for (std::size_t k = 0; k + 1 < cut.size(); ++k) {
+        value += integrate_segment(args, cut[k], cut[k + 1], median,
+                                   max_abserr, max_ier);
+      }
+    }
+  }
+  return std::min(1.0, std::max(0.0, value));
+}
+
 // q, t0, a_t, b_t, a_c, b_c: vectors of the same length.
 // Returns P(S_t - S_c > q) for each element.
 // [[Rcpp::export]]
@@ -120,59 +179,11 @@ Rcpp::NumericVector cpp_psurvdiff_upper(Rcpp::NumericVector q,
                                         Rcpp::NumericVector b_c) {
   const R_xlen_t n = q.size();
   Rcpp::NumericVector out(n);
-  // Quantiles used to split the range of integration
-  const double probs[3] = {1e-12, 0.5, 1.0 - 1e-12};
   double max_abserr = 0.0;
   int max_ier = 0;
   for (R_xlen_t i = 0; i < n; ++i) {
-    SurvDiffArgs args = {q[i], t0[i], a_t[i], b_t[i], a_c[i], b_c[i],
-                         a_c[i] * std::log(b_c[i]) - R::lgammafn(a_c[i] + 1.0),
-                         0};
-    double value = 0.0;
-    if (args.q <= -1.0) {
-      value = 1.0;
-    } else if (args.q < 1.0) {
-      const double scale_c = 1.0 / args.b_c;
-      // Range of lambda_c with 0 < q + exp(-lambda_c t0) < 1
-      const double lo = args.q > 0.0 ? -std::log1p(-args.q) / args.t0 : 0.0;
-      double hi = std::numeric_limits<double>::infinity();
-      if (args.q < 0.0) {
-        hi = -std::log(-args.q) / args.t0;
-        // S_c <= -q, that is lambda_c >= hi, implies S_t - S_c > q
-        value += R::pgamma(hi, args.a_c, scale_c, 0, 0);
-      }
-      // The control density beyond this quantile is negligible
-      hi = std::min(hi, R::qgamma(1e-16, args.a_c, scale_c, 0, 0));
-      if (hi > lo) {
-        const double median = R::qgamma(0.5, args.a_c, scale_c, 1, 0);
-        std::vector<double> cut;
-        cut.push_back(lo);
-        cut.push_back(hi);
-        for (int k = 0; k < 3; ++k) {
-          const double xc = R::qgamma(probs[k], args.a_c, scale_c, 1, 0);
-          if (xc > lo && xc < hi) {
-            cut.push_back(xc);
-          }
-          // Control hazard at which the conditional probability is at the
-          // quantile of the treatment hazard
-          const double st = std::exp(
-            -R::qgamma(probs[k], args.a_t, 1.0 / args.b_t, 1, 0) * args.t0);
-          if (st - args.q > 0.0 && st - args.q < 1.0) {
-            const double xt = -std::log(st - args.q) / args.t0;
-            if (xt > lo && xt < hi) {
-              cut.push_back(xt);
-            }
-          }
-        }
-        std::sort(cut.begin(), cut.end());
-        cut.erase(std::unique(cut.begin(), cut.end()), cut.end());
-        for (std::size_t k = 0; k + 1 < cut.size(); ++k) {
-          value += integrate_segment(args, cut[k], cut[k + 1], median,
-                                     max_abserr, max_ier);
-        }
-      }
-    }
-    out[i] = std::min(1.0, std::max(0.0, value));
+    out[i] = psurvdiff_upper_one(q[i], t0[i], a_t[i], b_t[i], a_c[i], b_c[i],
+                                 max_abserr, max_ier);
     if ((i + 1) % 1000 == 0) {
       Rcpp::checkUserInterrupt();
     }

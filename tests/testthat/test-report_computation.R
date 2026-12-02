@@ -60,6 +60,21 @@ test_that("report_computation() describes the conduct of a time-to-event study",
                    computed_by("exact computation (F distribution)"))
   expect_identical(comp_text(ref_design_tte("T1")),
                    computed_by("exact computation (fixed control)"))
+  r1 <- report_computation(ref_design_tte("T1"))
+  expect_identical(
+    r1[[3L]][["text"]],
+    paste("The operating characteristics are computed without simulation,",
+          "by numerical integration over the distributions of the numbers",
+          "of events and the total observed times, for the conduct of the",
+          "study:")
+  )
+  expect_identical(r1[[4L]][["items"]], report_conduct(conduct_complete))
+  expect_identical(
+    report_computation(ref_design_tte("T1",
+                                      approach = "simulation"))[[3L]][["text"]],
+    paste("The operating characteristics are computed by simulating the",
+          "conduct of the study:")
+  )
 })
 
 test_that("report_computation() describes the continuous computation", {

@@ -95,7 +95,15 @@ format.qdm_design <- function(x, digits = 4L, ...) {
   if (x$endpoint == "tte") {
     out <- c(out, sprintf("Probabilities: %s", tte_method_label(x)))
     if (!is.null(x$conduct)) {
-      out <- c(out, "Conduct of the study (operating characteristics):",
+      out <- c(out, sprintf("Operating characteristics: %s",
+                            if (design_approach(x) == "exact") {
+                              paste("numerical integration over the numbers",
+                                    "of events and the total observed",
+                                    "times")
+                            } else {
+                              "simulation"
+                            }),
+               "Conduct of the study (operating characteristics):",
                paste0("  ", format(x$conduct, digits = digits)))
     }
     if (x$criterion$type == "predictive") {

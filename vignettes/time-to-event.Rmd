@@ -153,27 +153,35 @@ qdm_decide(des_pred, data_t = data_tte(6, 150), seed = 1)
 
 A scenario gives the median survival time of each group (`median_t` and,
 with a concurrent control group, `median_c`), and the hazard is
-$\log 2$ divided by the median. `qdm_oc()` simulates `nsim` studies
-conducted as specified by `conduct`, with the same random numbers for all
-scenarios. The median for which the milestone survival equals the benchmark
-is `med0` below, and the median for which it equals the benchmark plus
-$\theta_{TV}$ is `med1`:
+$\log 2$ divided by the median. With a posterior criterion, `qdm_oc()`
+computes the probabilities without simulation for studies conducted as
+specified by `conduct`: given the numbers of events, each criterion is met
+when the total observed time of the treatment group lies beyond a bound,
+and the distributions of the numbers of events and of the total observed
+times follow from the enrollment, the dropout and the time of the analysis.
+The results are exact up to a small numerical error, and `nsim` and `seed`
+are not used. The median for which the milestone survival equals the
+benchmark is `med0` below, and the median for which it equals the benchmark
+plus $\theta_{TV}$ is `med1`:
 
 ```{r oc, fig.alt = "Probabilities of the decisions against the survival probability of the treatment group at the milestone"}
 med0 <- 3 * log(2) / -log(0.72)
 med1 <- 3 * log(2) / -log(0.72 + 0.15)
 c(med0, med1)
 scen <- data.frame(median_t = c(6, 8, 10, 12, 15, 20))
-oc <- qdm_oc(des, scen, seed = 1)
+oc <- qdm_oc(des, scen)
 oc
 plot(oc)
 ```
 
 The horizontal axis is the survival probability of the treatment group at
 the milestone, and the vertical lines are shifted by the fixed control
-value. For a design with a concurrent control group, the probabilities of
-each simulated study are computed by numerical integration, which takes
-longer; here 1000 studies are simulated per scenario:
+value. With the milestone survival and a concurrent control group, the
+criterion depends on the total observed times of both groups through a
+curve, and `qdm_oc()` simulates `nsim` studies (with the same random
+numbers for all scenarios); the probabilities of each simulated study are
+computed by numerical integration, which takes longer. Here 1000 studies
+are simulated per scenario:
 
 ```{r oc-concurrent}
 des_c <- design_tte(n_t = 30, n_c = 30, prior_t = prior_gamma(0.1, 1),
@@ -184,9 +192,11 @@ oc_c <- qdm_oc(des_c, data.frame(median_t = c(med0, 10, 15, 20),
 oc_c
 ```
 
-With a predictive criterion, every simulated study requires `nMC` simulated
-future studies, so small values of `nsim` and `nMC` are advisable for
-exploration.
+With a predictive criterion, the operating characteristics are simulated
+as well, and every simulated study requires `nMC` simulated future studies,
+so small values of `nsim` and `nMC` are advisable for exploration. With
+`approach = "simulation"` in `design_tte()` (or `qdm_computation()`), the
+operating characteristics of any design are simulated.
 
 ## Decision boundary
 
@@ -224,7 +234,7 @@ probability at most 0.1 when it equals the benchmark plus 0.15 (median
 ```{r calibrate, fig.alt = "Probabilities of meeting the Go and NoGo criteria against the threshold, with the targets and the chosen thresholds"}
 cal <- qdm_calibrate(des, scenario_go = data.frame(median_t = med0),
                      scenario_nogo = data.frame(median_t = med1),
-                     target_go = 0.05, target_nogo = 0.1, seed = 1)
+                     target_go = 0.05, target_nogo = 0.1)
 cal
 plot(cal)
 ```
@@ -232,12 +242,12 @@ plot(cal)
 The chosen thresholds are $\gamma_{go} =$ `r cal$gamma_go` and
 $\gamma_{nogo} =$ `r cal$gamma_nogo`. The thresholds add up to
 `r cal$gamma_go + cal$gamma_nogo`, so Miss decisions are possible; their
-largest simulated probability under the two scenarios is
+largest probability under the two scenarios is
 `r format(max(cal$oc$Miss), digits = 2)`. The probability of meeting the Go
-criterion with the chosen $\gamma_{go}$,
-`r formatC(cal$prob_go, format = "f", digits = 3)`, is close to the target,
-so another seed or a larger `nsim` can give another threshold (see "Random
-numbers" in `vignette("overview")`).
+criterion with the chosen $\gamma_{go}$ is
+`r formatC(cal$prob_go, format = "f", digits = 3)`. The probabilities are
+computed without simulation, so the chosen thresholds do not depend on the
+random numbers.
 
 ## Hazard ratio
 
@@ -282,7 +292,7 @@ which is the horizontal axis of the plot of operating characteristics:
 
 ```{r hr-oc, fig.alt = "Probabilities of the decisions against the true hazard ratio"}
 oc_hr <- qdm_oc(des_hr, data.frame(median_t = 8.5 / c(0.5, 0.6, 0.7, 0.8, 1),
-                                   median_c = 8.5), seed = 1)
+                                   median_c = 8.5))
 oc_hr
 plot(oc_hr)
 ```

@@ -83,12 +83,33 @@
 #' to \code{nMC} times the number of future subjects.
 #'
 #' The operating characteristics (\code{\link{qdm_oc}},
-#' \code{\link{qdm_calibrate}}) are computed by simulating \code{nsim}
-#' studies conducted as specified by \code{conduct}, with exponential event
-#' times whose hazards are given by the median survival times of the
-#' scenarios. With a predictive criterion, every simulated study requires
-#' \code{nMC} simulated future studies, so small values of \code{nsim} and
-#' \code{nMC} are advisable for exploration.
+#' \code{\link{qdm_compare}}, \code{\link{qdm_calibrate}} and
+#' \code{\link{qdm_find_n}}) are computed for studies conducted as
+#' specified by \code{conduct}, with exponential event times whose hazards
+#' are given by the median survival times of the scenarios, as set by
+#' \code{approach}. With \code{"exact"}, they are computed without
+#' simulation. The observed time of a subject (from enrollment to the
+#' event, dropout or analysis) has a distribution in closed form for the
+#' conduct of \code{\link{conduct_tte}}, and, given the numbers of events,
+#' each criterion is met when the total observed time of the treatment
+#' group lies on one side of a bound: a quantile of a Gamma distribution
+#' (fixed control), a value found by root finding (milestone survival with
+#' an external or hypothetical control) or a multiple of the posterior rate
+#' of the control hazard (hazard ratio). The probabilities are sums over
+#' the numbers of events of the probabilities of these sets, computed from
+#' the characteristic functions of the total observed times by numerical
+#' inversion; with an analysis at an event, the calendar time of that event
+#' is integrated numerically. They are exact up to a small numerical error
+#' and do not depend on \code{nsim} or \code{seed}. A probability of a
+#' Miss decision below 1e-10 is reported as 0. With \code{"simulation"},
+#' \code{nsim} studies are simulated (see \code{\link{qdm_oc}}). The
+#' default is \code{"exact"} for a posterior criterion. The milestone
+#' survival with a concurrent control group, where the criterion is a curve
+#' in the total observed times of the two groups, and a predictive
+#' criterion, whose predictive probabilities are Monte Carlo estimates, are
+#' always simulated: with a predictive criterion every simulated study
+#' requires \code{nMC} simulated future studies, so small values of
+#' \code{nsim} and \code{nMC} are advisable for exploration.
 #'
 #' @param n_t Number of subjects in the treatment group (a whole number of at
 #'   least 1).
@@ -131,6 +152,13 @@
 #'   subjects.
 #' @param nMC Number of simulated future studies for posterior predictive
 #'   probabilities.
+#' @param approach Computation of the operating characteristics:
+#'   \code{"exact"} (without simulation) or \code{"simulation"}, or
+#'   \code{NULL} (the default) for \code{"exact"} with a posterior
+#'   criterion, except for the milestone survival with a concurrent control
+#'   group, and \code{"simulation"} otherwise. \code{"exact"} cannot be
+#'   used with a predictive criterion or for the milestone survival with a
+#'   concurrent control group.
 #'
 #' @return An object of class \code{c("qdm_design_tte", "qdm_design")}, a
 #'   list with the arguments and the element \code{control}
@@ -189,7 +217,8 @@ design_tte <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
                        effect = c("milestone", "hazard_ratio"),
                        conduct = NULL, external_t = NULL, external_c = NULL,
                        hypothetical_c = NULL, fixed_c = NULL,
-                       conduct_future = conduct, nMC = 10000L) {
+                       conduct_future = conduct, nMC = 10000L,
+                       approach = NULL) {
   check_numeric(n_t, "n_t", lower = 1, integer = TRUE)
   check_numeric(n_c, "n_c", lower = 0, integer = TRUE)
   check_prior_gamma(prior_t, "prior_t")
@@ -252,12 +281,30 @@ design_tte <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
   }
   check_numeric(nMC, "nMC", lower = 1, upper = .Machine$integer.max,
                 integer = TRUE)
+  if (!is.null(approach)) {
+    if (!is.character(approach) || length(approach) != 1L ||
+        !(approach %in% c("exact", "simulation"))) {
+      stop("'approach' must be NULL, \"exact\" or \"simulation\".",
+           call. = FALSE)
+    }
+    if (approach == "exact" && criterion$type == "predictive") {
+      stop(paste("approach = \"exact\" cannot be used with a predictive",
+                 "criterion, whose probabilities are Monte Carlo estimates;",
+                 "use approach = \"simulation\"."), call. = FALSE)
+    }
+    if (approach == "exact" && effect == "milestone" &&
+        control == "concurrent") {
+      stop(paste("approach = \"exact\" cannot be used for the milestone",
+                 "survival with a concurrent control group; use",
+                 "approach = \"simulation\"."), call. = FALSE)
+    }
+  }
   structure(list(endpoint = "tte", n_t = n_t, n_c = n_c, prior_t = prior_t,
                  prior_c = prior_c, criterion = criterion,
                  milestone = milestone, effect = effect, conduct = conduct,
                  external_t = external_t, external_c = external_c,
                  hypothetical_c = hypothetical_c, fixed_c = fixed_c,
                  control = control, conduct_future = conduct_future,
-                 nMC = as.integer(round(nMC))),
+                 nMC = as.integer(round(nMC)), approach = approach),
             class = c("qdm_design_tte", "qdm_design"))
 }

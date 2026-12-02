@@ -38,6 +38,41 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// cpp_oc_exact_tte
+Rcpp::NumericMatrix cpp_oc_exact_tte(int n_t, int n_c, int control, int effect, bool less, double t0, double fixed, double a_t0, double b_t0, double a_c0, double b_c0, double q_go, double q_nogo, Rcpp::NumericVector gamma_go, Rcpp::NumericVector gamma_nogo, Rcpp::NumericVector lam_t, Rcpp::NumericVector lam_c, Rcpp::NumericVector acc_time, Rcpp::NumericVector acc_cum, Rcpp::NumericVector drop_start, Rcpp::NumericVector drop_hazard, double cut_time, int cut_events, Rcpp::IntegerVector need, double tol_s);
+RcppExport SEXP _BayesianQDM_cpp_oc_exact_tte(SEXP n_tSEXP, SEXP n_cSEXP, SEXP controlSEXP, SEXP effectSEXP, SEXP lessSEXP, SEXP t0SEXP, SEXP fixedSEXP, SEXP a_t0SEXP, SEXP b_t0SEXP, SEXP a_c0SEXP, SEXP b_c0SEXP, SEXP q_goSEXP, SEXP q_nogoSEXP, SEXP gamma_goSEXP, SEXP gamma_nogoSEXP, SEXP lam_tSEXP, SEXP lam_cSEXP, SEXP acc_timeSEXP, SEXP acc_cumSEXP, SEXP drop_startSEXP, SEXP drop_hazardSEXP, SEXP cut_timeSEXP, SEXP cut_eventsSEXP, SEXP needSEXP, SEXP tol_sSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n_t(n_tSEXP);
+    Rcpp::traits::input_parameter< int >::type n_c(n_cSEXP);
+    Rcpp::traits::input_parameter< int >::type control(controlSEXP);
+    Rcpp::traits::input_parameter< int >::type effect(effectSEXP);
+    Rcpp::traits::input_parameter< bool >::type less(lessSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< double >::type fixed(fixedSEXP);
+    Rcpp::traits::input_parameter< double >::type a_t0(a_t0SEXP);
+    Rcpp::traits::input_parameter< double >::type b_t0(b_t0SEXP);
+    Rcpp::traits::input_parameter< double >::type a_c0(a_c0SEXP);
+    Rcpp::traits::input_parameter< double >::type b_c0(b_c0SEXP);
+    Rcpp::traits::input_parameter< double >::type q_go(q_goSEXP);
+    Rcpp::traits::input_parameter< double >::type q_nogo(q_nogoSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type gamma_go(gamma_goSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type gamma_nogo(gamma_nogoSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_t(lam_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_c(lam_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type acc_time(acc_timeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type acc_cum(acc_cumSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type drop_start(drop_startSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type drop_hazard(drop_hazardSEXP);
+    Rcpp::traits::input_parameter< double >::type cut_time(cut_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type cut_events(cut_eventsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type need(needSEXP);
+    Rcpp::traits::input_parameter< double >::type tol_s(tol_sSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_oc_exact_tte(n_t, n_c, control, effect, less, t0, fixed, a_t0, b_t0, a_c0, b_c0, q_go, q_nogo, gamma_go, gamma_nogo, lam_t, lam_c, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, need, tol_s));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_pbetadiff_upper
 Rcpp::NumericVector cpp_pbetadiff_upper(Rcpp::NumericVector q, Rcpp::NumericVector a_t, Rcpp::NumericVector b_t, Rcpp::NumericVector a_c, Rcpp::NumericVector b_c);
 RcppExport SEXP _BayesianQDM_cpp_pbetadiff_upper(SEXP qSEXP, SEXP a_tSEXP, SEXP b_tSEXP, SEXP a_cSEXP, SEXP b_cSEXP) {
@@ -253,6 +288,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_BayesianQDM_cpp_oc_exact_continuous", (DL_FUNC) &_BayesianQDM_cpp_oc_exact_continuous, 18},
+    {"_BayesianQDM_cpp_oc_exact_tte", (DL_FUNC) &_BayesianQDM_cpp_oc_exact_tte, 25},
     {"_BayesianQDM_cpp_pbetadiff_upper", (DL_FUNC) &_BayesianQDM_cpp_pbetadiff_upper, 5},
     {"_BayesianQDM_cpp_psurvdiff_upper", (DL_FUNC) &_BayesianQDM_cpp_psurvdiff_upper, 6},
     {"_BayesianQDM_cpp_ptdiff_mc_upper", (DL_FUNC) &_BayesianQDM_cpp_ptdiff_mc_upper, 8},

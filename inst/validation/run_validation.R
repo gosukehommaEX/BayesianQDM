@@ -21,7 +21,7 @@ local({
               "validate_kang2026_table4.R", "validate_yamaguchi_binary2.R",
               "validate_yamaguchi_continuous2.R",
               "validate_huang2019_table1.R",
-              "validate_exact_continuous.R")) {
+              "validate_exact_continuous.R", "validate_exact_tte.R")) {
     sys.source(file.path(val_dir, f), envir = env)
   }
   count <- function(x, v) sum(x == v)
@@ -151,8 +151,26 @@ local({
     }
   ))
 
+  # One time-to-event endpoint: operating characteristics computed without
+  # simulation and by simulation
+  res_et <- validate_exact_tte()
+  utils::write.csv(res_et, file.path(out_dir, "exact_tte.csv"),
+                   row.names = FALSE)
+  self_et <- exact_tte_self_check(res_et)
+  tab_et <- do.call(rbind, lapply(
+    split(res_et, factor(res_et$design, unique(res_et$design))),
+    function(d) {
+      data.frame(design = d$design[1], checks = nrow(d),
+                 PASS = count(d$verdict, "PASS"),
+                 FAIL = count(d$verdict, "FAIL"),
+                 max_abs_diff = max(d$max_abs_diff),
+                 max_diff_tol = max(d$max_diff_tol))
+    }
+  ))
+
   verdicts <- c(res$verdict, res_cmp$verdict, res2$verdict, res3$verdict,
-                num$verdict, num_tte$verdict, res_ex$verdict)
+                num$verdict, num_tte$verdict, res_ex$verdict,
+                res_et$verdict)
   fmt_diff <- function(x) ifelse(is.finite(x), sprintf("%.4f", x), "-")
   lines <- c(
     "# Validation of BayesianQDM against published results",
@@ -290,6 +308,24 @@ local({
             max(res_ex$nsim[res_ex$method == "NI"]),
             max(res_ex$nsim[res_ex$method == "MM"])),
     "",
+    paste("## One time-to-event endpoint: operating characteristics",
+          "computed without simulation and by simulation"),
+    "",
+    paste("| Design | Scenarios | PASS | FAIL | Largest difference |",
+          "Largest difference / tolerance |"),
+    "|---|---|---|---|---|---|",
+    sprintf("| %s | %d | %d | %d | %.4f | %.2f |", tab_et$design,
+            tab_et$checks, tab_et$PASS, tab_et$FAIL, tab_et$max_abs_diff,
+            tab_et$max_diff_tol),
+    "",
+    sprintf(paste("Exact: approach = \"exact\" (the default); simulated:",
+                  "approach = \"simulation\" with %d studies per",
+                  "scenario (three scenarios per design). A scenario is",
+                  "PASS if the probabilities of Go, NoGo, Gray and Miss",
+                  "differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where",
+                  "p is the exact probability."),
+            max(res_et$nsim)),
+    "",
     sprintf(paste("Total: %d checks, %d PASS, %d EXPLAINED, %d FAIL,",
                   "%d INFO."), length(verdicts), count(verdicts, "PASS"),
             count(verdicts, "EXPLAINED"), count(verdicts, "FAIL"),
@@ -339,15 +375,15 @@ local({
     paste("- `huang2019_normal`: Huang et al. (2019) compute the",
           "probability of Go from the normal approximation of the log",
           "hazard ratio with the expected proportion of events in the",
-          "treatment group; BayesianQDM simulates the studies and uses the",
-          "exact posterior distribution of the hazard ratio. Simulating",
-          "400000 studies per scenario (Python) gives differences of at",
-          "most 0.0035 from the published values; the tolerance 0.01 adds",
-          "4 standard errors of the 100000 simulated studies."),
+          "treatment group; BayesianQDM computes the probability of Go",
+          "without simulation and uses the exact posterior distribution of",
+          "the hazard ratio. Simulating 400000 studies per scenario",
+          "(Python) gives differences of at most 0.0035 from the published",
+          "values; the tolerance is 0.01."),
     paste("- `huang2019_events`: with the loss-to-follow-up hazard 0.05,",
           "127 events are not expected even with unlimited follow-up;",
-          "the article keeps the variance of 127 events, whereas the",
-          "simulated studies analyze the events observed. Reported for",
+          "the article keeps the variance of 127 events, whereas",
+          "BayesianQDM analyzes the events observed. Reported for",
           "information."),
     paste("- `kang2026_table4`: the case study of Kang et al. (2026,",
           "Section 6) is not reproduced from the inputs stated in the",
@@ -390,14 +426,19 @@ local({
                   "one continuous endpoint by 0.05 gives FAIL in %d of %d",
                   "scenarios (%s)."), self_ex$n_fail, self_ex$n_checked,
             if (self_ex$ok) "PASS" else "FAIL"),
+    sprintf(paste("Self-check: shifting the exact probabilities of Go of",
+                  "one time-to-event endpoint by 0.05 gives FAIL in %d of",
+                  "%d scenarios (%s)."), self_et$n_fail, self_et$n_checked,
+            if (self_et$ok) "PASS" else "FAIL"),
     "",
     paste("Details: `inst/validation/results/kang2026_binary.csv`,",
           "`inst/validation/results/kang2026_compare.csv`,",
           "`inst/validation/results/yamaguchi_binary2.csv`,",
           "`inst/validation/results/yamaguchi_continuous2.csv`,",
           "`inst/validation/results/continuous.csv`,",
-          "`inst/validation/results/huang2019_table1.csv` and",
-          "`inst/validation/results/exact_continuous.csv`.")
+          "`inst/validation/results/huang2019_table1.csv`,",
+          "`inst/validation/results/exact_continuous.csv` and",
+          "`inst/validation/results/exact_tte.csv`.")
   )
   writeLines(lines, file.path(out_dir, "summary.md"))
   message(sprintf(paste("Validation: %d checks, %d PASS, %d EXPLAINED,",
@@ -406,7 +447,8 @@ local({
                   count(verdicts, "EXPLAINED"), count(verdicts, "FAIL"),
                   count(verdicts, "INFO"),
                   if (self$ok && self_cmp$ok && self2$ok && self3$ok &&
-                      self_num$ok && self_tte$ok && self_ex$ok) {
+                      self_num$ok && self_tte$ok && self_ex$ok &&
+                      self_et$ok) {
                     "PASS"
                   } else {
                     "FAIL"

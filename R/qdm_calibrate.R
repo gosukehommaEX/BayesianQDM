@@ -44,8 +44,9 @@
 #' @param nsim,seed As in \code{\link{qdm_oc}}. The probabilities for all
 #'   values of \code{grid} are computed from the same outcomes (simulated
 #'   studies or enumerated outcomes) and the same Monte Carlo draws, or
-#'   without simulation for a continuous design with
-#'   \code{approach = "exact"} (see \code{\link{design_continuous}}).
+#'   without simulation for a continuous or time-to-event design with
+#'   \code{approach = "exact"} (see \code{\link{design_continuous}} and
+#'   \code{\link{design_tte}}).
 #'
 #' @return An object of class \code{"qdm_calibration"}: a list with elements
 #'   \describe{
@@ -110,7 +111,9 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
   sample <- with_seed(seed, oc_sample(design, scenarios, nsim))
   rule <- design$criterion$rule
   if (!is.null(sample[["exact"]])) {
-    met <- oc_exact_eval(sample$exact, grid, grid)
+    # Only P(Go criterion met) under scenario_go and P(NoGo criterion
+    # met) under scenario_nogo are needed
+    met <- oc_exact_eval(sample$exact, grid, grid, need = c(1L, 2L))
     curve <- data.frame(gamma = grid, prob_go = met$go[1L, ],
                         prob_nogo = met$nogo[2L, ])
   } else {

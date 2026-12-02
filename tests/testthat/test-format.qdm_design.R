@@ -133,6 +133,8 @@ test_that("format.qdm_design() describes time-to-event designs", {
       "  Go:   P(theta > 0.15 | data) >= 0.6",
       "  NoGo: P(theta <= 0 | data) >= 0.8",
       "Probabilities: exact computation (fixed control)",
+      paste("Operating characteristics: numerical integration over the",
+            "numbers of events and the total observed times"),
       "Conduct of the study (operating characteristics):",
       "  Enrollment: uniform from 0 to 1",
       "  Dropout: none",
@@ -143,9 +145,16 @@ test_that("format.qdm_design() describes time-to-event designs", {
   expect_identical(f4[7], "Probabilities: simulation of future studies (nMC = 500)")
   f6 <- format(ref_design_tte("T6"))
   expect_identical(f6[3], "    External data: time-to-event, events = 4, exposure = 30, a0 = 0.5")
+  # Simulated operating characteristics (milestone survival with a
+  # concurrent control group, or approach = "simulation")
+  expect_true("Operating characteristics: simulation" %in%
+                format(ref_design_tte("T2")))
+  expect_true("Operating characteristics: simulation" %in%
+                format(ref_design_tte("T1", approach = "simulation")))
   des <- ref_design_tte("T2")
   des$conduct <- NULL
   expect_false(any(grepl("Conduct", format(des))))
+  expect_false(any(grepl("Operating characteristics", format(des))))
 })
 
 test_that("format.qdm_design() describes designs with the hazard ratio", {

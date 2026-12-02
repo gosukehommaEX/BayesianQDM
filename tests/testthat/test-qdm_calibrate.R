@@ -331,8 +331,8 @@ test_that("qdm_calibrate() simulates time-to-event designs", {
   nsim <- 20000L
   sc_go <- data.frame(median_t = 12)
   sc_nogo <- data.frame(median_t = 9)
-  cal <- qdm_calibrate(ref_design_tte("T1"), sc_go, sc_nogo,
-                       target_go = 0.1, target_nogo = 0.01,
+  cal <- qdm_calibrate(ref_design_tte("T1", approach = "simulation"), sc_go,
+                       sc_nogo, target_go = 0.1, target_nogo = 0.01,
                        grid = c(0.6, 0.8), nsim = nsim, seed = 9)
   tol <- function(p) 4.5 * sqrt(p * (1 - p) / nsim) + 0.002
   expect_lte(abs(cal$curve$prob_go[1L] - 0.0642164668685),
@@ -343,6 +343,36 @@ test_that("qdm_calibrate() simulates time-to-event designs", {
   expect_equal(cal$oc$Go, oc$Go)
   expect_equal(cal$oc$NoGo, oc$NoGo)
   expect_identical(cal$method, attr(oc, "method"))
+})
+
+test_that("qdm_calibrate() computes time-to-event designs without simulation", {
+  # References: Python_reference/ref_fixed_tte_qdm.py (design T1) and
+  # ref_hazard_ratio.py (design H1), with complete follow-up
+  cal <- qdm_calibrate(ref_design_tte("T1"), data.frame(median_t = 12),
+                       data.frame(median_t = 9), target_go = 0.1,
+                       target_nogo = 0.01, grid = c(0.6, 0.8))
+  expect_abs_close(cal$curve$prob_go[1L], 0.0642164668685, 1e-8)
+  expect_abs_close(cal$curve$prob_nogo[2L], 0.00511165154121, 1e-8)
+  expect_identical(cal$method,
+                   paste("numerical integration over the numbers of events",
+                         "and the total observed times; probabilities by",
+                         "exact computation (fixed control)"))
+  # Concurrent control: only the Go criterion under scenario_go and the
+  # NoGo criterion under scenario_nogo are computed
+  sg <- data.frame(median_t = 6, median_c = 6)
+  sn <- data.frame(median_t = 10, median_c = 6)
+  grid <- c(0.5, 0.6, 0.7, 0.8)
+  des <- ref_design_hr("H1")
+  cal_h <- qdm_calibrate(des, sg, sn, target_go = 0.05, target_nogo = 0.01,
+                         grid = grid)
+  m <- oc_exact_eval(oc_exact_tte(des, rbind(sg, sn))$exact, grid, grid)
+  expect_equal(cal_h$curve$prob_go, m$go[1L, ], tolerance = 1e-12)
+  expect_equal(cal_h$curve$prob_nogo, m$nogo[2L, ], tolerance = 1e-12)
+  expect_abs_close(cal_h$curve$prob_go[2L], 0.0516426965407, 1e-8)
+  expect_abs_close(cal_h$curve$prob_nogo[3L], 0.00667284840507, 1e-8)
+  oc <- qdm_oc(cal_h$design, rbind(sg, sn))
+  expect_equal(cal_h$oc$Go, oc$Go, tolerance = 1e-12)
+  expect_equal(cal_h$oc$NoGo, oc$NoGo, tolerance = 1e-12)
 })
 
 test_that("qdm_calibrate() accepts a design specification", {

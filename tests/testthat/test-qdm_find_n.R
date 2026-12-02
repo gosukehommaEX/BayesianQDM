@@ -112,6 +112,32 @@ test_that("qdm_find_n() uses the same random numbers for every candidate", {
   expect_identical(res$method, attr(oc, "method"))
 })
 
+test_that("qdm_find_n() computes time-to-event designs without simulation", {
+  # Design H2 (fixed control median 6, complete follow-up): the total
+  # observed time E of the n_t subjects is Gamma(n_t, lambda_t), the
+  # posterior of the treatment hazard is Gamma(0.1 + n_t, 1 + E), and the
+  # Go (hazard ratio below 0.7 with probability at least 0.6) and NoGo
+  # (hazard ratio at least 1 with probability at least 0.7) criteria are
+  # met when E is above or below a Gamma quantile
+  n <- c(10, 20, 30)
+  res <- qdm_find_n(ref_design_hr("H2"), data.frame(median_t = 6),
+                    data.frame(median_t = 12), target_go = 0.03,
+                    target_nogo = 0.01, n_t = n)
+  lam0 <- log(2) / 6
+  go <- stats::pgamma(stats::qgamma(0.6, 0.1 + n) / (0.7 * lam0) - 1, n,
+                      lam0, lower.tail = FALSE)
+  nogo <- stats::pgamma(stats::qgamma(0.3, 0.1 + n) / lam0 - 1, n,
+                        log(2) / 12)
+  expect_abs_close(res$curve$prob_go, go, 1e-9)
+  expect_abs_close(res$curve$prob_nogo, nogo, 1e-9)
+  expect_identical(res$curve$met, c(FALSE, TRUE, TRUE))
+  expect_identical(res$n_t, 20L)
+  expect_identical(res$method,
+                   paste("numerical integration over the numbers of events",
+                         "and the total observed times; probabilities by",
+                         "exact computation (fixed control)"))
+})
+
 test_that("qdm_find_n() rejects invalid arguments", {
   a <- cal_args$D1
   expect_error(find_n_d1(n_t = c(12, 12)),

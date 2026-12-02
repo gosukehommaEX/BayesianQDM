@@ -21,6 +21,24 @@ test_that("oc_exact_eval() gives the probabilities for pairs of thresholds", {
   expect_abs_close(m1$nogo[, 1], m$nogo[, 2], 1e-14)
 })
 
+test_that("oc_exact_eval() computes time-to-event designs", {
+  sc <- data.frame(median_t = c(6, 10), median_c = 6)
+  x <- oc_exact_tte(ref_design_hr("H1"), sc)$exact
+  m <- oc_exact_eval(x, c(0.6, 0.5), c(0.7, 0.5))
+  expect_identical(names(m), c("go", "nogo", "both"))
+  expect_identical(dim(m$go), c(2L, 2L))
+  # References: Python_reference/ref_hazard_ratio.py, design H1
+  expect_abs_close(m$go[, 1], c(0.0516426965407, 0.631775996499), 1e-8)
+  expect_abs_close(m$nogo[, 1], c(0.299591297106, 0.00667284840507), 1e-8)
+  # Only the needed probabilities: the Go criterion under the first
+  # scenario and the NoGo criterion under the second; the others are 0
+  m2 <- oc_exact_eval(x, c(0.6, 0.5), c(0.7, 0.5), need = c(1L, 2L))
+  expect_equal(m2$go[1, ], m$go[1, ], tolerance = 1e-14)
+  expect_equal(m2$nogo[2, ], m$nogo[2, ], tolerance = 1e-14)
+  expect_identical(m2$go[2, ], c(0, 0))
+  expect_identical(m2$nogo[1, ], c(0, 0))
+})
+
 test_that("oc_exact_eval() does not depend on the random number stream", {
   x <- oc_exact_continuous(ref_design_cont("C1", "MM"), scen_cont_c)$exact
   set.seed(1)

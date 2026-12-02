@@ -14,8 +14,9 @@
 # expected proportion of events in the treatment group (Section 2).
 #
 # BayesianQDM uses the exponential model with Gamma(0.01, 0.01) priors for
-# the hazards, simulates the studies (analysis at the 127th event) and
-# applies the posterior criterion P(HR < 0.67 | data) >= 0.5, the Bayesian
+# the hazards, computes the probabilities without simulation (analysis at
+# the 127th event; approach = "exact", the default) and applies the
+# posterior criterion P(HR < 0.67 | data) >= 0.5, the Bayesian
 # counterpart of an observed hazard ratio at most 0.67; the second
 # condition of the article practically never matters in this example
 # (Python_reference/ref_huang2019_table1.py). The loss to follow-up of
@@ -23,11 +24,12 @@
 # hazards are validated (0.003, 0.01 and 0.05). Differences up to 0.01
 # beyond rounding are EXPLAINED (reason "huang2019_normal"). With hazard
 # 0.05, 127 events are not expected even with unlimited follow-up; the
-# article keeps the variance of 127 events, whereas the simulated studies
-# analyze the events observed, so these rows are INFO (reason
+# article keeps the variance of 127 events, whereas BayesianQDM analyzes the
+# events observed (all subjects followed to their event or dropout when
+# fewer than 127 events occur), so these rows are INFO (reason
 # "huang2019_events").
 
-validate_huang2019_table1 <- function(nsim = 100000L, seed = 2019L) {
+validate_huang2019_table1 <- function() {
   study <- "Huang et al. (2019), Table 1"
   pub <- list("0.003" = c(0.946, 0.727, 0.406, 0.170),
               "0.01" = c(0.946, 0.726, 0.406, 0.170),
@@ -45,14 +47,13 @@ validate_huang2019_table1 <- function(nsim = 100000L, seed = 2019L) {
                                             dropout_hazard = as.numeric(d),
                                             cut_events = 127))
     oc <- qdm_oc(des, data.frame(median_t = median_c / hr,
-                                 median_c = median_c),
-                 nsim = nsim, seed = seed)
+                                 median_c = median_c))
     info <- if (d == "0.05") "huang2019_events" else ""
     for (k in seq_along(hr)) {
       rows <- c(rows, list(number_row(
         study, sprintf("P(Go | HR = %s)", format(hr[k])),
         sprintf("loss-to-follow-up hazard %s in both groups", d),
-        sprintf("simulation (nsim = %d)", nsim), pub[[d]][k], oc$Go[k], 3,
+        "computation without simulation", pub[[d]][k], oc$Go[k], 3,
         explain_tol = 0.01, reason_explained = "huang2019_normal",
         info = info
       )))

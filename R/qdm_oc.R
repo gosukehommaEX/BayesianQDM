@@ -47,14 +47,20 @@
 #' of a Wishart distribution with \eqn{n - 1} degrees of freedom. The same
 #' random numbers are used for all scenarios.
 #'
-#' For a time-to-event endpoint, \code{nsim} studies are simulated under each
-#' scenario as specified by the conduct of the design (enrollment, dropout
-#' and analysis time; see \code{\link{conduct_tte}}), with exponential event
-#' times whose hazard is \eqn{\log(2) / M} for the median survival time
-#' \eqn{M} of the scenario. The same random numbers are used for all
-#' scenarios. With a predictive criterion, every simulated study needs
-#' \code{nMC} simulated future studies (see \code{\link{design_tte}}), so
-#' the computing time grows with \code{nsim} times \code{nMC}.
+#' For a time-to-event endpoint, the studies are conducted as specified by
+#' the conduct of the design (enrollment, dropout and analysis time; see
+#' \code{\link{conduct_tte}}), with exponential event times whose hazard is
+#' \eqn{\log(2) / M} for the median survival time \eqn{M} of the scenario.
+#' With a posterior criterion, the probabilities are computed by default
+#' without simulation (\code{approach = "exact"} of \code{\link{design_tte}},
+#' except for the milestone survival with a concurrent control group), by
+#' numerical integration over the distributions of the numbers of events and
+#' the total observed times; \code{nsim} and \code{seed} are then not used.
+#' Otherwise \code{nsim} studies are simulated under each scenario, with the
+#' same random numbers for all scenarios. With a predictive criterion, every
+#' simulated study needs \code{nMC} simulated future studies (see
+#' \code{\link{design_tte}}), so the computing time grows with \code{nsim}
+#' times \code{nMC}.
 #'
 #' The decision for each outcome is made as in \code{\link{qdm_decide}}. A
 #' warning is given when Miss decisions (both criteria met) have positive

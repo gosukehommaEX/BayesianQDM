@@ -29,10 +29,11 @@ two continuous endpoints (see \code{\link{design_continuous2}}), or
 characteristics enumerate all outcomes (see
 \code{\link{design_binary2}}), or \code{NULL} for the default.}
 
-\item{approach}{For one continuous endpoint, \code{"exact"} to compute
-the operating characteristics without simulation or
-\code{"simulation"} to simulate them (see
-\code{\link{design_continuous}}), or \code{NULL} for the default.}
+\item{approach}{For one continuous endpoint and a time-to-event
+endpoint, \code{"exact"} to compute the operating characteristics
+without simulation or \code{"simulation"} to simulate them (see
+\code{\link{design_continuous}} and \code{\link{design_tte}}), or
+\code{NULL} for the default.}
 }
 \value{
 A design specification: \code{x}, or the specification of the
@@ -44,9 +45,9 @@ probabilities of the regions are computed. Each endpoint has only some of
 them: \code{method} for one or two continuous endpoints, \code{nMC} for
 one continuous endpoint, two binary endpoints, two continuous endpoints and
 a time-to-event endpoint, \code{enumerate} for two binary endpoints, and
-\code{approach} for one continuous endpoint. An
-argument that the \code{design_*()} function of the endpoint does not have
-is an error. The values are checked when the design is built, by the
+\code{approach} for one continuous endpoint and a time-to-event endpoint.
+An argument that the \code{design_*()} function of the endpoint does not
+have is an error. The values are checked when the design is built, by the
 \code{design_*()} function. All the arguments of the step are set together:
 an argument that is not given returns to the default, so
 \code{qdm_computation(x, nMC = 5000)} also returns \code{method} to its

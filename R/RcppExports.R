@@ -5,6 +5,10 @@ cpp_oc_exact_continuous <- function(arm_t, arm_c, control, method, q_go, q_nogo,
     .Call(`_BayesianQDM_cpp_oc_exact_continuous`, arm_t, arm_c, control, method, q_go, q_nogo, gamma_go, gamma_nogo, mu_t, sd_t, mu_c, sd_c, x_t, w_t, x_c, w_c, z_y, w_y)
 }
 
+cpp_oc_exact_tte <- function(n_t, n_c, control, effect, less, t0, fixed, a_t0, b_t0, a_c0, b_c0, q_go, q_nogo, gamma_go, gamma_nogo, lam_t, lam_c, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, need, tol_s) {
+    .Call(`_BayesianQDM_cpp_oc_exact_tte`, n_t, n_c, control, effect, less, t0, fixed, a_t0, b_t0, a_c0, b_c0, q_go, q_nogo, gamma_go, gamma_nogo, lam_t, lam_c, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, need, tol_s)
+}
+
 cpp_pbetadiff_upper <- function(q, a_t, b_t, a_c, b_c) {
     .Call(`_BayesianQDM_cpp_pbetadiff_upper`, q, a_t, b_t, a_c, b_c)
 }

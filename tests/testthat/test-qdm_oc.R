@@ -570,8 +570,8 @@ test_that("qdm_oc() simulates time-to-event designs", {
   # Reference: Python_reference/ref_fixed_tte_qdm.py, design T1
   nsim <- 20000L
   tol <- function(p) 4.5 * sqrt(p * (1 - p) / nsim) + 0.002
-  oc <- qdm_oc(ref_design_tte("T1"), data.frame(median_t = c(6.3, 20)),
-               nsim = nsim, seed = 2)
+  oc <- qdm_oc(ref_design_tte("T1", approach = "simulation"),
+               data.frame(median_t = c(6.3, 20)), nsim = nsim, seed = 2)
   expect_identical(names(oc), c("median_t", "Go", "NoGo", "Gray", "Miss"))
   ref_go <- c(2.48918966507e-09, 0.899733183632)
   ref_nogo <- c(0.205961280815, 2.15285582264e-09)
@@ -636,7 +636,7 @@ test_that("qdm_oc() simulates designs with the hazard ratio", {
   # Reference: Python_reference/ref_hazard_ratio.py, design H1
   nsim <- 20000L
   tol <- function(p) 4.5 * sqrt(p * (1 - p) / nsim) + 0.002
-  oc <- qdm_oc(ref_design_hr("H1"),
+  oc <- qdm_oc(ref_design_hr("H1", approach = "simulation"),
                data.frame(median_t = c(6, 10), median_c = 6), nsim = nsim,
                seed = 3)
   ref_go <- c(0.0516426965407, 0.631775996499)
@@ -644,8 +644,8 @@ test_that("qdm_oc() simulates designs with the hazard ratio", {
   expect_true(all(abs(oc$Go - ref_go) <= tol(ref_go)))
   expect_true(all(abs(oc$NoGo - ref_nogo) <= tol(ref_nogo)))
   # Without a concurrent control group, only median_t is needed
-  oc2 <- qdm_oc(ref_design_hr("H3"), data.frame(median_t = c(6, 12)),
-                nsim = 300, seed = 4)
+  oc2 <- qdm_oc(ref_design_hr("H3", approach = "simulation"),
+                data.frame(median_t = c(6, 12)), nsim = 300, seed = 4)
   expect_identical(names(oc2), c("median_t", "Go", "NoGo", "Gray", "Miss"))
   expect_gt(oc2$Go[2L], oc2$Go[1L])
 })

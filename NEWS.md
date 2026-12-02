@@ -19,6 +19,26 @@
 * `format()`, `print()` and `show_report()` of a continuous design state how
   the operating characteristics are computed, and `show_code()` writes
   `approach` when it is set.
+* The operating characteristics of a time-to-event design with a posterior
+  criterion are computed without simulation by default as well:
+  `design_tte()` has the argument `approach` (also set by
+  `qdm_computation()`), which is `"exact"` for a posterior criterion except
+  for the milestone survival with a concurrent control group. The observed
+  time of a subject has a closed-form distribution for the enrollment,
+  dropout and analysis time of `conduct_tte()`; given the numbers of
+  events, each criterion is met when the total observed time of the
+  treatment group lies beyond a bound (a Gamma or F quantile, or a root
+  found with `psurvdiff()`), and the probabilities are computed from the
+  characteristic functions of the total observed times by numerical
+  inversion (in C++), with an analysis at an event integrated over the time
+  of that event. All forms of the control group, both effect measures and
+  analyses at a time or at an event are covered. The milestone survival
+  with a concurrent control group and predictive criteria are simulated as
+  before; `approach = "simulation"` simulates any design. The probabilities
+  of these time-to-event designs therefore change from simulated values to
+  exact ones (by less than the simulation error of version 1.1.0).
+* `format()`, `print()` and `show_report()` of a time-to-event design with
+  a conduct state how the operating characteristics are computed.
 
 # BayesianQDM 1.1.0
 

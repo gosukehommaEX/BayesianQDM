@@ -18,7 +18,8 @@ design_tte(
   hypothetical_c = NULL,
   fixed_c = NULL,
   conduct_future = conduct,
-  nMC = 10000L
+  nMC = 10000L,
+  approach = NULL
 )
 }
 \arguments{
@@ -74,6 +75,14 @@ subjects.}
 
 \item{nMC}{Number of simulated future studies for posterior predictive
 probabilities.}
+
+\item{approach}{Computation of the operating characteristics:
+\code{"exact"} (without simulation) or \code{"simulation"}, or
+\code{NULL} (the default) for \code{"exact"} with a posterior
+criterion, except for the milestone survival with a concurrent control
+group, and \code{"simulation"} otherwise. \code{"exact"} cannot be
+used with a predictive criterion or for the milestone survival with a
+concurrent control group.}
 }
 \value{
 An object of class \code{c("qdm_design_tte", "qdm_design")}, a
@@ -166,12 +175,33 @@ therefore Monte Carlo estimates, and their computing time is proportional
 to \code{nMC} times the number of future subjects.
 
 The operating characteristics (\code{\link{qdm_oc}},
-\code{\link{qdm_calibrate}}) are computed by simulating \code{nsim}
-studies conducted as specified by \code{conduct}, with exponential event
-times whose hazards are given by the median survival times of the
-scenarios. With a predictive criterion, every simulated study requires
-\code{nMC} simulated future studies, so small values of \code{nsim} and
-\code{nMC} are advisable for exploration.
+\code{\link{qdm_compare}}, \code{\link{qdm_calibrate}} and
+\code{\link{qdm_find_n}}) are computed for studies conducted as
+specified by \code{conduct}, with exponential event times whose hazards
+are given by the median survival times of the scenarios, as set by
+\code{approach}. With \code{"exact"}, they are computed without
+simulation. The observed time of a subject (from enrollment to the
+event, dropout or analysis) has a distribution in closed form for the
+conduct of \code{\link{conduct_tte}}, and, given the numbers of events,
+each criterion is met when the total observed time of the treatment
+group lies on one side of a bound: a quantile of a Gamma distribution
+(fixed control), a value found by root finding (milestone survival with
+an external or hypothetical control) or a multiple of the posterior rate
+of the control hazard (hazard ratio). The probabilities are sums over
+the numbers of events of the probabilities of these sets, computed from
+the characteristic functions of the total observed times by numerical
+inversion; with an analysis at an event, the calendar time of that event
+is integrated numerically. They are exact up to a small numerical error
+and do not depend on \code{nsim} or \code{seed}. A probability of a
+Miss decision below 1e-10 is reported as 0. With \code{"simulation"},
+\code{nsim} studies are simulated (see \code{\link{qdm_oc}}). The
+default is \code{"exact"} for a posterior criterion. The milestone
+survival with a concurrent control group, where the criterion is a curve
+in the total observed times of the two groups, and a predictive
+criterion, whose predictive probabilities are Monte Carlo estimates, are
+always simulated: with a predictive criterion every simulated study
+requires \code{nMC} simulated future studies, so small values of
+\code{nsim} and \code{nMC} are advisable for exploration.
 }
 \examples{
 # Single-arm study compared with a fixed control 3-month survival of 0.72
