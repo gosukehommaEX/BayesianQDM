@@ -1,6 +1,6 @@
 test_that("design_spec() gives the specification that builds the design", {
   designs <- all_ref_designs()
-  expect_length(designs, 47L)
+  expect_length(designs, 52L)
   for (nm in names(designs)) {
     des <- designs[[nm]]
     spec <- design_spec(des)

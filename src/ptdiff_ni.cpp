@@ -24,6 +24,8 @@
 #include <cmath>
 #include <vector>
 
+#include "ptdiff_ni.h"
+
 namespace {
 
 struct TDiffArgs {
@@ -136,6 +138,32 @@ double integrate_line(TDiffArgs &args, double &max_abserr, int &max_ier) {
 
 }  // namespace
 
+// Upper tail probability for one set of parameters, also used by
+// oc_exact_continuous.cpp. The largest error estimate and error code of
+// QUADPACK are accumulated in max_abserr and max_ier.
+double ptdiff_ni_upper_one(double q, double mu_t, double scale_t,
+                           double df_t, double mu_c, double scale_c,
+                           double df_c, double &max_abserr, int &max_ier) {
+  TDiffArgs args;
+  if (scale_c <= scale_t) {
+    args.a = (mu_c + q - mu_t) / scale_t;
+    args.b = scale_c / scale_t;
+    args.df_int = df_c;
+    args.df_oth = df_t;
+    args.lower = 0;
+  } else {
+    args.a = (mu_t - mu_c - q) / scale_c;
+    args.b = scale_t / scale_c;
+    args.df_int = df_t;
+    args.df_oth = df_c;
+    args.lower = 1;
+  }
+  args.type = 0;
+  args.c = 0.0;
+  const double value = integrate_line(args, max_abserr, max_ier);
+  return std::min(1.0, std::max(0.0, value));
+}
+
 // [[Rcpp::export]]
 Rcpp::NumericVector cpp_ptdiff_ni_upper(Rcpp::NumericVector q,
                                         Rcpp::NumericVector mu_t,
@@ -149,24 +177,8 @@ Rcpp::NumericVector cpp_ptdiff_ni_upper(Rcpp::NumericVector q,
   double max_abserr = 0.0;
   int max_ier = 0;
   for (R_xlen_t i = 0; i < n; ++i) {
-    TDiffArgs args;
-    if (scale_c[i] <= scale_t[i]) {
-      args.a = (mu_c[i] + q[i] - mu_t[i]) / scale_t[i];
-      args.b = scale_c[i] / scale_t[i];
-      args.df_int = df_c[i];
-      args.df_oth = df_t[i];
-      args.lower = 0;
-    } else {
-      args.a = (mu_t[i] - mu_c[i] - q[i]) / scale_c[i];
-      args.b = scale_t[i] / scale_c[i];
-      args.df_int = df_t[i];
-      args.df_oth = df_c[i];
-      args.lower = 1;
-    }
-    args.type = 0;
-    args.c = 0.0;
-    const double value = integrate_line(args, max_abserr, max_ier);
-    out[i] = std::min(1.0, std::max(0.0, value));
+    out[i] = ptdiff_ni_upper_one(q[i], mu_t[i], scale_t[i], df_t[i], mu_c[i],
+                                 scale_c[i], df_c[i], max_abserr, max_ier);
     if ((i + 1) % 1000 == 0) {
       Rcpp::checkUserInterrupt();
     }

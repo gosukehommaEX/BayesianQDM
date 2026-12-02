@@ -45,19 +45,27 @@ test_that("format.qdm_design() describes continuous designs", {
       "Posterior probability criterion",
       "  Go:   P(theta > 30 | data) >= 0.6",
       "  NoGo: P(theta <= 15 | data) >= 0.7",
-      "Probabilities: numerical integration")
+      "Probabilities: numerical integration",
+      paste("Operating characteristics: numerical integration over the",
+            "sample means and standard deviations"))
   )
   f3 <- format(ref_design_cont("C3", "MC", 500L))
   expect_identical(f3[2:4],
                    c("  Treatment: n = 12, prior Vague",
                      "  Control: hypothetical",
                      "    Hypothetical control: mean = (-10), r = 1.5"))
-  expect_identical(f3[length(f3)],
-                   "Probabilities: Monte Carlo simulation (nMC = 500)")
+  expect_identical(f3[length(f3) - 1:0],
+                   c("Probabilities: Monte Carlo simulation (nMC = 500)",
+                     "Operating characteristics: simulation"))
   f4 <- format(ref_design_cont("C4", "MM"))
   expect_identical(f4[3], "  Control: external data only, prior Vague")
-  expect_identical(f4[length(f4)],
-                   "Probabilities: moment-matching approximation")
+  expect_identical(f4[length(f4) - 1:0],
+                   c("Probabilities: moment-matching approximation",
+                     paste("Operating characteristics: numerical",
+                           "integration over the sample means and",
+                           "standard deviations")))
+  f1 <- format(ref_design_cont("C1", approach = "simulation"))
+  expect_identical(f1[length(f1)], "Operating characteristics: simulation")
 })
 
 test_that("format.qdm_design() describes designs with two binary endpoints", {
@@ -103,8 +111,11 @@ test_that("format.qdm_design() describes a fixed control", {
   expect_identical(f8[3], "  Control: fixed value 0.2")
   f7 <- format(ref_design_cont("C7"))
   expect_identical(f7[3], "  Control: fixed value -10")
-  expect_identical(f7[length(f7)],
-                   "Probabilities: exact computation (fixed control)")
+  expect_identical(f7[length(f7) - 1:0],
+                   c("Probabilities: exact computation (fixed control)",
+                     paste("Operating characteristics: numerical",
+                           "integration over the sample means and",
+                           "standard deviations")))
   fk <- format(ref_design_cont2("KF1"))
   expect_identical(fk[3], "  Control: fixed value (-10, -1)")
   fb <- format(ref_design_bin2("BF1"))

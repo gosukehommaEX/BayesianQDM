@@ -43,7 +43,9 @@
 #'   0.7000000000000001 instead of 0.7).
 #' @param nsim,seed As in \code{\link{qdm_oc}}. The probabilities for all
 #'   values of \code{grid} are computed from the same outcomes (simulated
-#'   studies or enumerated outcomes) and the same Monte Carlo draws.
+#'   studies or enumerated outcomes) and the same Monte Carlo draws, or
+#'   without simulation for a continuous design with
+#'   \code{approach = "exact"} (see \code{\link{design_continuous}}).
 #'
 #' @return An object of class \code{"qdm_calibration"}: a list with elements
 #'   \describe{
@@ -107,14 +109,21 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
                      scenario_nogo[, cols, drop = FALSE])
   sample <- with_seed(seed, oc_sample(design, scenarios, nsim))
   rule <- design$criterion$rule
-  curve <- data.frame(
-    gamma = grid,
-    prob_go = met_curve(sample_column(sample$p_go, 1L, sample$per_scenario),
-                        sample_weights(sample, 1L), grid, rule),
-    prob_nogo = met_curve(sample_column(sample$p_nogo, 2L,
+  if (!is.null(sample[["exact"]])) {
+    met <- oc_exact_eval(sample$exact, grid, grid)
+    curve <- data.frame(gamma = grid, prob_go = met$go[1L, ],
+                        prob_nogo = met$nogo[2L, ])
+  } else {
+    curve <- data.frame(
+      gamma = grid,
+      prob_go = met_curve(sample_column(sample$p_go, 1L,
                                         sample$per_scenario),
-                          sample_weights(sample, 2L), grid, rule)
-  )
+                          sample_weights(sample, 1L), grid, rule),
+      prob_nogo = met_curve(sample_column(sample$p_nogo, 2L,
+                                          sample$per_scenario),
+                            sample_weights(sample, 2L), grid, rule)
+    )
+  }
   gamma_go <- select_gamma(grid, curve$prob_go, target_go)
   gamma_nogo <- select_gamma(grid, curve$prob_nogo, target_nogo)
   if (is.na(gamma_go)) {

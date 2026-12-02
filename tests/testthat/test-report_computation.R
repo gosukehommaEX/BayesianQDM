@@ -61,3 +61,22 @@ test_that("report_computation() describes the conduct of a time-to-event study",
   expect_identical(comp_text(ref_design_tte("T1")),
                    computed_by("exact computation (fixed control)"))
 })
+
+test_that("report_computation() describes the continuous computation", {
+  r1 <- report_computation(ref_design_cont("C1"))
+  expect_length(r1, 3L)
+  expect_identical(r1[[3L]], list(
+    type = "par",
+    text = paste("The operating characteristics are computed without",
+                 "simulation, by numerical integration over the",
+                 "distributions of the sample means and standard",
+                 "deviations.")
+  ))
+  sim <- paste("The operating characteristics are computed by simulating",
+               "the sample means and standard deviations of the studies.")
+  expect_identical(report_computation(ref_design_cont(
+    "C1", approach = "simulation"))[[3L]][["text"]], sim)
+  expect_identical(report_computation(ref_design_cont(
+    "C1", "MC", 500L))[[3L]][["text"]], sim)
+  expect_length(report_computation(ref_design_cont2("K1")), 2L)
+})

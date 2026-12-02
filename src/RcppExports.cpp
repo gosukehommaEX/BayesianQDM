@@ -10,6 +10,34 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// cpp_oc_exact_continuous
+Rcpp::NumericMatrix cpp_oc_exact_continuous(Rcpp::NumericVector arm_t, Rcpp::NumericVector arm_c, int control, int method, double q_go, double q_nogo, Rcpp::NumericVector gamma_go, Rcpp::NumericVector gamma_nogo, Rcpp::NumericVector mu_t, Rcpp::NumericVector sd_t, Rcpp::NumericVector mu_c, Rcpp::NumericVector sd_c, Rcpp::NumericVector x_t, Rcpp::NumericVector w_t, Rcpp::NumericVector x_c, Rcpp::NumericVector w_c, Rcpp::NumericVector z_y, Rcpp::NumericVector w_y);
+RcppExport SEXP _BayesianQDM_cpp_oc_exact_continuous(SEXP arm_tSEXP, SEXP arm_cSEXP, SEXP controlSEXP, SEXP methodSEXP, SEXP q_goSEXP, SEXP q_nogoSEXP, SEXP gamma_goSEXP, SEXP gamma_nogoSEXP, SEXP mu_tSEXP, SEXP sd_tSEXP, SEXP mu_cSEXP, SEXP sd_cSEXP, SEXP x_tSEXP, SEXP w_tSEXP, SEXP x_cSEXP, SEXP w_cSEXP, SEXP z_ySEXP, SEXP w_ySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type arm_t(arm_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type arm_c(arm_cSEXP);
+    Rcpp::traits::input_parameter< int >::type control(controlSEXP);
+    Rcpp::traits::input_parameter< int >::type method(methodSEXP);
+    Rcpp::traits::input_parameter< double >::type q_go(q_goSEXP);
+    Rcpp::traits::input_parameter< double >::type q_nogo(q_nogoSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type gamma_go(gamma_goSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type gamma_nogo(gamma_nogoSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu_t(mu_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sd_t(sd_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu_c(mu_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sd_c(sd_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x_t(x_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_t(w_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x_c(x_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_c(w_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type z_y(z_ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_y(w_ySEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_oc_exact_continuous(arm_t, arm_c, control, method, q_go, q_nogo, gamma_go, gamma_nogo, mu_t, sd_t, mu_c, sd_c, x_t, w_t, x_c, w_c, z_y, w_y));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_pbetadiff_upper
 Rcpp::NumericVector cpp_pbetadiff_upper(Rcpp::NumericVector q, Rcpp::NumericVector a_t, Rcpp::NumericVector b_t, Rcpp::NumericVector a_c, Rcpp::NumericVector b_c);
 RcppExport SEXP _BayesianQDM_cpp_pbetadiff_upper(SEXP qSEXP, SEXP a_tSEXP, SEXP b_tSEXP, SEXP a_cSEXP, SEXP b_cSEXP) {
@@ -224,6 +252,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_BayesianQDM_cpp_oc_exact_continuous", (DL_FUNC) &_BayesianQDM_cpp_oc_exact_continuous, 18},
     {"_BayesianQDM_cpp_pbetadiff_upper", (DL_FUNC) &_BayesianQDM_cpp_pbetadiff_upper, 5},
     {"_BayesianQDM_cpp_psurvdiff_upper", (DL_FUNC) &_BayesianQDM_cpp_psurvdiff_upper, 6},
     {"_BayesianQDM_cpp_ptdiff_mc_upper", (DL_FUNC) &_BayesianQDM_cpp_ptdiff_mc_upper, 8},

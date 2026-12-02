@@ -1,5 +1,25 @@
 # BayesianQDM 1.1.0.9000
 
+* The operating characteristics of a design with one continuous endpoint
+  are computed without simulation by default: `design_continuous()` and
+  `qdm_computation()` have a new argument `approach`, which is `"exact"`
+  unless `method = "MC"`. Each criterion is met when the difference
+  between the locations of the distributions of the two group means
+  exceeds a quantile of the distribution of the difference of the two t
+  variables, so the probabilities are integrated over the sample means and
+  standard deviations by Gauss-Hermite quadrature, with the treatment mean
+  in closed form or by root finding (in C++). `qdm_oc()`, `qdm_compare()`,
+  `qdm_calibrate()` and `qdm_find_n()` then give probabilities that are
+  exact up to a small numerical error and do not depend on `nsim` or
+  `seed`, so the thresholds and the sample size that they choose do not
+  depend on the simulation either. `approach = "simulation"` keeps the
+  simulation of version 1.1.0. The probabilities of continuous designs
+  therefore change from simulated values to exact ones (by less than the
+  simulation error of version 1.1.0).
+* `format()`, `print()` and `show_report()` of a continuous design state how
+  the operating characteristics are computed, and `show_code()` writes
+  `approach` when it is set.
+
 # BayesianQDM 1.1.0
 
 * A design can be built step by step, for example with the native pipe

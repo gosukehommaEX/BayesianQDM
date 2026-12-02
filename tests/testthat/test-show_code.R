@@ -151,3 +151,16 @@ test_that("show_code() assigns the code to a name", {
   expect_error(show_code(des, style = "other"), "'arg' should be one of",
                fixed = TRUE)
 })
+
+test_that("show_code() writes the approach of a continuous design", {
+  des <- ref_design_cont("C3", approach = "simulation")
+  code <- show_code(des, name = NULL)
+  expect_true(any(grepl("qdm_computation(approach = \"simulation\")", code,
+                        fixed = TRUE)))
+  expect_identical(eval(parse(text = code)), des)
+  code2 <- show_code(des, style = "design", name = NULL)
+  expect_true(any(grepl("approach = \"simulation\"", code2, fixed = TRUE)))
+  expect_identical(eval(parse(text = code2)), des)
+  # The default approach is not written
+  expect_false(any(grepl("approach", show_code(ref_design_cont("C3")))))
+})

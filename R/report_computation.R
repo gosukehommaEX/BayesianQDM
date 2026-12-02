@@ -2,9 +2,10 @@
 #'
 #' @param design A design.
 #'
-#' @return A list of blocks: the method of computation of the probabilities
-#'   and, for a time-to-event endpoint, the conduct of the study and of the
-#'   future study.
+#' @return A list of blocks: the method of computation of the probabilities;
+#'   for one continuous endpoint, the computation of the operating
+#'   characteristics; and, for a time-to-event endpoint, the conduct of the
+#'   study and of the future study.
 #' @noRd
 report_computation <- function(design) {
   crit <- design$criterion
@@ -31,6 +32,17 @@ report_computation <- function(design) {
                 "The probabilities of the decision criteria are computed by %s.",
                 how
               )))
+  if (design$endpoint == "continuous") {
+    oc_text <- if (design_approach(design) == "exact") {
+      paste("The operating characteristics are computed without",
+            "simulation, by numerical integration over the distributions",
+            "of the sample means and standard deviations.")
+    } else {
+      paste("The operating characteristics are computed by simulating",
+            "the sample means and standard deviations of the studies.")
+    }
+    out <- c(out, list(report_block("par", text = oc_text)))
+  }
   if (design$endpoint == "tte" && !is.null(design$conduct)) {
     out <- c(out, list(
       report_block("par", text = paste("The operating characteristics are",

@@ -33,8 +33,8 @@ arguments of the \code{design_*()} function of the endpoint:
 \code{fixed_c};}
 \item{\code{\link{qdm_tte}}}{\code{milestone}, \code{effect},
 \code{conduct} and \code{conduct_future} (time-to-event endpoint);}
-\item{\code{\link{qdm_computation}}}{\code{method}, \code{nMC} and
-\code{enumerate}.}
+\item{\code{\link{qdm_computation}}}{\code{method}, \code{nMC},
+\code{enumerate} and \code{approach}.}
 }
 \code{\link{qdm_build}} creates the design with the \code{design_*()}
 function of the endpoint.

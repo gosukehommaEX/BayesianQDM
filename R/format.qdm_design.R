@@ -71,6 +71,15 @@ format.qdm_design <- function(x, digits = 4L, ...) {
     out <- c(out, sprintf("Probabilities: %s",
                           method_label(x$method, x$nMC, fixed)))
   }
+  if (x$endpoint == "continuous") {
+    out <- c(out, sprintf("Operating characteristics: %s",
+                          if (design_approach(x) == "exact") {
+                            paste("numerical integration over the sample",
+                                  "means and standard deviations")
+                          } else {
+                            "simulation"
+                          }))
+  }
   if (x$endpoint == "binary2") {
     out <- c(out,
              sprintf("Probabilities: %s",

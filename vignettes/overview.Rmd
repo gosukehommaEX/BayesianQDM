@@ -194,7 +194,7 @@ the endpoint:
 | `qdm_external()` | `external_t`, `external_c` |
 | `qdm_control()` | `hypothetical_c`, `fixed_c` |
 | `qdm_tte()` | `milestone`, `effect`, `conduct`, `conduct_future` (time-to-event endpoint) |
-| `qdm_computation()` | `method`, `nMC`, `enumerate` |
+| `qdm_computation()` | `method`, `nMC`, `enumerate`, `approach` |
 
 ```{r pipe}
 spec <- qdm_endpoint("binary") |>
@@ -265,7 +265,7 @@ plot(qdm_decide(des, data_t = data_binary(12, 9),
 | Endpoints | Design | Model | Probabilities of the regions | Operating characteristics |
 |---|---|---|---|---|
 | One binary | `design_binary()` | Beta-binomial | Numerical integration (posterior), exact sum (predictive) | Exact enumeration |
-| One continuous | `design_continuous()` | Normal-Inverse-chi-squared or vague | Numerical integration (`"NI"`), moment matching (`"MM"`) or Monte Carlo (`"MC"`) | Simulation of `nsim` studies |
+| One continuous | `design_continuous()` | Normal-Inverse-chi-squared or vague | Numerical integration (`"NI"`), moment matching (`"MM"`) or Monte Carlo (`"MC"`) | Numerical integration without simulation (`approach = "exact"`, the default) or simulation of `nsim` studies |
 | Two binary | `design_binary2()` | Dirichlet-multinomial | Monte Carlo with `nMC` draws (posterior), exact sum (predictive) | Exact enumeration or simulation |
 | Two continuous | `design_continuous2()` | Normal-Inverse-Wishart or vague | Moment matching (`"MM"`) or Monte Carlo (`"MC"`) | Simulation of `nsim` studies |
 | One time-to-event | `design_tte()` | Exponential with Gamma prior (milestone survival or hazard ratio) | Numerical integration or F distribution (posterior), simulation of `nMC` future studies (predictive) | Simulation of `nsim` studies |
@@ -278,7 +278,7 @@ forms or by numerical integration, except for the posterior probabilities of
 two binary endpoints and the predictive probabilities of a time-to-event
 endpoint, which are Monte Carlo estimates. For one continuous endpoint, numerical integration is exact up
 to a small numerical error; the moment-matching approximation is faster by
-about two orders of magnitude for operating characteristics and is suited
+one to two orders of magnitude for operating characteristics and is suited
 to exploring designs, and the
 chosen design can then be checked with numerical integration. For two
 continuous endpoints, the moment-matching approximation can be checked with
@@ -297,7 +297,10 @@ seed, the computation uses that seed and the previous state of the random
 number generator is restored on exit. `ptdiff()` with `method = "MC"` and
 `rdirichlet()` always use the current random number stream.
 
-When the operating characteristics are simulated, the thresholds chosen by
+The operating characteristics of one continuous endpoint are computed
+without simulation by default (`approach = "exact"` in
+`design_continuous()`), so they do not depend on the seed. When the
+operating characteristics are simulated, the thresholds chosen by
 `qdm_calibrate()` and the sample size chosen by `qdm_find_n()` can change
 with the simulation error if the probabilities are close to the targets, so
 a larger `nsim` (and `nMC`) than for exploring designs is advisable for the

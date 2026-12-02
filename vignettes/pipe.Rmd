@@ -33,7 +33,7 @@ endpoint:
 | `qdm_external()` | `external_t`, `external_c` |
 | `qdm_control()` | `hypothetical_c`, `fixed_c` |
 | `qdm_tte()` | `milestone`, `effect`, `conduct`, `conduct_future` (time-to-event endpoint) |
-| `qdm_computation()` | `method`, `nMC`, `enumerate` |
+| `qdm_computation()` | `method`, `nMC`, `enumerate`, `approach` |
 
 A specification can be printed at any step. Until the required arguments
 are set, it lists those still needed:

@@ -4,7 +4,8 @@
 #' probabilities of the regions are computed. Each endpoint has only some of
 #' them: \code{method} for one or two continuous endpoints, \code{nMC} for
 #' one continuous endpoint, two binary endpoints, two continuous endpoints and
-#' a time-to-event endpoint, and \code{enumerate} for two binary endpoints. An
+#' a time-to-event endpoint, \code{enumerate} for two binary endpoints, and
+#' \code{approach} for one continuous endpoint. An
 #' argument that the \code{design_*()} function of the endpoint does not have
 #' is an error. The values are checked when the design is built, by the
 #' \code{design_*()} function. All the arguments of the step are set together:
@@ -24,6 +25,10 @@
 #' @param enumerate For two binary endpoints, whether the operating
 #'   characteristics enumerate all outcomes (see
 #'   \code{\link{design_binary2}}), or \code{NULL} for the default.
+#' @param approach For one continuous endpoint, \code{"exact"} to compute
+#'   the operating characteristics without simulation or
+#'   \code{"simulation"} to simulate them (see
+#'   \code{\link{design_continuous}}), or \code{NULL} for the default.
 #'
 #' @return A design specification: \code{x}, or the specification of the
 #'   design \code{x}, with the arguments set.
@@ -32,8 +37,14 @@
 #' @examples
 #' qdm_endpoint("continuous") |>
 #'   qdm_computation(method = "MM")
+#'
+#' # Simulated operating characteristics
+#' qdm_endpoint("continuous") |>
+#'   qdm_computation(approach = "simulation")
 #' @export
-qdm_computation <- function(x, method = NULL, nMC = NULL, enumerate = NULL) {
-  spec_set(x, list(method = method, nMC = nMC, enumerate = enumerate),
+qdm_computation <- function(x, method = NULL, nMC = NULL, enumerate = NULL,
+                            approach = NULL) {
+  spec_set(x, list(method = method, nMC = nMC, enumerate = enumerate,
+                   approach = approach),
            "qdm_computation")
 }

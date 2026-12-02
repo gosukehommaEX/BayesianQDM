@@ -75,7 +75,7 @@ show_code <- function(x, style = c("pipe", "design"), name = "design") {
     qdm_external = c("external_t", "external_c"),
     qdm_control = c("hypothetical_c", "fixed_c"),
     qdm_tte = c("milestone", "effect", "conduct", "conduct_future"),
-    qdm_computation = c("method", "nMC", "enumerate")
+    qdm_computation = c("method", "nMC", "enumerate", "approach")
   )
   steps <- list(code_node("qdm_endpoint", list(code_value(spec$endpoint))))
   for (step in names(step_args)) {

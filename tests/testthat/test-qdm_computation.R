@@ -38,3 +38,22 @@ test_that("qdm_computation() changes the computation of a design", {
     ref_design_cont("C1", method = "MM")
   )
 })
+
+test_that("qdm_computation() sets the approach of a continuous design", {
+  spec <- qdm_endpoint("continuous") |>
+    qdm_computation(approach = "simulation")
+  expect_identical(spec$args[["approach"]], "simulation")
+  des <- ref_design_cont("C1") |>
+    qdm_computation(approach = "simulation") |>
+    qdm_build()
+  expect_identical(des, ref_design_cont("C1", approach = "simulation"))
+  # Setting the method alone returns the approach to the default
+  des2 <- des |> qdm_computation(method = "MM") |> qdm_build()
+  expect_null(des2$approach)
+  expect_identical(design_approach(des2), "exact")
+  expect_error(qdm_endpoint("binary2") |>
+                 qdm_computation(approach = "exact"),
+               paste("qdm_computation() cannot set 'approach', which",
+                     "design_binary2() does not have."),
+               fixed = TRUE)
+})

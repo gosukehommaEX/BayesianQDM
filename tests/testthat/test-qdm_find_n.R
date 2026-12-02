@@ -98,7 +98,7 @@ test_that("qdm_find_n() warns when no candidate meets the targets", {
 })
 
 test_that("qdm_find_n() uses the same random numbers for every candidate", {
-  des <- ref_design_cont("C1", method = "MM")
+  des <- ref_design_cont("C1", method = "MM", approach = "simulation")
   sg <- data.frame(mu_t = 0, sd_t = 25, mu_c = 0, sd_c = 25)
   sn <- data.frame(mu_t = 40, sd_t = 25, mu_c = 0, sd_c = 25)
   res <- suppressWarnings(qdm_find_n(des, sg, sn, 0.2, 0.2, n_t = c(8, 12),
@@ -138,4 +138,31 @@ test_that("qdm_find_n() rejects invalid arguments", {
                           rbind(a$scenario_go, a$scenario_go),
                           a$scenario_nogo, 0.1, 0.1, n_t = 12),
                "'scenario_go' must have exactly one row.", fixed = TRUE)
+})
+
+test_that("qdm_find_n() computes continuous designs without simulation", {
+  des <- ref_design_cont("C1", method = "MM")
+  sg <- data.frame(mu_t = 0, sd_t = 25, mu_c = 0, sd_c = 25)
+  sn <- data.frame(mu_t = 40, sd_t = 25, mu_c = 0, sd_c = 25)
+  res <- qdm_find_n(des, sg, sn, 0.001, 0.001, n_t = c(8, 12, 16, 20))
+  for (k in seq_len(4L)) {
+    des_k <- qdm_build(qdm_sample_size(des, res$curve$n_t[k],
+                                       res$curve$n_c[k]))
+    oc <- qdm_oc(des_k, rbind(sg, sn))
+    expect_equal(res$curve$prob_go[k], oc$Go[1] + oc$Miss[1],
+                 tolerance = 1e-12)
+    expect_equal(res$curve$prob_nogo[k], oc$NoGo[2] + oc$Miss[2],
+                 tolerance = 1e-12)
+  }
+  # Independent references with 12 subjects per group (design C1, MM;
+  # Python_reference/ref_exact_continuous_qdm.py)
+  expect_lt(abs(res$curve$prob_go[2L] - 0.000684705938881), 1e-8)
+  expect_lt(abs(res$curve$prob_nogo[2L] - 0.00140463607107), 1e-8)
+  # Without simulation error, both probabilities decrease with the sample
+  # size; 12 subjects per group miss the NoGo target and 16 meet both
+  expect_true(all(diff(res$curve$prob_go) < 0))
+  expect_true(all(diff(res$curve$prob_nogo) < 0))
+  expect_identical(res$n_t, 16L)
+  expect_identical(res$n_t_stable, 16L)
+  expect_match(res$method, "^numerical integration over the sample means")
 })

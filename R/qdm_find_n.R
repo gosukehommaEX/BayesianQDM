@@ -28,10 +28,14 @@
 #' With a seed, the simulated studies of all candidates start from the same
 #' random numbers, so the differences between candidates are less affected by
 #' the simulation error than with \code{seed = NULL}, under which each
-#' candidate continues the random number stream. For a continuous or
-#' time-to-event endpoint, many candidates and the default \code{nsim} can
-#' take long; \code{method = "MM"} (continuous endpoints) or a smaller
-#' \code{nsim} gives a first answer quickly.
+#' candidate continues the random number stream. For one continuous
+#' endpoint, the probabilities are computed without simulation unless the
+#' design has \code{approach = "simulation"} (see
+#' \code{\link{design_continuous}}). When the operating characteristics are
+#' simulated (two continuous endpoints, a time-to-event endpoint, or
+#' \code{approach = "simulation"}), many candidates and the default
+#' \code{nsim} can take long; \code{method = "MM"} (continuous endpoints)
+#' or a smaller \code{nsim} gives a first answer quickly.
 #'
 #' @param design A design created by \code{\link{design_binary}},
 #'   \code{\link{design_continuous}}, \code{\link{design_binary2}},
@@ -134,6 +138,13 @@ qdm_find_n <- function(design, scenario_go, scenario_nogo, target_go,
   candidates <- lapply(seq_along(n_t), function(k) {
     des_k <- qdm_build(qdm_sample_size(spec, n_t = n_t[k], n_c = n_c[k]))
     sample <- with_seed(seed, oc_sample(des_k, scenarios, nsim))
+    if (!is.null(sample[["exact"]])) {
+      met <- oc_exact_eval(sample$exact, crit$gamma_go, crit$gamma_nogo)
+      return(list(design = des_k, method = sample$method,
+                  prob_go = met$go[1L, 1L], prob_nogo = met$nogo[2L, 1L],
+                  probs = outcomes_from_met(met$go[, 1L], met$nogo[, 1L],
+                                            met$both[, 1L])))
+    }
     go <- meets_criterion(sample$p_go, crit$gamma_go, crit$rule)
     nogo <- meets_criterion(sample$p_nogo, crit$gamma_nogo, crit$rule)
     list(design = des_k, method = sample$method,

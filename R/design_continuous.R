@@ -69,6 +69,29 @@
 #' chosen \code{method}. With \code{method = "MC"}, the probabilities of the
 #' two regions are estimated from the same \code{nMC} draws.
 #'
+#' The operating characteristics (\code{\link{qdm_oc}},
+#' \code{\link{qdm_compare}}, \code{\link{qdm_calibrate}} and
+#' \code{\link{qdm_find_n}}) are computed as set by \code{approach}. With
+#' \code{"exact"}, they are computed without simulation. The sample mean of
+#' group \eqn{k} has the distribution \eqn{N(\mu_k, \sigma_k^2 / n_k)} and
+#' its sum of squares \eqn{(n_k - 1) s_k^2} is \eqn{\sigma_k^2} times a
+#' chi-square variable with \eqn{n_k - 1} degrees of freedom. Each
+#' criterion is met when the difference between the locations of the
+#' distributions of the two means exceeds a quantile of the distribution of
+#' the difference of the two t variables, computed by the chosen
+#' \code{method}, so the observed means that meet it form intervals with
+#' normal probabilities in closed form, and the probabilities are integrated
+#' over the sample standard deviations (and, with prior information or
+#' external data, over the control mean) by Gauss-Hermite quadrature. They
+#' are exact up to a small numerical error, do not depend on \code{nsim} or
+#' \code{seed}, and change smoothly with the thresholds and the sample
+#' sizes. A probability of a Miss decision below 1e-10, within the
+#' numerical error, is reported as 0 (with
+#' \code{gamma_go + gamma_nogo < 1}, both criteria can be met, but sometimes
+#' only for extreme sample standard deviations). With \code{"simulation"},
+#' the sufficient statistics of \code{nsim} studies are simulated (see
+#' \code{\link{qdm_oc}}).
+#'
 #' @param n_t Number of subjects in the treatment group (a whole number of at
 #'   least 2).
 #' @param n_c Number of subjects in the concurrent control group: 0 (no
@@ -95,12 +118,19 @@
 #'   have more than 4 degrees of freedom) or \code{"MC"} (Monte Carlo
 #'   simulation). See \code{\link{ptdiff}}. Numerical integration is exact
 #'   up to a small numerical error but is the slowest of the deterministic
-#'   methods: for operating characteristics, which need the probabilities for
-#'   many simulated studies, \code{"MM"} is faster by about two orders of
+#'   methods: for operating characteristics, which need many probabilities,
+#'   \code{"MM"} is faster by one to two orders of
 #'   magnitude and is suited to exploring designs, and \code{"NI"} can be
 #'   used to confirm the chosen design. The computing time of \code{"MC"} is
 #'   proportional to \code{nMC}.
 #' @param nMC Number of Monte Carlo draws for \code{method = "MC"}.
+#' @param approach Computation of the operating characteristics:
+#'   \code{"exact"} (numerical integration, without simulation) or
+#'   \code{"simulation"}, or \code{NULL} (the default) for \code{"exact"}
+#'   except with \code{method = "MC"}, for which the operating
+#'   characteristics are simulated. \code{"exact"} cannot be combined with
+#'   \code{method = "MC"} except for a fixed control, whose probabilities
+#'   do not depend on \code{method}.
 #'
 #' @return An object of class \code{c("qdm_design_continuous", "qdm_design")},
 #'   a list with the arguments and the element \code{control}
@@ -150,7 +180,8 @@
 design_continuous <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
                               external_t = NULL, external_c = NULL,
                               hypothetical_c = NULL, fixed_c = NULL,
-                              method = c("NI", "MM", "MC"), nMC = 10000L) {
+                              method = c("NI", "MM", "MC"), nMC = 10000L,
+                              approach = NULL) {
   check_numeric(n_t, "n_t", lower = 2, integer = TRUE)
   check_numeric(n_c, "n_c", lower = 0, integer = TRUE)
   if (round(n_c) == 1) {
@@ -177,6 +208,19 @@ design_continuous <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
   method <- match.arg(method)
   check_numeric(nMC, "nMC", lower = 1, upper = .Machine$integer.max,
                 integer = TRUE)
+  if (!is.null(approach)) {
+    if (!is.character(approach) || length(approach) != 1L ||
+        !(approach %in% c("exact", "simulation"))) {
+      stop("'approach' must be NULL, \"exact\" or \"simulation\".",
+           call. = FALSE)
+    }
+    if (approach == "exact" && method == "MC" && control != "fixed") {
+      stop(paste("approach = \"exact\" cannot be used with method =",
+                 "\"MC\", whose probabilities are Monte Carlo estimates;",
+                 "use method = \"NI\" or \"MM\", or approach =",
+                 "\"simulation\"."), call. = FALSE)
+    }
+  }
   des <- structure(list(endpoint = "continuous",
                         n_t = as.integer(round(n_t)),
                         n_c = as.integer(round(n_c)), prior_t = prior_t,
@@ -184,7 +228,7 @@ design_continuous <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
                         external_t = external_t, external_c = external_c,
                         hypothetical_c = hypothetical_c, fixed_c = fixed_c,
                         control = control, method = method,
-                        nMC = as.integer(round(nMC))),
+                        nMC = as.integer(round(nMC)), approach = approach),
                    class = c("qdm_design_continuous", "qdm_design"))
   if (control == "fixed") {
     # The probabilities are computed exactly, whatever the method

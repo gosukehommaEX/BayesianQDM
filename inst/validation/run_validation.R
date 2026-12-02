@@ -20,7 +20,8 @@ local({
               "validate_yamaguchi_glaucoma.R", "validate_huang_table3.R",
               "validate_kang2026_table4.R", "validate_yamaguchi_binary2.R",
               "validate_yamaguchi_continuous2.R",
-              "validate_huang2019_table1.R")) {
+              "validate_huang2019_table1.R",
+              "validate_exact_continuous.R")) {
     sys.source(file.path(val_dir, f), envir = env)
   }
   count <- function(x, v) sum(x == v)
@@ -132,8 +133,26 @@ local({
                    row.names = FALSE)
   self_tte <- number_self_check(raw_tte)
 
+  # One continuous endpoint: operating characteristics computed without
+  # simulation and by simulation
+  res_ex <- validate_exact_continuous()
+  utils::write.csv(res_ex, file.path(out_dir, "exact_continuous.csv"),
+                   row.names = FALSE)
+  self_ex <- exact_continuous_self_check(res_ex)
+  tab_ex <- do.call(rbind, lapply(
+    split(res_ex, factor(paste(res_ex$design, res_ex$method),
+                         unique(paste(res_ex$design, res_ex$method)))),
+    function(d) {
+      data.frame(design = d$design[1], method = d$method[1],
+                 checks = nrow(d), PASS = count(d$verdict, "PASS"),
+                 FAIL = count(d$verdict, "FAIL"),
+                 max_abs_diff = max(d$max_abs_diff),
+                 max_diff_tol = max(d$max_diff_tol))
+    }
+  ))
+
   verdicts <- c(res$verdict, res_cmp$verdict, res2$verdict, res3$verdict,
-                num$verdict, num_tte$verdict)
+                num$verdict, num_tte$verdict, res_ex$verdict)
   fmt_diff <- function(x) ifelse(is.finite(x), sprintf("%.4f", x), "-")
   lines <- c(
     "# Validation of BayesianQDM against published results",
@@ -250,6 +269,27 @@ local({
             num_tte$setting, num_tte$method, num_tte$published,
             num_tte$computed, num_tte$verdict),
     "",
+    paste("## One continuous endpoint: operating characteristics computed",
+          "without simulation and by simulation"),
+    "",
+    paste("| Design | Method | Scenarios | PASS | FAIL |",
+          "Largest difference | Largest difference / tolerance |"),
+    "|---|---|---|---|---|---|---|",
+    sprintf("| %s | %s | %d | %d | %d | %.4f | %.2f |", tab_ex$design,
+            tab_ex$method, tab_ex$checks, tab_ex$PASS, tab_ex$FAIL,
+            tab_ex$max_abs_diff, tab_ex$max_diff_tol),
+    "",
+    sprintf(paste("Exact: approach = \"exact\" (the default); simulated:",
+                  "approach = \"simulation\" with %d studies per",
+                  "scenario for method \"NI\" and the fixed control and",
+                  "%d for method \"MM\" (three scenarios per design).",
+                  "A scenario is PASS if the probabilities of Go, NoGo,",
+                  "Gray and Miss differ by at most",
+                  "4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact",
+                  "probability."),
+            max(res_ex$nsim[res_ex$method == "NI"]),
+            max(res_ex$nsim[res_ex$method == "MM"])),
+    "",
     sprintf(paste("Total: %d checks, %d PASS, %d EXPLAINED, %d FAIL,",
                   "%d INFO."), length(verdicts), count(verdicts, "PASS"),
             count(verdicts, "EXPLAINED"), count(verdicts, "FAIL"),
@@ -346,13 +386,18 @@ local({
                   "other than INFO (%s)."),
             self_tte$n_fail, self_tte$n_checked,
             if (self_tte$ok) "PASS" else "FAIL"),
+    sprintf(paste("Self-check: shifting the exact probabilities of Go of",
+                  "one continuous endpoint by 0.05 gives FAIL in %d of %d",
+                  "scenarios (%s)."), self_ex$n_fail, self_ex$n_checked,
+            if (self_ex$ok) "PASS" else "FAIL"),
     "",
     paste("Details: `inst/validation/results/kang2026_binary.csv`,",
           "`inst/validation/results/kang2026_compare.csv`,",
           "`inst/validation/results/yamaguchi_binary2.csv`,",
           "`inst/validation/results/yamaguchi_continuous2.csv`,",
-          "`inst/validation/results/continuous.csv` and",
-          "`inst/validation/results/huang2019_table1.csv`.")
+          "`inst/validation/results/continuous.csv`,",
+          "`inst/validation/results/huang2019_table1.csv` and",
+          "`inst/validation/results/exact_continuous.csv`.")
   )
   writeLines(lines, file.path(out_dir, "summary.md"))
   message(sprintf(paste("Validation: %d checks, %d PASS, %d EXPLAINED,",
@@ -361,7 +406,7 @@ local({
                   count(verdicts, "EXPLAINED"), count(verdicts, "FAIL"),
                   count(verdicts, "INFO"),
                   if (self$ok && self_cmp$ok && self2$ok && self3$ok &&
-                      self_num$ok && self_tte$ok) {
+                      self_num$ok && self_tte$ok && self_ex$ok) {
                     "PASS"
                   } else {
                     "FAIL"

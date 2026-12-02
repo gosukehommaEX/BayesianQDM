@@ -55,8 +55,16 @@ For a binary endpoint, all possible outcomes of the proof-of-concept study
 are enumerated and the probabilities are exact (Kang et al., 2026, Section
 4.3); \code{nsim} and \code{seed} are not used.
 
-For a continuous endpoint, \code{nsim} studies are simulated under each
-scenario. Only the sufficient statistics are simulated: the sample mean
+For a continuous endpoint, the probabilities are computed by default
+without simulation (\code{approach = "exact"} of
+\code{\link{design_continuous}}), by numerical integration over the
+distributions of the sample means and standard deviations; \code{nsim}
+and \code{seed} are then not used. The probabilities of the Go and NoGo
+regions are computed by the method of the design, of which
+\code{method = "MM"} is the faster. With
+\code{approach = "simulation"}, \code{nsim} studies are simulated
+under each scenario. Only the sufficient statistics are simulated: the
+sample mean
 \eqn{\bar y = \mu + \sigma Z / \sqrt{n}} and the sample standard deviation
 \eqn{s = \sigma \sqrt{X / (n - 1)}}, with \eqn{Z \sim N(0, 1)} and
 \eqn{X \sim \chi^2_{n - 1}}. The same random numbers are used for all

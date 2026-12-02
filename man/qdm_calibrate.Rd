@@ -41,7 +41,9 @@ gives 0.01, 0.02, ..., 0.99 as the numbers written with two decimals
 
 \item{nsim, seed}{As in \code{\link{qdm_oc}}. The probabilities for all
 values of \code{grid} are computed from the same outcomes (simulated
-studies or enumerated outcomes) and the same Monte Carlo draws.}
+studies or enumerated outcomes) and the same Monte Carlo draws, or
+without simulation for a continuous design with
+\code{approach = "exact"} (see \code{\link{design_continuous}}).}
 }
 \value{
 An object of class \code{"qdm_calibration"}: a list with elements

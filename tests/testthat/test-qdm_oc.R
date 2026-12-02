@@ -223,7 +223,9 @@ test_that("qdm_oc() reproduces Kang et al. (2026), Supplemental Table 2", {
 # Python_reference/ref_continuous_qdm.py, where each criterion is a threshold
 # on a statistic with a noncentral t distribution. The simulated
 # probabilities are compared with a tolerance of 4.5 standard errors plus
-# 0.002 (Python_reference/port_continuous_oc.py checks the same procedure).
+# 0.002 (Python_reference/port_continuous_oc.py checks the same procedure);
+# the probabilities computed without simulation (approach = "exact", the
+# default) with a tolerance of 1e-8.
 exact_oc_cont <- list(
   C3 = list(
     scen = data.frame(mu_t = c(0, 20, 35), sd_t = c(20, 20, 25)),
@@ -253,8 +255,8 @@ expect_oc_close <- function(oc, ref, nsim, info) {
 test_that("qdm_oc() matches the exact references for continuous designs (MM)", {
   for (name in c("C3", "C6")) {
     ex <- exact_oc_cont[[name]]
-    oc <- qdm_oc(ref_design_cont(name, "MM"), ex$scen, nsim = 20000,
-                 seed = 20261013)
+    oc <- qdm_oc(ref_design_cont(name, "MM", approach = "simulation"),
+                 ex$scen, nsim = 20000, seed = 20261013)
     expect_oc_close(oc, ex$MM, 20000, paste(name, "MM"))
   }
 })
@@ -262,19 +264,42 @@ test_that("qdm_oc() matches the exact references for continuous designs (MM)", {
 test_that("qdm_oc() matches the exact references for design C3 (NI)", {
   skip_on_cran()
   ex <- exact_oc_cont$C3
-  oc <- qdm_oc(ref_design_cont("C3"), ex$scen, nsim = 1000, seed = 1)
+  oc <- qdm_oc(ref_design_cont("C3", approach = "simulation"), ex$scen,
+               nsim = 1000, seed = 1)
   expect_oc_close(oc, ex$NI, 1000, "C3 NI")
 })
 
 test_that("qdm_oc() matches the exact references for design C6 (NI)", {
   skip_on_cran()
   ex <- exact_oc_cont$C6
-  oc <- qdm_oc(ref_design_cont("C6"), ex$scen, nsim = 1000, seed = 2)
+  oc <- qdm_oc(ref_design_cont("C6", approach = "simulation"), ex$scen,
+               nsim = 1000, seed = 2)
   expect_oc_close(oc, ex$NI, 1000, "C6 NI")
 })
 
+test_that("qdm_oc() computes the exact references without simulation", {
+  for (name in c("C3", "C6")) {
+    ex <- exact_oc_cont[[name]]
+    for (m in c("NI", "MM")) {
+      oc <- qdm_oc(ref_design_cont(name, m), ex$scen)
+      expect_abs_close(oc$Go, ex[[m]]$Go, 1e-8)
+      expect_abs_close(oc$NoGo, ex[[m]]$NoGo, 1e-8)
+      expect_identical(oc$Miss, c(0, 0, 0))
+      expect_equal(oc$Go + oc$NoGo + oc$Gray, c(1, 1, 1))
+    }
+  }
+  oc <- qdm_oc(ref_design_cont("C3", "MM"), exact_oc_cont$C3$scen)
+  expect_identical(attr(oc, "method"),
+                   paste("numerical integration over the sample means and",
+                         "standard deviations; probabilities by",
+                         "moment-matching approximation"))
+  # nsim and seed are not used
+  expect_identical(qdm_oc(ref_design_cont("C3", "MM"), exact_oc_cont$C3$scen,
+                          nsim = 5, seed = 1), oc)
+})
+
 test_that("qdm_oc() simulates continuous designs with a concurrent control", {
-  des <- ref_design_cont("C1", "MM")
+  des <- ref_design_cont("C1", "MM", approach = "simulation")
   set.seed(5)
   before <- .Random.seed
   oc <- qdm_oc(des, cbind(label = c("a", "b", "c"), scen_cont_c),
@@ -523,7 +548,8 @@ test_that("qdm_oc() agrees with the exact references for a fixed continuous cont
   # distributions)
   nsim <- 20000L
   tol <- function(p) 4.5 * sqrt(p * (1 - p) / nsim) + 0.002
-  oc7 <- qdm_oc(ref_design_cont("C7"), scen_cont_u, nsim = nsim, seed = 3)
+  oc7 <- qdm_oc(ref_design_cont("C7", approach = "simulation"), scen_cont_u,
+                nsim = nsim, seed = 3)
   ref_go <- c(0.000102665519772, 0.4, 0.999325919193)
   ref_nogo <- c(0.63159677607, 0.000947098825199, 2.8762586985e-11)
   expect_true(all(abs(oc7$Go - ref_go) <= tol(ref_go)))
@@ -531,7 +557,7 @@ test_that("qdm_oc() agrees with the exact references for a fixed continuous cont
   expect_identical(attr(oc7, "method"),
                    paste("simulation of 20000 studies; probabilities by",
                          "exact computation (fixed control)"))
-  oc8 <- qdm_oc(ref_design_cont("C8"),
+  oc8 <- qdm_oc(ref_design_cont("C8", approach = "simulation"),
                 data.frame(mu_t = c(0, 5, 12), sd_t = c(12, 12, 15)),
                 nsim = nsim, seed = 4)
   ref_go <- c(0.0124614836728, 0.26087426553, 0.875577271217)
@@ -627,4 +653,147 @@ test_that("qdm_oc() simulates designs with the hazard ratio", {
 test_that("qdm_oc() accepts a design specification", {
   expect_identical(spec_d1() |> qdm_oc(scen_c, seed = 1L),
                    qdm_oc(ref_design("D1"), scen_c, seed = 1L))
+})
+
+# One continuous endpoint without simulation (approach = "exact", the
+# default). Independent references:
+# Python_reference/ref_exact_continuous_qdm.py, which integrates the
+# probability of each region for given data by a Gauss-Legendre rule and
+# the sample means and standard deviations by Gauss-Legendre rules in
+# other coordinates; go, nogo and both are the probabilities that the Go
+# criterion, the NoGo criterion and both criteria are met. The package
+# integrates over one variable without a concurrent control group and
+# over two with a concurrent control group, vague priors and no external
+# data (dim 1 and 2, tolerance 1e-8), and over three otherwise (dim 3,
+# tolerance 1e-6, the accuracy of the reference).
+c_row <- function(design, method, mu_t, sd_t, mu_c, sd_c, go, nogo, both,
+                  dim) {
+  data.frame(design = design, method = method, mu_t = mu_t, sd_t = sd_t,
+             mu_c = mu_c, sd_c = sd_c, go = go, nogo = nogo, both = both,
+             dim = dim)
+}
+ref_exact_cont <- rbind(
+  c_row("C1", "NI", 0, 25, 0, 25, 0.000683515391538, 0.82042510574, 0, 2L),
+  c_row("C1", "NI", 20, 25, 0, 25, 0.106843079771, 0.150137885935, 0, 2L),
+  c_row("C1", "NI", 40, 25, 0, 25, 0.762548408035, 0.0014004519435, 0, 2L),
+  c_row("C1", "MM", 0, 25, 0, 25, 0.000684705938881, 0.820675396442, 0, 2L),
+  c_row("C1", "MM", 20, 25, 0, 25, 0.106936496271, 0.150355763126, 0, 2L),
+  c_row("C1", "MM", 40, 25, 0, 25, 0.762706920505, 0.00140463607107, 0, 2L),
+  c_row("C5", "NI", 0, 25, 0, 25, 0.023462981307, 0.632979936992, 0, 2L),
+  c_row("C5", "NI", 20, 25, 0, 25, 0.479848199474, 0.053615359799, 0, 2L),
+  c_row("C10", "NI", 15, 25, 0, 25,
+        0.179574894421, 0.604296099952, 6.81980162431e-09, 2L),
+  c_row("C10", "NI", 25, 20, 0, 30,
+        0.526378415053, 0.242961615663, 9.39165515005e-08, 2L),
+  c_row("C4", "NI", 0, 20, NA, NA, 7.56229494276e-05, 0.390280497717, 0, 1L),
+  c_row("C4", "NI", 20, 20, NA, NA, 0.372027522859, 9.35382689281e-05, 0, 1L),
+  c_row("C4", "NI", 35, 25, NA, NA, 0.962926008368, 1.49071257731e-07, 0, 1L),
+  c_row("C4", "MM", 0, 20, NA, NA, 7.58255628312e-05, 0.390776404693, 0, 1L),
+  c_row("C4", "MM", 20, 20, NA, NA, 0.372272306139, 9.40492724259e-05, 0, 1L),
+  c_row("C4", "MM", 35, 25, NA, NA, 0.962959503107, 1.49756492859e-07, 0, 1L),
+  c_row("C11", "NI", 0, 20, NA, NA, 6.98846707967e-06, 0.488195896875, 0, 1L),
+  c_row("C11", "NI", 20, 20, NA, NA, 0.187592121441, 0.000267084704327, 0, 1L),
+  c_row("C11", "NI", 35, 25, NA, NA, 0.903707966425, 3.5574384476e-07, 0, 1L),
+  c_row("C12", "NI", 0, 20, NA, NA, 8.08316390822e-05, 0.312343696582, 0, 1L),
+  c_row("C12", "NI", 20, 20, NA, NA, 0.377713699018, 4.04639346355e-05, 0, 1L),
+  c_row("C12", "NI", 40, 20, NA, NA, 0.999181713369, 7.06525959176e-14, 0, 1L),
+  c_row("C13", "MM", 0, 20, NA, NA, 0.129370726669, 0.10341549814, 0, 1L),
+  c_row("C13", "MM", 25, 20, NA, NA, 0.999190273424, 1.2292031052e-08, 0, 1L),
+  c_row("C9", "MM", 0, 25, 0, 25, 0.000582511162659, 0.704113301013, 0, 3L),
+  c_row("C9", "MM", 20, 25, 0, 25, 0.219853762525, 0.0259803102837, 0, 3L),
+  c_row("C9", "NI", 20, 25, 0, 25, 0.219525976721, 0.0258634869699, 0, 3L),
+  c_row("C2", "MM", 20, 25, 0, 25, 0.131884718187, 0.0101196561569, 0, 3L),
+  c_row("C2", "MM", 40, 30, -5, 20, 0.881449038651, 6.94101700441e-06, 0, 3L)
+)
+
+expect_exact_cont <- function(rows, tol) {
+  for (i in seq_len(nrow(rows))) {
+    r <- rows[i, ]
+    scen <- data.frame(mu_t = r$mu_t, sd_t = r$sd_t)
+    if (!is.na(r$mu_c)) {
+      scen <- cbind(scen, mu_c = r$mu_c, sd_c = r$sd_c)
+    }
+    des <- ref_design_cont(r$design, r$method)
+    info <- paste(r$design, r$method, r$mu_t)
+    if (r$both > 0) {
+      expect_warning(oc <- qdm_oc(des, scen), "Miss", info = info)
+    } else {
+      oc <- qdm_oc(des, scen)
+    }
+    expect_lt(abs(oc$Go + oc$Miss - r$go), tol, label = info)
+    expect_lt(abs(oc$NoGo + oc$Miss - r$nogo), tol, label = info)
+    expect_lt(abs(oc$Miss - r$both), tol, label = info)
+    expect_equal(oc$Go + oc$NoGo + oc$Gray + oc$Miss, 1, info = info)
+  }
+}
+
+test_that("qdm_oc() matches the references without a concurrent control", {
+  expect_exact_cont(ref_exact_cont[ref_exact_cont$dim == 1L, ], 1e-8)
+})
+
+test_that("qdm_oc() matches the references with vague priors", {
+  # Design C10 has gamma_go + gamma_nogo < 1, so that both criteria can be
+  # met (Miss)
+  expect_exact_cont(ref_exact_cont[ref_exact_cont$dim == 2L, ], 1e-8)
+})
+
+test_that("qdm_oc() matches the references with prior information", {
+  expect_exact_cont(ref_exact_cont[ref_exact_cont$dim == 3L, ], 1e-6)
+})
+
+test_that("qdm_oc() computes a fixed continuous control without simulation", {
+  # References: Python_reference/ref_fixed_tte_qdm.py (noncentral t
+  # distributions), as in the simulation test above
+  oc7 <- qdm_oc(ref_design_cont("C7"), scen_cont_u)
+  expect_abs_close(oc7$Go, c(0.000102665519772, 0.4, 0.999325919193), 1e-8)
+  expect_abs_close(oc7$NoGo, c(0.63159677607, 0.000947098825199,
+                               2.8762586985e-11), 1e-8)
+  expect_identical(oc7$Miss, c(0, 0, 0))
+  expect_identical(attr(oc7, "method"),
+                   paste("numerical integration over the sample means and",
+                         "standard deviations; probabilities by exact",
+                         "computation (fixed control)"))
+  oc8 <- qdm_oc(ref_design_cont("C8"),
+                data.frame(mu_t = c(0, 5, 12), sd_t = c(12, 12, 15)))
+  expect_abs_close(oc8$Go, c(0.0124614836728, 0.26087426553,
+                             0.875577271217), 1e-8)
+  expect_abs_close(oc8$NoGo, c(0.903337893177, 0.378241335701,
+                               0.0172420544481), 1e-8)
+})
+
+test_that("qdm_oc() gives the same probabilities with both approaches", {
+  # The simulation and the integration share the probabilities of the
+  # regions for given data (MM), so that the simulated probabilities are
+  # unbiased estimates of the exact ones
+  nsim <- 20000L
+  scen <- scen_cont_c
+  ex <- qdm_oc(ref_design_cont("C9", "MM"), scen)
+  sim <- qdm_oc(ref_design_cont("C9", "MM", approach = "simulation"), scen,
+                nsim = nsim, seed = 20261202)
+  for (d in c("Go", "NoGo", "Gray")) {
+    p <- ex[[d]]
+    expect_true(all(abs(sim[[d]] - p) <= 4.5 * sqrt(p * (1 - p) / nsim) +
+                      0.002), info = d)
+  }
+})
+
+test_that("qdm_oc() reflects continuous designs (smaller is better)", {
+  # Design C2 with all means changed in sign
+  mirror <- design_continuous(
+    10, 8, prior_nix(-5, 2, 4, 20), prior_nix(5, 1, 3, 25),
+    criterion_posterior(-30, -15, 0.6, 0.7, direction = "less"),
+    external_t = borrow(data_continuous(6, -20, 30), 0.5),
+    external_c = borrow(data_continuous(30, 12, 20), 0.4), method = "MM"
+  )
+  scen <- data.frame(mu_t = 40, sd_t = 30, mu_c = -5, sd_c = 20)
+  a <- qdm_oc(ref_design_cont("C2", "MM"), scen)
+  b <- qdm_oc(mirror, data.frame(mu_t = -scen$mu_t, sd_t = scen$sd_t,
+                                 mu_c = -scen$mu_c, sd_c = scen$sd_c))
+  cols <- c("Go", "NoGo", "Gray", "Miss")
+  expect_equal(as.matrix(b[, cols]), as.matrix(a[, cols]),
+               tolerance = 1e-12)
+  ref <- ref_exact_cont[ref_exact_cont$design == "C2" &
+                          ref_exact_cont$mu_t == 40, ]
+  expect_abs_close(a$Go, ref$go, 1e-6)
+  expect_abs_close(a$NoGo, ref$nogo, 1e-6)
 })

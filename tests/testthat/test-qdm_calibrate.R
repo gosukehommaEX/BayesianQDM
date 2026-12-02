@@ -154,7 +154,8 @@ test_that("qdm_calibrate() matches the exact curves of a continuous design", {
   grid <- seq(0.1, 0.9, by = 0.1)
   sc_go <- data.frame(mu_t = 10, sd_t = 20)
   sc_nogo <- data.frame(mu_t = 20, sd_t = 20)
-  cal <- qdm_calibrate(ref_design_cont("C3", "MM"), sc_go, sc_nogo,
+  cal <- qdm_calibrate(ref_design_cont("C3", "MM", approach = "simulation"),
+                       sc_go, sc_nogo,
                        target_go = 0.1, target_nogo = 0.05, grid = grid,
                        nsim = nsim, seed = 5)
   tol <- function(p) 4.5 * sqrt(p * (1 - p) / nsim) + 0.002
@@ -171,6 +172,51 @@ test_that("qdm_calibrate() matches the exact curves of a continuous design", {
   expect_equal(cal$oc$Go, oc$Go)
   expect_equal(cal$oc$NoGo, oc$NoGo)
   expect_identical(cal$method, attr(oc, "method"))
+})
+
+test_that("qdm_calibrate() computes continuous curves without simulation", {
+  # Python_reference/ref_continuous_qdm.py, section 4 (design C3)
+  ex <- list(
+    NI = list(go = c(0.644464772946, 0.370838263257, 0.195620949107,
+                     0.0946807765527, 0.0416322583318, 0.0162591850697,
+                     0.00538575426702, 0.00136387529317,
+                     0.000192719186264),
+              nogo = c(0.338804175061, 0.123389658959, 0.0437818551194,
+                       0.0148156438479, 0.00468738422972,
+                       0.00134684128958, 0.000333627271368,
+                       6.36802921075e-05, 6.70372861073e-06)),
+    MM = list(go = c(0.644148402974, 0.370239194278, 0.195251555187,
+                     0.0945586633576, 0.0416322583318, 0.0162867375315,
+                     0.00540389479526, 0.00136970089245,
+                     0.000193194739424),
+              nogo = c(0.33847199557, 0.123049979982, 0.0436537914186,
+                       0.0147880630576, 0.00468738422972,
+                       0.00134979585112, 0.000335015391109,
+                       6.40013474872e-05, 6.72233598684e-06))
+  )
+  grid <- seq(0.1, 0.9, by = 0.1)
+  sc_go <- data.frame(mu_t = 10, sd_t = 20)
+  sc_nogo <- data.frame(mu_t = 20, sd_t = 20)
+  # The chosen thresholds (0.4 and 0.3) add up to less than 1, so that both
+  # criteria are met with a small positive probability (Miss, about 1.6e-7),
+  # which is reported with a warning
+  for (m in c("NI", "MM")) {
+    expect_warning(
+      cal <- qdm_calibrate(ref_design_cont("C3", m), sc_go, sc_nogo,
+                           target_go = 0.1, target_nogo = 0.05,
+                           grid = grid),
+      "Miss"
+    )
+    expect_abs_close(cal$curve$prob_go, ex[[m]]$go, 1e-8)
+    expect_abs_close(cal$curve$prob_nogo, ex[[m]]$nogo, 1e-8)
+    expect_equal(cal$gamma_go, grid[4])
+    expect_equal(cal$gamma_nogo, grid[3])
+    expect_true(all(cal$oc$Miss > 0))
+    expect_warning(oc <- qdm_oc(cal$design, rbind(sc_go, sc_nogo)), "Miss")
+    expect_equal(cal$oc$Go, oc$Go, tolerance = 1e-12)
+    expect_equal(cal$oc$NoGo, oc$NoGo, tolerance = 1e-12)
+    expect_identical(cal$method, attr(oc, "method"))
+  }
 })
 
 test_that("qdm_calibrate() matches the exact curves for two binary endpoints", {

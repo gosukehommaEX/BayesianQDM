@@ -184,11 +184,17 @@ qdm_decide(des_pred, data_t = data_continuous(12, 22, 25),
 
 ## Operating characteristics
 
-`qdm_oc()` simulates `nsim` studies under each scenario. Only the sufficient
-statistics are simulated, $\bar y = \mu + \sigma Z / \sqrt{n}$ and
-$s = \sigma \sqrt{X / (n - 1)}$ with $Z \sim N(0, 1)$ and
-$X \sim \chi^2_{n - 1}$, and the same random numbers are used for all
-scenarios. The moment-matching approximation is much faster than numerical
+By default (`approach = "exact"`), `qdm_oc()` computes the probabilities
+of the decisions without simulation. The sample mean of each group is
+normal and its sum of squares is a scaled chi-square variable, and each
+criterion is met when the difference between the locations of the
+distributions of the two means exceeds a quantile of the distribution of
+the difference of two t variables. So the probabilities are integrated
+over the sample standard deviations (and, with prior information or
+external data, over the control mean) by Gauss-Hermite quadrature, with
+the treatment mean in closed form or by root finding. The results are
+exact up to a small numerical error and do not depend on `nsim` or
+`seed`. The moment-matching approximation is faster than numerical
 integration and is convenient for exploring designs:
 
 ```{r oc, fig.alt = "Probabilities of the decisions against the true difference in means"}
@@ -196,27 +202,37 @@ des_mm <- design_continuous(n_t = 12, n_c = 12, prior_t = prior_vague(),
                             prior_c = prior_vague(), criterion = crit,
                             method = "MM")
 scen <- data.frame(mu_t = seq(0, 40, by = 5), sd_t = 25, mu_c = 0, sd_c = 25)
-oc <- qdm_oc(des_mm, scen, seed = 1)
+oc <- qdm_oc(des_mm, scen)
 oc
 plot(oc)
 ```
 
-The chosen design can be checked with numerical integration. To keep this
-vignette quick, only three scenarios and 1000 simulated studies are used
-here; with the same seed, both methods are applied to the same simulated
-studies:
+The chosen design can be checked with numerical integration (here for
+three of the scenarios):
 
 ```{r oc-ni}
 scen3 <- scen[c(1, 3, 5), ]
-oc_ni <- qdm_oc(des, scen3, nsim = 1000, seed = 1)
-oc_mm <- qdm_oc(des_mm, scen3, nsim = 1000, seed = 1)
+oc_ni <- qdm_oc(des, scen3)
+oc_mm <- qdm_oc(des_mm, scen3)
 data.frame(mu_t = scen3$mu_t, Go_NI = oc_ni$Go, Go_MM = oc_mm$Go,
            NoGo_NI = oc_ni$NoGo, NoGo_MM = oc_mm$NoGo)
 ```
 
-The simulation standard error of the probabilities is at most
+With `approach = "simulation"`, `qdm_oc()` simulates `nsim` studies under
+each scenario instead. Only the sufficient statistics are simulated,
+$\bar y = \mu + \sigma Z / \sqrt{n}$ and
+$s = \sigma \sqrt{X / (n - 1)}$ with $Z \sim N(0, 1)$ and
+$X \sim \chi^2_{n - 1}$, and the same random numbers are used for all
+scenarios. The simulation standard error of the probabilities is at most
 $0.5 / \sqrt{nsim}$, `r format(0.5 / sqrt(10000), digits = 2)` for the
-default `nsim = 10000`.
+default `nsim = 10000`:
+
+```{r oc-sim}
+des_sim <- des_mm |> qdm_computation(method = "MM", approach = "simulation")
+oc_sim <- qdm_oc(des_sim, scen3, seed = 1)
+data.frame(mu_t = scen3$mu_t, Go_exact = oc_mm$Go, Go_simulated = oc_sim$Go,
+           NoGo_exact = oc_mm$NoGo, NoGo_simulated = oc_sim$NoGo)
+```
 
 ## Decision boundary
 
@@ -253,18 +269,18 @@ The thresholds are calibrated so that the Go criterion is met with
 probability at most 0.05 when the treatment has no effect, and the NoGo
 criterion with probability at most 0.2 when the effect is 20:
 
-```{r calibrate, fig.alt = "Probabilities of meeting the Go and NoGo criteria against the threshold, with the targets and the chosen thresholds; the two curves nearly coincide"}
+```{r calibrate, fig.alt = "Probabilities of meeting the Go and NoGo criteria against the threshold, with the targets and the chosen thresholds; the two curves coincide"}
 cal <- qdm_calibrate(
   des_mm,
   scenario_go = data.frame(mu_t = 0, sd_t = 25, mu_c = 0, sd_c = 25),
   scenario_nogo = data.frame(mu_t = 20, sd_t = 25, mu_c = 0, sd_c = 25),
-  target_go = 0.05, target_nogo = 0.2, seed = 1
+  target_go = 0.05, target_nogo = 0.2
 )
 cal
 plot(cal)
 ```
 
-The two curves nearly coincide because the scenarios are symmetric. With
+The two curves coincide because the scenarios are symmetric. With
 no effect, the Go region $\theta > 15$ begins 15 above the true effect, and
 with an effect of 20, the NoGo region $\theta \le 5$ ends 15 below it; the
 standard deviations and the sample sizes are the same in both scenarios.
