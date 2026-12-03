@@ -105,18 +105,18 @@ INFO rows (published and computed values):
 
 | Quantity | Setting | Method | Published | Computed | Verdict |
 |---|---|---|---|---|---|
-| P(Go | HR = 0.5) | loss-to-follow-up hazard 0.003 in both groups | simulation (nsim = 100000) | 0.946 | 0.9451 | EXPLAINED |
-| P(Go | HR = 0.6) | loss-to-follow-up hazard 0.003 in both groups | simulation (nsim = 100000) | 0.727 | 0.7256 | EXPLAINED |
-| P(Go | HR = 0.7) | loss-to-follow-up hazard 0.003 in both groups | simulation (nsim = 100000) | 0.406 | 0.4028 | EXPLAINED |
-| P(Go | HR = 0.8) | loss-to-follow-up hazard 0.003 in both groups | simulation (nsim = 100000) | 0.170 | 0.1673 | EXPLAINED |
-| P(Go | HR = 0.5) | loss-to-follow-up hazard 0.01 in both groups | simulation (nsim = 100000) | 0.946 | 0.9449 | EXPLAINED |
-| P(Go | HR = 0.6) | loss-to-follow-up hazard 0.01 in both groups | simulation (nsim = 100000) | 0.726 | 0.7244 | EXPLAINED |
-| P(Go | HR = 0.7) | loss-to-follow-up hazard 0.01 in both groups | simulation (nsim = 100000) | 0.406 | 0.4018 | EXPLAINED |
-| P(Go | HR = 0.8) | loss-to-follow-up hazard 0.01 in both groups | simulation (nsim = 100000) | 0.170 | 0.1677 | EXPLAINED |
-| P(Go | HR = 0.5) | loss-to-follow-up hazard 0.05 in both groups | simulation (nsim = 100000) | 0.948 | 0.9070 | INFO |
-| P(Go | HR = 0.6) | loss-to-follow-up hazard 0.05 in both groups | simulation (nsim = 100000) | 0.728 | 0.6933 | INFO |
-| P(Go | HR = 0.7) | loss-to-follow-up hazard 0.05 in both groups | simulation (nsim = 100000) | 0.406 | 0.4173 | INFO |
-| P(Go | HR = 0.8) | loss-to-follow-up hazard 0.05 in both groups | simulation (nsim = 100000) | 0.170 | 0.2009 | INFO |
+| P(Go | HR = 0.5) | loss-to-follow-up hazard 0.003 in both groups | computation without simulation | 0.946 | 0.9452 | EXPLAINED |
+| P(Go | HR = 0.6) | loss-to-follow-up hazard 0.003 in both groups | computation without simulation | 0.727 | 0.7238 | EXPLAINED |
+| P(Go | HR = 0.7) | loss-to-follow-up hazard 0.003 in both groups | computation without simulation | 0.406 | 0.4029 | EXPLAINED |
+| P(Go | HR = 0.8) | loss-to-follow-up hazard 0.003 in both groups | computation without simulation | 0.170 | 0.1675 | EXPLAINED |
+| P(Go | HR = 0.5) | loss-to-follow-up hazard 0.01 in both groups | computation without simulation | 0.946 | 0.9445 | EXPLAINED |
+| P(Go | HR = 0.6) | loss-to-follow-up hazard 0.01 in both groups | computation without simulation | 0.726 | 0.7230 | EXPLAINED |
+| P(Go | HR = 0.7) | loss-to-follow-up hazard 0.01 in both groups | computation without simulation | 0.406 | 0.4030 | EXPLAINED |
+| P(Go | HR = 0.8) | loss-to-follow-up hazard 0.01 in both groups | computation without simulation | 0.170 | 0.1680 | EXPLAINED |
+| P(Go | HR = 0.5) | loss-to-follow-up hazard 0.05 in both groups | computation without simulation | 0.948 | 0.9066 | INFO |
+| P(Go | HR = 0.6) | loss-to-follow-up hazard 0.05 in both groups | computation without simulation | 0.728 | 0.6932 | INFO |
+| P(Go | HR = 0.7) | loss-to-follow-up hazard 0.05 in both groups | computation without simulation | 0.406 | 0.4175 | INFO |
+| P(Go | HR = 0.8) | loss-to-follow-up hazard 0.05 in both groups | computation without simulation | 0.170 | 0.2000 | INFO |
 
 ## One continuous endpoint: operating characteristics computed without simulation and by simulation
 
@@ -147,7 +147,23 @@ INFO rows (published and computed values):
 
 Exact: approach = "exact" (the default); simulated: approach = "simulation" with 20000 studies per scenario for method "NI" and the fixed control and 100000 for method "MM" (three scenarios per design). A scenario is PASS if the probabilities of Go, NoGo, Gray and Miss differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact probability.
 
-Total: 831 checks, 525 PASS, 274 EXPLAINED, 0 FAIL, 32 INFO.
+## One time-to-event endpoint: operating characteristics computed without simulation and by simulation
+
+| Design | Scenarios | PASS | FAIL | Largest difference | Largest difference / tolerance |
+|---|---|---|---|---|---|
+| Fixed control, milestone survival | 3 | 3 | 0 | 0.0033 | 0.50 |
+| Fixed control, hazard ratio, analysis at an event | 3 | 3 | 0 | 0.0048 | 0.37 |
+| Hypothetical control, milestone survival | 3 | 3 | 0 | 0.0047 | 0.52 |
+| External control data only, milestone survival, external treatment data, analysis during the enrollment | 3 | 3 | 0 | 0.0041 | 0.30 |
+| External control data only, hazard ratio, informative prior | 3 | 3 | 0 | 0.0058 | 0.54 |
+| Concurrent control, hazard ratio | 3 | 3 | 0 | 0.0057 | 0.40 |
+| Concurrent control, hazard ratio, gamma_go + gamma_nogo < 1 | 3 | 3 | 0 | 0.0051 | 0.37 |
+| Concurrent control, hazard ratio, analysis at an event | 3 | 3 | 0 | 0.0033 | 0.47 |
+| Concurrent control, hazard ratio, analysis at an event that may not occur | 3 | 3 | 0 | 0.0086 | 0.61 |
+
+Exact: approach = "exact" (the default); simulated: approach = "simulation" with 20000 studies per scenario (three scenarios per design). A scenario is PASS if the probabilities of Go, NoGo, Gray and Miss differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact probability.
+
+Total: 858 checks, 552 PASS, 274 EXPLAINED, 0 FAIL, 32 INFO.
 
 Registered reasons:
 - `kang2026_mc`: the article computes the posterior predictive probability by Monte Carlo simulation. The difference is at most the probability of the outcomes whose exact predictive probability is within 0.01 of a threshold (plus 0.0005 for rounding), whose decisions Monte Carlo error can change.
@@ -156,8 +172,8 @@ Registered reasons:
 - `c1_predictive_scale`: for the posterior predictive probabilities of two continuous endpoints, the article draws each of the m future subjects independently from the posterior predictive distribution of one subject (Appendix A.2.3), so their mean has the same covariance matrix as the bivariate t distribution with the scale matrix ((1 + kappa) / kappa) Lambda / ((nu - 1) m) (the scale of the article below, also used by version 0.1.0). BayesianQDM uses (1 / kappa + 1 / m) Lambda / (nu - 1), because the future subjects share the same mean and covariance matrix. With the scale of the article the published values are reproduced within the tolerance of `bivariate_cont_mc`.
 - `s3_rho08`: Supplemental Table S3, panel (c) (rho = 0.8), is not reproduced from the stated thresholds with either scale (for example, the probability of Go under the null scenario is 0.08 to 0.09 with the scale of the article and about 0.06 with the corrected scale, instead of 0.0498). Monte Carlo draws shared across the simulated studies, as in version 0.1.0, do not explain the difference. Reported for information.
 - `huang_mc`: the article summarizes Monte Carlo samples of the posterior distributions (its Section 6.3); the difference from the exact value is at most 0.01 beyond rounding.
-- `huang2019_normal`: Huang et al. (2019) compute the probability of Go from the normal approximation of the log hazard ratio with the expected proportion of events in the treatment group; BayesianQDM simulates the studies and uses the exact posterior distribution of the hazard ratio. Simulating 400000 studies per scenario (Python) gives differences of at most 0.0035 from the published values; the tolerance 0.01 adds 4 standard errors of the 100000 simulated studies.
-- `huang2019_events`: with the loss-to-follow-up hazard 0.05, 127 events are not expected even with unlimited follow-up; the article keeps the variance of 127 events, whereas the simulated studies analyze the events observed. Reported for information.
+- `huang2019_normal`: Huang et al. (2019) compute the probability of Go from the normal approximation of the log hazard ratio with the expected proportion of events in the treatment group; BayesianQDM computes the probability of Go without simulation and uses the exact posterior distribution of the hazard ratio. Simulating 400000 studies per scenario (Python) gives differences of at most 0.0035 from the published values; the tolerance is 0.01.
+- `huang2019_events`: with the loss-to-follow-up hazard 0.05, 127 events are not expected even with unlimited follow-up; the article keeps the variance of 127 events, whereas BayesianQDM analyzes the events observed. Reported for information.
 - `kang2026_table4`: the case study of Kang et al. (2026, Section 6) is not reproduced from the inputs stated in the article (vague priors, standard deviations 25, 30 and 20); the article used Markov chain Monte Carlo sampling. Reported for information until the inputs are clarified.
 
 Self-check: shifting the published Go probabilities by 0.02 gives FAIL in 215 of 215 posterior rows (PASS).
@@ -167,5 +183,6 @@ Self-check: shifting the published Go probabilities of two continuous endpoints 
 Self-check: shifting the published continuous numbers by 0.05 gives FAIL in 31 of 31 rows other than INFO (PASS).
 Self-check: shifting the published probabilities of Huang et al. (2019) by 0.05 gives FAIL in 8 of 8 rows other than INFO (PASS).
 Self-check: shifting the exact probabilities of Go of one continuous endpoint by 0.05 gives FAIL in 66 of 66 scenarios (PASS).
+Self-check: shifting the exact probabilities of Go of one time-to-event endpoint by 0.05 gives FAIL in 27 of 27 scenarios (PASS).
 
-Details: `inst/validation/results/kang2026_binary.csv`, `inst/validation/results/kang2026_compare.csv`, `inst/validation/results/yamaguchi_binary2.csv`, `inst/validation/results/yamaguchi_continuous2.csv`, `inst/validation/results/continuous.csv`, `inst/validation/results/huang2019_table1.csv` and `inst/validation/results/exact_continuous.csv`.
+Details: `inst/validation/results/kang2026_binary.csv`, `inst/validation/results/kang2026_compare.csv`, `inst/validation/results/yamaguchi_binary2.csv`, `inst/validation/results/yamaguchi_continuous2.csv`, `inst/validation/results/continuous.csv`, `inst/validation/results/huang2019_table1.csv`, `inst/validation/results/exact_continuous.csv` and `inst/validation/results/exact_tte.csv`.
