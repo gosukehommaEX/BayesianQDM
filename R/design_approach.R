@@ -7,7 +7,8 @@
 #' 1.1.0.9000), \code{"exact"} except with \code{method = "MC"} for one
 #' continuous endpoint, and, for a time-to-event endpoint, except with a
 #' predictive criterion and for the milestone survival with a concurrent
-#' control group; the operating characteristics of these are simulated.
+#' control group (where \code{"exact"} is slow and must be requested); the
+#' operating characteristics of these are simulated.
 #'
 #' @param design A design with one continuous endpoint or a time-to-event
 #'   endpoint.

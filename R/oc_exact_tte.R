@@ -10,12 +10,13 @@
 #' \eqn{\gamma}.
 #'
 #' @param design An object of class \code{"qdm_design_tte"} with a posterior
-#'   criterion, except for the milestone survival with a concurrent control
-#'   group (an error).
+#'   criterion.
 #' @param scenarios Data frame of scenarios (checked).
 #' @param tol_s Tolerance of the adaptive quadrature over the calendar time
 #'   of the analysis (analysis at an event): the sum of the error estimates
-#'   over the subintervals.
+#'   over the subintervals. The tolerances of the computation for the
+#'   milestone survival with a concurrent control group are multiplied by
+#'   \code{tol_s / 1e-10}.
 #'
 #' @return A list with elements \code{exact} (the constants, with
 #'   \code{type = "tte"}), \code{per_scenario} (\code{TRUE}) and
@@ -30,11 +31,6 @@ oc_exact_tte <- function(design, scenarios, tol_s = 1e-10) {
   control <- design$control
   concurrent <- control == "concurrent"
   hr <- identical(design$effect, "hazard_ratio")
-  if (concurrent && !hr) {
-    stop(paste("The operating characteristics of the milestone survival",
-               "with a concurrent control group are computed by",
-               "simulation only."), call. = FALSE)
-  }
   post_t <- posterior_tte(design$prior_t, 0, 0, external = design$external_t)
   post_c <- switch(
     control,

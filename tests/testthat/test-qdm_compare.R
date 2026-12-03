@@ -62,3 +62,21 @@ test_that("qdm_compare() rejects invalid arguments", {
                "'scenarios' must not have a column named design.",
                fixed = TRUE)
 })
+
+test_that("qdm_compare() collects the Monte Carlo standard errors", {
+  designs <- list(exact = ref_design_cont("C1", "MM"),
+                  sim = ref_design_cont("C1", "MM", approach = "simulation"))
+  cmp <- qdm_compare(designs, scen_cont_c, nsim = 400L, seed = 2)
+  se <- attr(cmp, "se")
+  expect_identical(dim(se), c(6L, 4L))
+  expect_true(all(is.na(se[1:3, ])))
+  p <- as.matrix(cmp[4:6, c("Go", "NoGo", "Gray", "Miss")])
+  expect_equal(unname(se[4:6, ]), unname(sqrt(p * (1 - p) / 400)))
+  expect_identical(attr(cmp, "nsim"), 400L)
+  expect_null(attr(qdm_compare(designs[1L], scen_cont_c), "se"))
+  expect_null(attr(qdm_compare(designs[1L], scen_cont_c), "nsim"))
+  out <- capture.output(print(cmp))
+  expect_true(sprintf("Monte Carlo standard error: at most %s (nsim = 400)",
+                      formatC(max(se, na.rm = TRUE), format = "f",
+                              digits = 4L)) %in% out)
+})

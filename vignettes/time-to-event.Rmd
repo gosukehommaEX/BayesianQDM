@@ -178,10 +178,14 @@ The horizontal axis is the survival probability of the treatment group at
 the milestone, and the vertical lines are shifted by the fixed control
 value. With the milestone survival and a concurrent control group, the
 criterion depends on the total observed times of both groups through a
-curve, and `qdm_oc()` simulates `nsim` studies (with the same random
-numbers for all scenarios); the probabilities of each simulated study are
-computed by numerical integration, which takes longer. Here 1000 studies
-are simulated per scenario:
+curve, and by default `qdm_oc()` simulates `nsim` studies (with the same
+random numbers for all scenarios); the probabilities of each simulated
+study are computed by numerical integration, which takes longer. With
+`approach = "exact"` in `design_tte()`, the curve is found by root finding
+and the probabilities are computed without simulation, which takes some
+seconds per scenario for 20 subjects per group (more for larger groups and
+much more for an analysis at an event). Here 1000 studies are simulated
+per scenario:
 
 ```{r oc-concurrent}
 des_c <- design_tte(n_t = 30, n_c = 30, prior_t = prior_gamma(0.1, 1),

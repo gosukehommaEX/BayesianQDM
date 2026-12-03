@@ -16,6 +16,15 @@
 #' probabilities decrease as the threshold increases, so the chosen thresholds
 #' are the least strict ones that meet the targets.
 #'
+#' With \code{refine = TRUE}, each threshold is then refined between the
+#' chosen value and the candidate before it (0 for the first) by bisection
+#' to within 1e-8: the result is the smallest threshold (up to 1e-8) whose
+#' probability is at most the target. This needs probabilities that change
+#' continuously with the threshold, computed without simulation: one
+#' continuous endpoint or a time-to-event endpoint with
+#' \code{approach = "exact"}. Enumerated outcomes give probabilities that
+#' change in steps, and simulated ones depend on the random numbers.
+#'
 #' The decision probabilities of the design with the chosen thresholds are
 #' computed under both scenarios. If \eqn{\gamma_{go} + \gamma_{nogo} \le 1}
 #' (and, for two endpoints with the marginal rule \code{"or"}, for any
@@ -47,18 +56,21 @@
 #'   without simulation for a continuous or time-to-event design with
 #'   \code{approach = "exact"} (see \code{\link{design_continuous}} and
 #'   \code{\link{design_tte}}).
+#' @param refine Whether to refine the thresholds by bisection (see
+#'   Details); \code{FALSE} (the default) keeps the values of \code{grid}.
 #'
 #' @return An object of class \code{"qdm_calibration"}: a list with elements
 #'   \describe{
 #'     \item{gamma_go, gamma_nogo}{The chosen thresholds (\code{NA} if no
-#'       value in \code{grid} meets the target).}
+#'       value in \code{grid} meets the target), refined with
+#'       \code{refine = TRUE}.}
 #'     \item{prob_go, prob_nogo}{The probabilities that the Go criterion is
 #'       met under \code{scenario_go} and that the NoGo criterion is met under
 #'       \code{scenario_nogo}, at the chosen thresholds.}
 #'     \item{target_go, target_nogo}{The targets.}
 #'     \item{curve}{A data frame with the columns \code{gamma} (the grid),
 #'       \code{prob_go} and \code{prob_nogo} (the two probabilities at each
-#'       threshold).}
+#'       threshold); not refined.}
 #'     \item{oc}{A data frame of the decision probabilities with the chosen
 #'       thresholds under the two scenarios (\code{NULL} if a threshold was
 #'       not found).}
@@ -66,7 +78,13 @@
 #'       threshold was not found).}
 #'     \item{scenario_go, scenario_nogo, method}{The scenarios and the method
 #'       of computation.}
+#'     \item{refine}{The argument \code{refine}.}
 #'   }
+#'   When the studies are simulated, the attribute \code{se} is a matrix of
+#'   the Monte Carlo standard errors of \code{prob_go} and \code{prob_nogo}
+#'   of \code{curve} (see \code{\link{qdm_oc}}) and the attribute
+#'   \code{nsim} the number of simulated studies; the element \code{oc} has
+#'   the same attributes as the result of \code{qdm_oc()}.
 #'
 #' @family operations
 #' @examples
@@ -83,10 +101,26 @@
 #' cal
 #' plot(cal)
 #' cal$design
+#'
+#' # Thresholds refined by bisection (continuous endpoint, computed without
+#' # simulation)
+#' des2 <- design_continuous(
+#'   n_t = 12, n_c = 12,
+#'   prior_t = prior_vague(), prior_c = prior_vague(),
+#'   criterion = criterion_posterior(theta_tv = 30, theta_mav = 15,
+#'                                   gamma_go = 0.6, gamma_nogo = 0.7),
+#'   method = "MM"
+#' )
+#' qdm_calibrate(des2,
+#'               scenario_go = data.frame(mu_t = 15, sd_t = 25, mu_c = 0,
+#'                                        sd_c = 25),
+#'               scenario_nogo = data.frame(mu_t = 40, sd_t = 25, mu_c = 0,
+#'                                          sd_c = 25),
+#'               target_go = 0.1, target_nogo = 0.1, refine = TRUE)
 #' @export
 qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
                           target_nogo, grid = (1:99) / 100,
-                          nsim = 10000L, seed = NULL) {
+                          nsim = 10000L, seed = NULL, refine = FALSE) {
   design <- check_design(design)
   scenario_go <- check_scenarios(design, scenario_go, "scenario_go",
                                  one_row = TRUE, feasible = TRUE)
@@ -104,6 +138,15 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
   if (!is.null(seed)) {
     check_numeric(seed, "seed", lower = -.Machine$integer.max,
                   upper = .Machine$integer.max, integer = TRUE)
+  }
+  check_flag(refine, "refine")
+  if (refine && !(design$endpoint %in% c("continuous", "tte") &&
+                  design_approach(design) == "exact")) {
+    stop(paste("refine = TRUE needs probabilities computed without",
+               "simulation for one continuous endpoint or a time-to-event",
+               "endpoint (approach = \"exact\"); the probabilities of",
+               "other designs change in steps with the thresholds or",
+               "depend on random numbers."), call. = FALSE)
   }
   cols <- scenario_columns(design)$names
   scenarios <- rbind(scenario_go[, cols, drop = FALSE],
@@ -129,6 +172,21 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
   }
   gamma_go <- select_gamma(grid, curve$prob_go, target_go)
   gamma_nogo <- select_gamma(grid, curve$prob_nogo, target_nogo)
+  prob_go <- curve$prob_go[match(gamma_go, grid)]
+  prob_nogo <- curve$prob_nogo[match(gamma_nogo, grid)]
+  if (refine) {
+    r_go <- refine_gamma(sample$exact, grid, gamma_go, target_go, 1L)
+    r_nogo <- refine_gamma(sample$exact, grid, gamma_nogo, target_nogo, 2L)
+    gamma_go <- r_go$gamma
+    prob_go <- r_go$prob
+    gamma_nogo <- r_nogo$gamma
+    prob_nogo <- r_nogo$prob
+  }
+  se_curve <- NULL
+  if (!is.null(sample$nsim)) {
+    se_curve <- mc_se(cbind(prob_go = curve$prob_go,
+                            prob_nogo = curve$prob_nogo), sample$nsim)
+  }
   if (is.na(gamma_go)) {
     warning(sprintf(paste("No value in 'grid' gives a probability of meeting",
                           "the Go criterion of at most %s under",
@@ -153,14 +211,15 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
     oc <- cbind(data.frame(scenario = c("scenario_go", "scenario_nogo")),
                 scenarios, as.data.frame(probs))
     rownames(oc) <- NULL
+    attr(oc, "se") <- mc_se(probs, sample$nsim)
+    attr(oc, "nsim") <- sample$nsim
     warn_miss(oc$Miss, rule)
   }
   structure(list(gamma_go = gamma_go, gamma_nogo = gamma_nogo,
-                 prob_go = curve$prob_go[match(gamma_go, grid)],
-                 prob_nogo = curve$prob_nogo[match(gamma_nogo, grid)],
+                 prob_go = prob_go, prob_nogo = prob_nogo,
                  target_go = target_go, target_nogo = target_nogo,
                  curve = curve, oc = oc, design = new_design,
                  scenario_go = scenario_go, scenario_nogo = scenario_nogo,
-                 method = sample$method),
-            class = "qdm_calibration")
+                 method = sample$method, refine = refine),
+            class = "qdm_calibration", se = se_curve, nsim = sample$nsim)
 }

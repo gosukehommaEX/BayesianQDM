@@ -15,7 +15,8 @@
 #' @return A list with elements \code{p_go} and \code{p_nogo} (matrices with
 #'   one row per simulated study and one column per scenario),
 #'   \code{per_scenario} (\code{TRUE}), \code{weights} (matrix of the same
-#'   size with all elements \code{1 / nsim}) and \code{method}.
+#'   size with all elements \code{1 / nsim}), \code{nsim} and
+#'   \code{method}.
 #' @noRd
 oc_sample_tte <- function(design, scenarios, nsim) {
   if (is.null(design$conduct)) {
@@ -45,7 +46,7 @@ oc_sample_tte <- function(design, scenarios, nsim) {
   p <- region_prob_tte(design, post_t, post_c)
   list(p_go = matrix(p$go, nsim, n_scen),
        p_nogo = matrix(p$nogo, nsim, n_scen), per_scenario = TRUE,
-       weights = matrix(1 / nsim, nsim, n_scen),
+       weights = matrix(1 / nsim, nsim, n_scen), nsim = nsim,
        method = sprintf("simulation of %d studies; probabilities by %s",
                         nsim, tte_method_label(design)))
 }

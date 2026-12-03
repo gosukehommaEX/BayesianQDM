@@ -1,6 +1,7 @@
 # Comparison of the operating characteristics of one time-to-event endpoint
 # computed without simulation (approach = "exact", the default with a
-# posterior criterion) with those simulated by the package
+# posterior criterion except for the milestone survival with a concurrent
+# control group) with those simulated by the package
 # (approach = "simulation"). The two routes share only the posterior
 # probabilities of the regions for given data: the exact route writes each
 # criterion as a bound on the total observed time of the treatment group
@@ -10,14 +11,15 @@
 # (src/tte_simulation.cpp) and computes the probabilities of the regions of
 # each study.
 #
-# Designs: every form of the control group for which the exact computation
-# is available (the hazard ratio with a concurrent control group, external
-# control data only, a hypothetical control, a fixed control), both effect
-# measures, vague and informative priors, external data, enrollment that
-# continues after the analysis, piecewise dropout hazards, analyses at a
-# time and at an event (also with a probability that fewer events than the
-# target occur), and thresholds with gamma_go + gamma_nogo <= 1 (Miss
-# decisions possible).
+# Designs: every form of the control group (a concurrent control group,
+# external control data only, a hypothetical control, a fixed control),
+# both effect measures (with a concurrent control group, the milestone
+# survival has a curved bound and approach = "exact" is requested), vague
+# and informative priors, external data, enrollment that continues after
+# the analysis, piecewise dropout hazards, analyses at a time and at an
+# event (also with a probability that fewer events than the target occur),
+# and thresholds with gamma_go + gamma_nogo <= 1 (Miss decisions
+# possible).
 #
 # Verdict for each design and scenario: PASS if the exact and the simulated
 # probabilities of Go, NoGo, Gray and Miss all differ by at most
@@ -90,7 +92,19 @@ exact_tte_designs <- function() {
                        "event that may not occur"),
          args = list(n_t = 10, n_c = 10, prior_t = g, prior_c = g,
                      criterion = hr(), effect = "hazard_ratio",
-                     conduct = few))
+                     conduct = few)),
+    list(label = "Concurrent control, milestone survival",
+         args = list(n_t = 20, n_c = 20, prior_t = g, prior_c = g,
+                     criterion = ms, milestone = 3, conduct = late)),
+    list(label = paste("Concurrent control, milestone survival, MAV 0.05,",
+                       "gamma_go + gamma_nogo < 1, analysis during the",
+                       "enrollment"),
+         args = list(n_t = 10, n_c = 10, prior_t = g, prior_c = g,
+                     criterion = criterion_posterior(
+                       theta_tv = 0.15, theta_mav = 0.05, gamma_go = 0.4,
+                       gamma_nogo = 0.5
+                     ),
+                     milestone = 3, conduct = early))
   )
 }
 
@@ -104,8 +118,12 @@ validate_exact_tte <- function(nsim = 20000L, seed = 2026L) {
     } else {
       data.frame(median_t = c(6, 8.5, 12))
     }
-    des <- do.call(design_tte, d$args)
-    des_sim <- do.call(design_tte, c(d$args, list(approach = "simulation")))
+    args_ex <- d$args
+    args_ex$approach <- "exact"
+    args_sim <- d$args
+    args_sim$approach <- "simulation"
+    des <- do.call(design_tte, args_ex)
+    des_sim <- do.call(design_tte, args_sim)
     ex <- suppressWarnings(qdm_oc(des, scen))
     sim <- suppressWarnings(qdm_oc(des_sim, scen, nsim = nsim, seed = seed))
     p_ex <- as.matrix(ex[, cols])

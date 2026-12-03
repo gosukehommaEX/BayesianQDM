@@ -12,8 +12,11 @@ report_oc <- function(x, digits) {
   if (!is.null(method)) {
     intro <- sprintf("%s (%s)", intro, method)
   }
+  notes <- mc_se_note(list(attr(x, "design")), attr(x, "se"),
+                      attr(x, "nsim"), report = TRUE)
   list(report_block("heading", text = "Operating characteristics"),
-       report_block("par", text = paste(intro, "are as follows.")),
+       report_block("par", text = paste(c(paste(intro, "are as follows."),
+                                          notes), collapse = " ")),
        report_scenarios(x, digits),
        report_block("par", text = report_legend(attr(x, "design"))))
 }

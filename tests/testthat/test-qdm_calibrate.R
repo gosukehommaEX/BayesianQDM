@@ -385,3 +385,100 @@ test_that("qdm_calibrate() accepts a design specification", {
                   a$target_go, a$target_nogo, seed = 1L)
   )
 })
+
+test_that("qdm_calibrate() gives the standard errors of a simulated curve", {
+  des <- ref_design_cont("C1", "MM", approach = "simulation")
+  cal <- suppressWarnings(qdm_calibrate(
+    des, scen_cont_c[1L, ], scen_cont_c[3L, ], target_go = 0.3,
+    target_nogo = 0.3, grid = c(0.3, 0.5, 0.7, 0.9), nsim = 400L, seed = 3
+  ))
+  se <- attr(cal, "se")
+  expect_identical(colnames(se), c("prob_go", "prob_nogo"))
+  pg <- cal$curve$prob_go
+  pn <- cal$curve$prob_nogo
+  expect_equal(unname(se[, "prob_go"]), sqrt(pg * (1 - pg) / 400))
+  expect_equal(unname(se[, "prob_nogo"]), sqrt(pn * (1 - pn) / 400))
+  expect_identical(attr(cal, "nsim"), 400L)
+  expect_identical(format(cal)[2L], sprintf(
+    "Monte Carlo standard error: at most %s (nsim = 400)",
+    formatC(max(se), format = "f", digits = 4L)
+  ))
+  ex <- suppressWarnings(qdm_calibrate(
+    ref_design_cont("C1", "MM"), scen_cont_c[1L, ], scen_cont_c[3L, ],
+    target_go = 0.3, target_nogo = 0.3, grid = c(0.3, 0.5, 0.7, 0.9)
+  ))
+  expect_null(attr(ex, "se"))
+  expect_false(ex$refine)
+})
+
+test_that("qdm_calibrate(refine = TRUE) finds the thresholds by bisection", {
+  # Design T1 (fixed control, complete follow-up): the posterior of the
+  # treatment hazard is Gamma(30.1, 1 + E) with E ~ Gamma(30, lambda), so
+  # the thresholds whose probabilities equal the targets are in closed form
+  des <- ref_design_tte("T1")
+  sg <- data.frame(median_t = 12)
+  sn <- data.frame(median_t = 15)
+  cal <- qdm_calibrate(des, sg, sn, target_go = 0.1, target_nogo = 0.05,
+                       refine = TRUE)
+  c_go <- -log(0.87) / 3
+  c_ng <- -log(0.72) / 3
+  e_go <- stats::qgamma(0.1, 30, log(2) / 12, lower.tail = FALSE)
+  e_ng <- stats::qgamma(0.05, 30, log(2) / 15)
+  g_go <- stats::pgamma(c_go * (1 + e_go), 30.1)
+  g_ng <- stats::pgamma(c_ng * (1 + e_ng), 30.1, lower.tail = FALSE)
+  expect_abs_close(cal$gamma_go, g_go, 2e-8)
+  expect_abs_close(cal$gamma_nogo, g_ng, 2e-8)
+  expect_lte(cal$prob_go, 0.1 + 1e-12)
+  expect_lte(cal$prob_nogo, 0.05 + 1e-12)
+  expect_abs_close(c(cal$prob_go, cal$prob_nogo), c(0.1, 0.05), 1e-6)
+  expect_true(cal$refine)
+  expect_identical(cal$design$criterion$gamma_go, cal$gamma_go)
+  expect_identical(cal$design$criterion$gamma_nogo, cal$gamma_nogo)
+  # The curve and the grid values are those without refine
+  cal0 <- qdm_calibrate(des, sg, sn, target_go = 0.1, target_nogo = 0.05)
+  expect_identical(cal$curve, cal0$curve)
+  expect_lte(cal$gamma_go, cal0$gamma_go)
+  expect_gt(cal$gamma_go, cal0$gamma_go - 0.01)
+  expect_match(format(cal)[1L], "thresholds refined by bisection to 1e-8",
+               fixed = TRUE)
+})
+
+test_that("qdm_calibrate(refine = TRUE) gives the smallest threshold", {
+  # Continuous endpoint computed without simulation: the probability is at
+  # most the target at the refined threshold and above it 1e-7 below. The
+  # thresholds sum to less than 1, so that Miss decisions are possible.
+  des <- ref_design_cont("C1", "MM")
+  sg <- scen_cont_c[2L, ]
+  sn <- scen_cont_c[3L, ]
+  expect_warning(cal <- qdm_calibrate(des, sg, sn, target_go = 0.2,
+                                      target_nogo = 0.2, refine = TRUE),
+                 "are both met (Miss)", fixed = TRUE)
+  x <- oc_exact_continuous(des, rbind(sg, sn))$exact
+  below <- oc_exact_eval(x, cal$gamma_go - 1e-7, cal$gamma_nogo - 1e-7)
+  expect_gt(below$go[1L, 1L], 0.2)
+  expect_gt(below$nogo[2L, 1L], 0.2)
+  at <- oc_exact_eval(x, cal$gamma_go, cal$gamma_nogo)
+  expect_equal(c(at$go[1L, 1L], at$nogo[2L, 1L]),
+               c(cal$prob_go, cal$prob_nogo))
+  expect_lte(max(cal$prob_go, cal$prob_nogo), 0.2 + 1e-12)
+})
+
+test_that("qdm_calibrate(refine = TRUE) needs probabilities without simulation", {
+  msg <- paste("refine = TRUE needs probabilities computed without",
+               "simulation for one continuous endpoint or a time-to-event",
+               "endpoint (approach = \"exact\"); the probabilities of",
+               "other designs change in steps with the thresholds or",
+               "depend on random numbers.")
+  a <- cal_args$D1
+  expect_error(qdm_calibrate(ref_design("D1"), a$scenario_go,
+                             a$scenario_nogo, 0.05, 0.2, refine = TRUE),
+               msg, fixed = TRUE)
+  expect_error(qdm_calibrate(ref_design_cont("C1", "MM",
+                                             approach = "simulation"),
+                             scen_cont_c[1L, ], scen_cont_c[3L, ], 0.1, 0.1,
+                             refine = TRUE),
+               msg, fixed = TRUE)
+  expect_error(qdm_calibrate(ref_design("D1"), a$scenario_go,
+                             a$scenario_nogo, 0.05, 0.2, refine = NA),
+               "'refine' must be TRUE or FALSE", fixed = TRUE)
+})

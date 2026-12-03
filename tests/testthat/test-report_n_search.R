@@ -44,3 +44,15 @@ test_that("report_n_search() describes the other outcomes of the search", {
   expect_false(grepl("larger|largest|monotone",
                      report_n_search(res2, 3L)[[2]]$text))
 })
+
+test_that("report_n_search() states the Monte Carlo standard error", {
+  des <- ref_design_cont("C1", "MM", approach = "simulation")
+  res <- suppressWarnings(qdm_find_n(des, scen_cont_c[1L, ],
+                                     scen_cont_c[3L, ], target_go = 0.3,
+                                     target_nogo = 0.3, n_t = c(6, 12),
+                                     nsim = 300L, seed = 4))
+  expect_false(is.null(res$design))
+  expect_match(report_n_search(res, 3L)[[2L]][["text"]],
+               "estimated from 300 simulated studies per scenario",
+               fixed = TRUE)
+})

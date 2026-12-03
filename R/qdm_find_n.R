@@ -78,6 +78,11 @@
 #'     \item{scenario_go, scenario_nogo, method}{The scenarios and the method
 #'       of computation.}
 #'   }
+#'   When the studies are simulated, the attribute \code{se} is a matrix of
+#'   the Monte Carlo standard errors of \code{prob_go} and \code{prob_nogo}
+#'   of \code{curve} (see \code{\link{qdm_oc}}) and the attribute
+#'   \code{nsim} the number of simulated studies; the element \code{oc} has
+#'   the same attributes as the result of \code{qdm_oc()}.
 #'
 #' @family operations
 #' @examples
@@ -154,7 +159,7 @@ qdm_find_n <- function(design, scenario_go, scenario_nogo, target_go,
          prob_go = outcome_prob(go, sample)[1L],
          prob_nogo = outcome_prob(nogo, sample)[2L],
          probs = oc_from_sample(sample, crit$gamma_go, crit$gamma_nogo,
-                                crit$rule))
+                                crit$rule), nsim = sample$nsim)
   })
   prob_go <- vapply(candidates, function(r) r$prob_go, numeric(1))
   prob_nogo <- vapply(candidates, function(r) r$prob_nogo, numeric(1))
@@ -180,9 +185,13 @@ qdm_find_n <- function(design, scenario_go, scenario_nogo, target_go,
     oc <- cbind(data.frame(scenario = c("scenario_go", "scenario_nogo")),
                 scenarios, as.data.frame(candidates[[first]]$probs))
     rownames(oc) <- NULL
+    attr(oc, "se") <- mc_se(candidates[[first]]$probs,
+                            candidates[[first]]$nsim)
+    attr(oc, "nsim") <- candidates[[first]]$nsim
     warn_miss(oc$Miss, crit$rule)
     new_design <- candidates[[first]]$design
   }
+  nsim_used <- candidates[[length(candidates)]]$nsim
   structure(list(n_t = n_t[first], n_c = n_c[first],
                  n_t_stable = n_t[stable], n_c_stable = n_c[stable],
                  prob_go = prob_go[first], prob_nogo = prob_nogo[first],
@@ -192,5 +201,8 @@ qdm_find_n <- function(design, scenario_go, scenario_nogo, target_go,
                  oc = oc, design = new_design, scenario_go = scenario_go,
                  scenario_nogo = scenario_nogo,
                  method = candidates[[length(candidates)]]$method),
-            class = "qdm_n_search")
+            class = "qdm_n_search",
+            se = mc_se(cbind(prob_go = prob_go, prob_nogo = prob_nogo),
+                       nsim_used),
+            nsim = nsim_used)
 }

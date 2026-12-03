@@ -141,7 +141,11 @@ ref_prob_hr <- list(
 # (convolutions by FFT and Richardson extrapolation;
 # ref_exact_tte_qdm.out). The references are accurate to about 1e-9 for
 # the analyses at a time (R1 to R3, R6) and to about 1e-7 for those at an
-# event (R4, R5), which also integrate over the time of the analysis.
+# event (R4, R5), which also integrate over the time of the analysis. For
+# the milestone survival with a concurrent control group (R7, R8), the
+# bound of the Go criterion is computed at every grid point of the control
+# total time by its own quadrature and regula falsi; R8, with an analysis
+# during the enrollment, is accurate to about 3e-8.
 conduct_r2 <- conduct_tte(accrual_time = c(0, 6, 12), accrual_rate = c(1, 3),
                           dropout_time = c(0, 4),
                           dropout_hazard = c(0.02, 0.08), cut_time = 9)
@@ -149,6 +153,7 @@ conduct_r3 <- conduct_tte(accrual_time = c(0, 8), dropout_hazard = 0.03,
                           cut_time = 14)
 conduct_r4 <- conduct_tte(accrual_time = c(0, 8), dropout_hazard = 0.05,
                           cut_events = 5)
+conduct_r7 <- conduct_tte(accrual_time = c(0, 8), cut_time = 14)
 conduct_r5 <- conduct_tte(accrual_time = c(0, 5, 10, 15),
                           accrual_rate = c(0.4, 2, 4.5),
                           dropout_hazard = 0.00226, cut_events = 4)
@@ -184,6 +189,14 @@ ref_design_exact_tte <- function(name, gamma_go = 0.6, gamma_nogo = NULL,
     # finding), analysis during the enrollment, piecewise dropout hazard
     R6 = design_tte(6, 0, g, g, ms, milestone = 3, conduct = conduct_r2,
                     external_c = borrow(data_tte(20, 100), 0.5),
+                    approach = approach),
+    # Concurrent control, milestone survival (the bound of the Go
+    # criterion is a curve), analysis after the enrollment, no dropout
+    R7 = design_tte(3, 3, g, g, ms, milestone = 3, conduct = conduct_r7,
+                    approach = approach),
+    # Concurrent control, milestone survival, analysis during the
+    # enrollment, piecewise dropout hazard
+    R8 = design_tte(4, 3, g, g, ms, milestone = 3, conduct = conduct_r2,
                     approach = approach)
   )
 }
@@ -241,5 +254,25 @@ ref_exact_tte <- list(
     nogo = matrix(c(0.0374943747458, 0.0083664622632, 0.260934020194,
                     0.102748236351), 2),
     both = matrix(c(0, 0, 0.0648306328833, 0.0363175414337), 2)
+  ),
+  R7 = list(
+    scenarios = data.frame(median_t = c(9, 6), median_c = 6),
+    gamma_go = c(0.6, 0.3), gamma_nogo = c(0.8, 0.4), tol = 1e-8,
+    go = matrix(c(0.277011610402, 0.182625477106, 0.543008801706,
+                  0.418366557869), 2),
+    nogo = matrix(c(0.136528163846, 0.231208755233, 0.450069719078,
+                    0.598846104783), 2),
+    both = matrix(c(5.76998916443e-19, 2.35902711347e-17, 0.0218943299525,
+                    0.0316697846521), 2)
+  ),
+  R8 = list(
+    scenarios = data.frame(median_t = c(12, 6), median_c = 6),
+    gamma_go = c(0.6, 0.3), gamma_nogo = c(0.8, 0.4), tol = 1e-7,
+    go = matrix(c(0.279465852765, 0.215409989718, 0.383760846377,
+                  0.338987023583), 2),
+    nogo = matrix(c(0.190437289412, 0.313135234783, 0.630637639374,
+                    0.697350137173), 2),
+    both = matrix(c(1.28109799734e-18, 1.28107960905e-18, 0.0252340474826,
+                    0.0414254540329), 2)
   )
 )

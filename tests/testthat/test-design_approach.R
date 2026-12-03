@@ -27,6 +27,8 @@ test_that("design_approach() gives the approach of a time-to-event design", {
                    "simulation")
   # Milestone survival with a concurrent control group
   expect_identical(design_approach(ref_design_tte("T2")), "simulation")
+  expect_identical(design_approach(ref_design_tte("T2", approach = "exact")),
+                   "exact")
   # Predictive criterion
   expect_identical(design_approach(ref_design_tte("T3", nMC = 50L)),
                    "simulation")

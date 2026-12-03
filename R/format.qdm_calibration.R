@@ -29,7 +29,13 @@ format.qdm_calibration <- function(x, digits = 4L, ...) {
               format_num(prob, digits), format_num(target, digits))
     }
   }
-  c(sprintf("Calibration of the decision thresholds (%s)", x$method),
+  method <- if (isTRUE(x$refine)) {
+    paste0(x$method, "; thresholds refined by bisection to 1e-8")
+  } else {
+    x$method
+  }
+  c(sprintf("Calibration of the decision thresholds (%s)", method),
+    mc_se_note(list(x$design), attr(x, "se"), attr(x, "nsim")),
     describe("gamma_go  ", x$gamma_go, x$prob_go, "Go", "scenario_go",
              x$target_go),
     describe("gamma_nogo", x$gamma_nogo, x$prob_nogo, "NoGo",

@@ -17,11 +17,21 @@ report_calibration <- function(x, digits) {
           collapse = ", ")
   }
   grid <- x$curve$gamma
+  refined <- isTRUE(x$refine)
   chosen <- sprintf(paste("The thresholds $\\gamma_{go} = %s$ and",
                           "$\\gamma_{nogo} = %s$ were chosen from %d",
-                          "candidate values from %s to %s (%s)."),
+                          "candidate values from %s to %s%s (%s)."),
                     num(x$gamma_go), num(x$gamma_nogo), length(grid),
-                    num(min(grid)), num(max(grid)), x$method)
+                    num(min(grid)), num(max(grid)),
+                    if (refined) {
+                      paste(" and refined by bisection between adjacent",
+                            "candidates to within 1e-8")
+                    } else {
+                      ""
+                    },
+                    x$method)
+  notes <- mc_se_note(list(design), attr(x, "se"), attr(x, "nsim"),
+                      report = TRUE)
   rule <- sprintf(paste(
     "$\\gamma_{go}$ is the smallest candidate for which the probability that",
     "the Go criterion is met is at most %s (it is %s) under the scenario %s,",
@@ -36,8 +46,12 @@ report_calibration <- function(x, digits) {
   oc$scenario <- ifelse(oc$scenario == "scenario_go", scen_labels[1L],
                         scen_labels[2L])
   names(oc)[names(oc) == "scenario"] <- "Scenario"
+  if (refined) {
+    rule <- gsub("smallest candidate", "smallest value", rule, fixed = TRUE)
+  }
   list(report_block("heading", text = "Calibration of the thresholds"),
-       report_block("par", text = paste(chosen, rule)),
+       report_block("par", text = paste(c(chosen, rule, notes),
+                                        collapse = " ")),
        report_block("par", text = paste("The probabilities of the decisions",
                                         "with these thresholds are as",
                                         "follows.")),

@@ -32,13 +32,43 @@
   characteristic functions of the total observed times by numerical
   inversion (in C++), with an analysis at an event integrated over the time
   of that event. All forms of the control group, both effect measures and
-  analyses at a time or at an event are covered. The milestone survival
-  with a concurrent control group and predictive criteria are simulated as
-  before; `approach = "simulation"` simulates any design. The probabilities
+  analyses at a time or at an event are covered. Predictive criteria are
+  simulated as before, and so, by default, is the milestone survival with
+  a concurrent control group (see below); `approach = "simulation"`
+  simulates any design. The probabilities
   of these time-to-event designs therefore change from simulated values to
   exact ones (by less than the simulation error of version 1.1.0).
 * `format()`, `print()` and `show_report()` of a time-to-event design with
   a conduct state how the operating characteristics are computed.
+* For the milestone survival with a concurrent control group,
+  `approach = "exact"` computes the operating characteristics without
+  simulation as well; the default remains `"simulation"`, because the
+  computation takes some seconds per scenario and pair of thresholds for 20
+  subjects per group and much longer with an analysis at an event. Given
+  the numbers of events, each criterion is met on one side of a curve in
+  the total observed times of the two groups (a line when the threshold is
+  0): the curve is found by root finding with `psurvdiff()` and
+  interpolated by Chebyshev polynomials, and the total observed time of the
+  control group is integrated against its density (from its characteristic
+  function) by adaptive Gauss-Kronrod quadrature. The probabilities agree
+  with an independent computation (to 1e-8 with an analysis after the
+  enrollment and 1e-7 with one during it) and with simulation.
+* When the operating characteristics are simulated, `qdm_oc()`,
+  `qdm_compare()`, `qdm_calibrate()` and `qdm_find_n()` give the Monte
+  Carlo standard errors `sqrt(p (1 - p) / nsim)` of the probabilities in
+  the attribute `se` (and the number of simulated studies in the attribute
+  `nsim`), and `print()` and `show_report()` state the largest one. The
+  columns of the results are unchanged. For two binary endpoints with a
+  posterior criterion, the probabilities of the regions are Monte Carlo
+  estimates whose error is not part of the standard error (no standard
+  error is given with enumerated outcomes), as `print()` notes.
+* `qdm_calibrate()` has a new argument `refine`. With `refine = TRUE`, each
+  threshold chosen from `grid` is refined by bisection between it and the
+  candidate before it, to within 1e-8, so that it is the smallest threshold
+  whose probability is at most the target. This needs probabilities
+  computed without simulation for one continuous endpoint or a
+  time-to-event endpoint (`approach = "exact"`), which change continuously
+  with the threshold; `curve` stays on the grid.
 
 # BayesianQDM 1.1.0
 

@@ -22,3 +22,13 @@ test_that("report_oc() works without the method", {
                          "decisions under scenarios for the true parameters",
                          "are as follows."))
 })
+
+test_that("report_oc() states the Monte Carlo standard error", {
+  oc <- qdm_oc(ref_design_cont("C1", "MM", approach = "simulation"),
+               scen_cont_c, nsim = 400L, seed = 1)
+  expect_match(report_oc(oc, 3L)[[2L]][["text"]], sprintf(paste(
+    "are as follows. The probabilities are estimated from 400 simulated",
+    "studies per scenario; their Monte Carlo standard errors are at most",
+    "%s."), formatC(max(attr(oc, "se")), format = "f", digits = 4L)),
+    fixed = TRUE)
+})

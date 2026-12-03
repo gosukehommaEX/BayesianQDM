@@ -192,3 +192,24 @@ test_that("qdm_find_n() computes continuous designs without simulation", {
   expect_identical(res$n_t_stable, 16L)
   expect_match(res$method, "^numerical integration over the sample means")
 })
+
+test_that("qdm_find_n() gives the standard errors of simulated candidates", {
+  des <- ref_design_cont("C1", "MM", approach = "simulation")
+  res <- suppressWarnings(qdm_find_n(des, scen_cont_c[1L, ],
+                                     scen_cont_c[3L, ], target_go = 0.3,
+                                     target_nogo = 0.3, n_t = c(6, 12),
+                                     nsim = 300L, seed = 4))
+  se <- attr(res, "se")
+  expect_identical(colnames(se), c("prob_go", "prob_nogo"))
+  pg <- res$curve$prob_go
+  pn <- res$curve$prob_nogo
+  expect_equal(unname(se[, "prob_go"]), sqrt(pg * (1 - pg) / 300))
+  expect_equal(unname(se[, "prob_nogo"]), sqrt(pn * (1 - pn) / 300))
+  expect_identical(attr(res, "nsim"), 300L)
+  expect_identical(format(res)[2L], sprintf(
+    "Monte Carlo standard error: at most %s (nsim = 300)",
+    formatC(max(se), format = "f", digits = 4L)
+  ))
+  # Design D1 is enumerated; n = 14 meets the targets (ref_find_n)
+  expect_null(attr(find_n_d1(n_t = c(12, 14)), "se"))
+})

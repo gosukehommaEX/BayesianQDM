@@ -17,7 +17,8 @@
 \code{x}, invisibly.
 }
 \description{
-Print operating characteristics
+Prints the method of computation, the largest Monte Carlo standard error
+of simulated probabilities (see \code{\link{qdm_oc}}) and the table.
 }
 \examples{
 des <- design_binary(

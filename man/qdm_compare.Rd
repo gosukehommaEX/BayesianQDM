@@ -26,7 +26,12 @@ in the order of \code{designs}), followed by the columns of the results
 of \code{\link{qdm_oc}} (the scenarios and the probabilities of the
 decisions). The attribute \code{designs} is the list of the designs
 (built from the specifications) and the attribute \code{method} the
-methods of computation, named by the designs.
+methods of computation, named by the designs. When some designs are
+simulated, the attribute \code{se} is a matrix of the Monte Carlo
+standard errors with one row per row of the result (\code{NA} for the
+designs computed without simulation or by enumeration; see
+\code{\link{qdm_oc}}) and the attribute \code{nsim} the number of
+simulated studies.
 }
 \description{
 Computes the operating characteristics of several designs under the same

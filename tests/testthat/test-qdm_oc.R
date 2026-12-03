@@ -797,3 +797,25 @@ test_that("qdm_oc() reflects continuous designs (smaller is better)", {
   expect_abs_close(a$Go, ref$go, 1e-6)
   expect_abs_close(a$NoGo, ref$nogo, 1e-6)
 })
+
+test_that("qdm_oc() gives the Monte Carlo standard errors of simulations", {
+  # sqrt(p (1 - p) / nsim) from the simulated probabilities themselves
+  oc <- qdm_oc(ref_design_cont("C1", "MM", approach = "simulation"),
+               scen_cont_c, nsim = 400L, seed = 1)
+  se <- attr(oc, "se")
+  expect_identical(colnames(se), c("Go", "NoGo", "Gray", "Miss"))
+  expect_identical(nrow(se), 3L)
+  p <- as.matrix(oc[, c("Go", "NoGo", "Gray", "Miss")])
+  expect_equal(unname(se), unname(sqrt(p * (1 - p) / 400)))
+  expect_identical(attr(oc, "nsim"), 400L)
+  # Time-to-event endpoint simulated
+  oc_t <- qdm_oc(ref_design_tte("T1", approach = "simulation"),
+                 data.frame(median_t = c(9, 15)), nsim = 300L, seed = 1)
+  p_t <- as.matrix(oc_t[, c("Go", "NoGo", "Gray", "Miss")])
+  expect_equal(unname(attr(oc_t, "se")), unname(sqrt(p_t * (1 - p_t) / 300)))
+  # Without simulation or by enumeration: no standard error
+  ex <- qdm_oc(ref_design_cont("C1", "MM"), scen_cont_c)
+  expect_null(attr(ex, "se"))
+  expect_null(attr(ex, "nsim"))
+  expect_null(attr(qdm_oc(ref_design("D1"), scen_c), "se"))
+})

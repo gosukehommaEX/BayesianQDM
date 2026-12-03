@@ -33,3 +33,15 @@ test_that("report_calibration() describes how the thresholds were chosen", {
   expect_identical(table$rows[, 4L], prob(cal$oc$Go))
   expect_identical(res[[5L]][["text"]], report_legend(cal$design))
 })
+
+test_that("report_calibration() describes refined thresholds", {
+  cal <- qdm_calibrate(ref_design_tte("T1"), data.frame(median_t = 12),
+                       data.frame(median_t = 15), target_go = 0.1,
+                       target_nogo = 0.05, refine = TRUE)
+  txt <- report_calibration(cal, 3L)[[2L]][["text"]]
+  expect_match(txt, paste("from 0.01 to 0.99 and refined by bisection",
+                          "between adjacent candidates to within 1e-8"),
+               fixed = TRUE)
+  expect_match(txt, "$\\gamma_{go}$ is the smallest value for which",
+               fixed = TRUE)
+})

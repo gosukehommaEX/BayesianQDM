@@ -72,11 +72,10 @@ test_that("design_tte() stores and checks the approach", {
                      "criterion, whose probabilities are Monte Carlo",
                      "estimates; use approach = \"simulation\"."),
                fixed = TRUE)
-  expect_error(ref_design_tte("T2", approach = "exact"),
-               paste("approach = \"exact\" cannot be used for the milestone",
-                     "survival with a concurrent control group; use",
-                     "approach = \"simulation\"."),
-               fixed = TRUE)
+  # The milestone survival with a concurrent control group (exact on
+  # request)
+  expect_identical(ref_design_tte("T2", approach = "exact")$approach,
+                   "exact")
 })
 
 test_that("design_tte() checks the conduct of the future study", {

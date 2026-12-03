@@ -94,22 +94,30 @@
 #' each criterion is met when the total observed time of the treatment
 #' group lies on one side of a bound: a quantile of a Gamma distribution
 #' (fixed control), a value found by root finding (milestone survival with
-#' an external or hypothetical control) or a multiple of the posterior rate
-#' of the control hazard (hazard ratio). The probabilities are sums over
-#' the numbers of events of the probabilities of these sets, computed from
-#' the characteristic functions of the total observed times by numerical
-#' inversion; with an analysis at an event, the calendar time of that event
-#' is integrated numerically. They are exact up to a small numerical error
-#' and do not depend on \code{nsim} or \code{seed}. A probability of a
+#' an external or hypothetical control), a function of the total observed
+#' time of the control group found by root finding and interpolated
+#' (milestone survival with a concurrent control) or a multiple of the
+#' posterior rate of the control hazard (hazard ratio). The probabilities
+#' are sums over the numbers of events of the probabilities of these sets,
+#' computed from the characteristic functions of the total observed times
+#' by numerical inversion (with a curve, the total observed time of the
+#' control group is integrated numerically against its density); with an
+#' analysis at an event, the calendar time of that event is integrated
+#' numerically. They are exact up to a small numerical error and do not
+#' depend on \code{nsim} or \code{seed}. A probability of a
 #' Miss decision below 1e-10 is reported as 0. With \code{"simulation"},
 #' \code{nsim} studies are simulated (see \code{\link{qdm_oc}}). The
-#' default is \code{"exact"} for a posterior criterion. The milestone
-#' survival with a concurrent control group, where the criterion is a curve
-#' in the total observed times of the two groups, and a predictive
-#' criterion, whose predictive probabilities are Monte Carlo estimates, are
-#' always simulated: with a predictive criterion every simulated study
-#' requires \code{nMC} simulated future studies, so small values of
-#' \code{nsim} and \code{nMC} are advisable for exploration.
+#' default is \code{"exact"} for a posterior criterion, except for the
+#' milestone survival with a concurrent control group: there the criterion
+#' depends on the total observed times of the two groups through a curve
+#' (a line only when the threshold is 0), and the computation without
+#' simulation takes some seconds per scenario and pair of thresholds for 20
+#' subjects per group, and much longer with an analysis at an event, so
+#' that \code{"exact"} must be requested. A predictive criterion, whose
+#' predictive probabilities are Monte Carlo estimates, is always simulated:
+#' every simulated study requires \code{nMC} simulated future studies, so
+#' small values of \code{nsim} and \code{nMC} are advisable for
+#' exploration.
 #'
 #' @param n_t Number of subjects in the treatment group (a whole number of at
 #'   least 1).
@@ -157,8 +165,7 @@
 #'   \code{NULL} (the default) for \code{"exact"} with a posterior
 #'   criterion, except for the milestone survival with a concurrent control
 #'   group, and \code{"simulation"} otherwise. \code{"exact"} cannot be
-#'   used with a predictive criterion or for the milestone survival with a
-#'   concurrent control group.
+#'   used with a predictive criterion.
 #'
 #' @return An object of class \code{c("qdm_design_tte", "qdm_design")}, a
 #'   list with the arguments and the element \code{control}
@@ -291,12 +298,6 @@ design_tte <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
       stop(paste("approach = \"exact\" cannot be used with a predictive",
                  "criterion, whose probabilities are Monte Carlo estimates;",
                  "use approach = \"simulation\"."), call. = FALSE)
-    }
-    if (approach == "exact" && effect == "milestone" &&
-        control == "concurrent") {
-      stop(paste("approach = \"exact\" cannot be used for the milestone",
-                 "survival with a concurrent control group; use",
-                 "approach = \"simulation\"."), call. = FALSE)
     }
   }
   structure(list(endpoint = "tte", n_t = n_t, n_c = n_c, prior_t = prior_t,

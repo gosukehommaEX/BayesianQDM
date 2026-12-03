@@ -145,6 +145,6 @@ oc_sample_binary2 <- function(design, scenarios, nsim) {
   full[ok, ] <- p[idx, , drop = FALSE]
   s <- split_sets(full, n_go, dim = c(nsim, n_scen))
   list(p_go = s$go, p_nogo = s$nogo, per_scenario = TRUE,
-       weights = matrix(1 / nsim, nsim, n_scen),
+       weights = matrix(1 / nsim, nsim, n_scen), nsim = nsim,
        method = sprintf("simulation of %d studies; %s", nsim, prob_label))
 }

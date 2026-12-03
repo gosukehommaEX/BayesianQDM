@@ -32,6 +32,11 @@ report_n_search <- function(x, digits) {
     "probability that the NoGo criterion is met is at most %s (it is %s)."
   ), scenario(x$scenario_go), num(x$target_go), prob(x$prob_go),
   scenario(x$scenario_nogo), num(x$target_nogo), prob(x$prob_nogo))
+  notes <- mc_se_note(list(design), attr(x, "se"), attr(x, "nsim"),
+                      report = TRUE)
+  if (length(notes) > 0L) {
+    rule <- paste(c(rule, notes), collapse = " ")
+  }
   if (is.na(x$n_t_stable)) {
     rule <- paste(rule, "The largest candidate does not meet the targets.")
   } else if (x$n_t_stable != x$n_t) {

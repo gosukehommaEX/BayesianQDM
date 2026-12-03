@@ -18,8 +18,11 @@
 #'   \code{per_scenario} (whether they have one column per scenario), the
 #'   probabilities of the outcomes (\code{weights}, or \code{weights_t} and
 #'   \code{weights_c} for enumerated pairs of outcomes; see
-#'   \code{outcome_prob()}) and \code{method}; or, for a design computed
-#'   without simulation, the list returned by \code{oc_exact_continuous()}
+#'   \code{outcome_prob()}), \code{nsim} (the number of simulated studies,
+#'   absent for enumerated outcomes) and \code{method}; or, for a design
+#'   computed
+#'   without simulation, the list returned by
+#'   \code{oc_exact_continuous()}
 #'   or \code{oc_exact_tte()}, with elements \code{exact},
 #'   \code{per_scenario} and \code{method}.
 #' @noRd

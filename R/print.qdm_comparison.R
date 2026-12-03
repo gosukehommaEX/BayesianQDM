@@ -27,9 +27,15 @@ print.qdm_comparison <- function(x, digits = 4L, ...) {
       cat(sprintf("  %s: %s\n", names(method), method), sep = "")
     }
   }
+  notes <- mc_se_note(attr(x, "designs"), attr(x, "se"), attr(x, "nsim"))
+  if (length(notes) > 0L) {
+    cat(notes, sep = "\n")
+  }
   y <- x
   attr(y, "designs") <- NULL
   attr(y, "method") <- NULL
+  attr(y, "se") <- NULL
+  attr(y, "nsim") <- NULL
   class(y) <- "data.frame"
   print(y, digits = digits, row.names = FALSE)
   invisible(x)

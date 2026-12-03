@@ -5,9 +5,11 @@
 #   control are Gamma probabilities, computed below;
 # - design H1: Python_reference/ref_hazard_ratio.py (exact operating
 #   characteristics with complete follow-up);
-# - designs R1 to R6 of helper-designs-tte.R (ref_exact_tte):
+# - designs R1 to R8 of helper-designs-tte.R (ref_exact_tte):
 #   Python_reference/ref_exact_tte_qdm.py, an independent computation on
-#   grids of the observed times of the subjects;
+#   grids of the observed times of the subjects (for the milestone survival
+#   with a concurrent control group, R7 and R8, with the bound computed at
+#   every grid point by its own quadrature and regula falsi);
 # - the simulation of the package (approach = "simulation").
 
 test_that("oc_exact_tte() collects the constants of the computation", {
@@ -67,12 +69,12 @@ test_that("oc_exact_tte() needs the conduct and a computable design", {
   expect_error(oc_exact_tte(des, data.frame(median_t = 6)), msg,
                fixed = TRUE)
   expect_error(qdm_oc(des, data.frame(median_t = 6)), msg, fixed = TRUE)
-  expect_error(oc_exact_tte(ref_design_tte("T2"),
-                            data.frame(median_t = 6, median_c = 6)),
-               paste("The operating characteristics of the milestone",
-                     "survival with a concurrent control group are",
-                     "computed by simulation only."),
-               fixed = TRUE)
+  # Milestone survival with a concurrent control group
+  e7 <- oc_exact_tte(ref_design_exact_tte("R7"),
+                     data.frame(median_t = 9, median_c = 6))$exact
+  expect_identical(c(e7$n_t, e7$n_c, e7$control, e7$effect),
+                   c(3L, 3L, 0L, 0L))
+  expect_equal(c(e7$t0, e7$q_go, e7$q_nogo), c(3, 0.15, 0))
 })
 
 test_that("the probabilities with complete follow-up are Gamma probabilities", {
@@ -123,6 +125,45 @@ test_that("the probabilities agree with the independent computation (event)", {
       expect_abs_close(m[[p]], r[[p]], r$tol)
     }
   }
+})
+
+test_that("the milestone survival with a concurrent control agrees (R7)", {
+  # The bound of the Go criterion is a curve in the posterior rates of the
+  # two groups; that of the NoGo criterion (threshold 0) is a line
+  # (first scenario; the second is used by qdm_oc() below)
+  r <- ref_exact_tte$R7
+  x <- oc_exact_tte(ref_design_exact_tte("R7"), r$scenarios[1L, ])$exact
+  m <- oc_exact_eval(x, r$gamma_go, r$gamma_nogo)
+  for (p in c("go", "nogo", "both")) {
+    expect_abs_close(m[[p]][1L, ], r[[p]][1L, ], r$tol)
+  }
+})
+
+test_that("the milestone survival with a concurrent control agrees (R8)", {
+  # Analysis during the enrollment: subjects not yet enrolled, piecewise
+  # dropout
+  r <- ref_exact_tte$R8
+  x <- oc_exact_tte(ref_design_exact_tte("R8"), r$scenarios[1L, ])$exact
+  m <- oc_exact_eval(x, r$gamma_go, r$gamma_nogo)
+  for (p in c("go", "nogo", "both")) {
+    expect_abs_close(m[[p]][1L, ], r[[p]][1L, ], r$tol)
+  }
+})
+
+test_that("qdm_oc() computes the milestone survival with a concurrent control", {
+  # approach = "exact" must be requested; the decision probabilities follow
+  # from the probabilities of the criteria of design R7
+  r <- ref_exact_tte$R7
+  des <- ref_design_exact_tte("R7", approach = "exact")
+  expect_identical(design_approach(des), "exact")
+  oc <- qdm_oc(des, r$scenarios[2L, ])
+  go <- r$go[2L, 1L]
+  nogo <- r$nogo[2L, 1L]
+  expect_abs_close(oc$Go, go, r$tol)
+  expect_abs_close(oc$NoGo, nogo, r$tol)
+  expect_abs_close(oc$Gray, 1 - go - nogo, r$tol)
+  expect_identical(oc$Miss, 0)
+  expect_null(attr(oc, "se"))
 })
 
 test_that("qdm_oc() gives the decision probabilities from the criteria", {

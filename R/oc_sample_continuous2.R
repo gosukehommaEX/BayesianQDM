@@ -18,7 +18,7 @@
 #'   one row per simulated study and one column per scenario, or lists of two
 #'   such matrices for the marginal rules), \code{per_scenario}
 #'   (\code{TRUE}), \code{weights} (matrix of the same size with all
-#'   elements \code{1 / nsim}) and \code{method}.
+#'   elements \code{1 / nsim}), \code{nsim} and \code{method}.
 #' @noRd
 oc_sample_continuous2 <- function(design, scenarios, nsim) {
   nsim <- as.integer(round(nsim))
@@ -59,7 +59,7 @@ oc_sample_continuous2 <- function(design, scenarios, nsim) {
   }
   s <- split_sets(p, n_go, dim = c(nsim, n_scen))
   list(p_go = s$go, p_nogo = s$nogo, per_scenario = TRUE,
-       weights = matrix(1 / nsim, nsim, n_scen),
+       weights = matrix(1 / nsim, nsim, n_scen), nsim = nsim,
        method = sprintf("simulation of %d studies; probabilities by %s",
                         nsim, method_label(design$method, design$nMC,
                                            design$control == "fixed")))

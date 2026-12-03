@@ -37,8 +37,11 @@
 // after the analysis or very small groups) have slowly decaying transforms;
 // they are computed directly by (one-dimensional) integration and
 // subtracted from the transform. With a concurrent control and the
-// milestone survival, the criterion is a curve in (E_t, E_c), and the exact
-// computation is not available.
+// milestone survival, the criterion is met on one side of a curve in
+// (E_t, E_c) (linear only for a threshold of 0): the curve is found by
+// root finding with psurvdiff() and interpolated by Chebyshev polynomials,
+// and E_c is integrated by adaptive Gauss-Kronrod quadrature against its
+// density (see ms_concurrent() below).
 //
 // With the analysis at the k-th event, the calendar time s of that event is
 // integrated by adaptive Gauss-Kronrod quadrature: the subject with the
@@ -53,6 +56,7 @@
 #include <cmath>
 #include <complex>
 #include <limits>
+#include <map>
 #include <vector>
 
 #include "psurvdiff.h"
@@ -76,7 +80,8 @@ double lchoose(int n, int k) {
 // Brent's method for a root of f in [a, b] with f(a) and f(b) of opposite
 // signs (or zero), as in oc_exact_continuous.cpp.
 template <class F>
-double brent_root(F f, double a, double b, double fa, double fb) {
+double brent_root(F f, double a, double b, double fa, double fb,
+                  double xtol = 1e-13) {
   if (fa == 0.0) {
     return a;
   }
@@ -102,7 +107,7 @@ double brent_root(F f, double a, double b, double fa, double fb) {
       fb = fc;
       fc = fa;
     }
-    const double tol = 2.0 * 1e-15 * std::fabs(b) + 1e-13;
+    const double tol = 2.0 * 1e-15 * std::fabs(b) + xtol;
     const double m = 0.5 * (c - b);
     if (std::fabs(m) <= tol || fb == 0.0) {
       return b;
@@ -267,6 +272,44 @@ cplx comp_transform(const Comp &cp, double u) {
   return out;
 }
 
+// Real versions of expm1_ratios() and piece_integral() for a real z (the
+// distribution functions are evaluated many times; complex arithmetic is
+// several times slower)
+void expm1_ratios_real(double w, double &e1, double &e2) {
+  if (std::fabs(w) < 0.5) {
+    double term = 1.0;
+    e1 = 0.0;
+    e2 = 0.0;
+    for (int n = 0; n < 30; ++n) {
+      e1 += term / (n + 1.0);
+      e2 += term / (n + 2.0);
+      term *= w / (n + 1.0);
+      if (std::fabs(term) < 1e-20) {
+        break;
+      }
+    }
+  } else {
+    const double ew = std::exp(w);
+    e1 = (ew - 1.0) / w;
+    e2 = (ew * (w - 1.0) + 1.0) / (w * w);
+  }
+}
+
+double piece_integral_real(const Piece &pc, double z) {
+  if (!std::isfinite(pc.b)) {
+    const double ea = std::exp(z * pc.a);
+    return ea * (pc.al * (-1.0 / z) + pc.be * (-pc.a / z + 1.0 / (z * z)));
+  }
+  const double h = pc.b - pc.a;
+  const double ea = std::exp(z * pc.a);
+  double e1;
+  double e2;
+  expm1_ratios_real(z * h, e1, e2);
+  const double i0 = ea * h * e1;
+  const double i1 = pc.a * i0 + ea * (h * h) * e2;
+  return pc.al * i0 + pc.be * i1;
+}
+
 // Distribution function of a component: P(x <= v; component)
 double comp_cdf(const Comp &cp, double v) {
   double out = 0.0;
@@ -277,7 +320,7 @@ double comp_cdf(const Comp &cp, double v) {
     }
     Piece q = pc;
     q.b = std::min(pc.b, v);
-    out += piece_integral(q, cplx(-pc.r, 0.0)).real();
+    out += piece_integral_real(q, -pc.r);
   }
   return std::min(std::max(out, 0.0), cp.mass);
 }
@@ -705,13 +748,12 @@ int stream_index(std::vector<CompStream> &st, const Comp *cp, double coef,
   return static_cast<int>(st.size()) - 1;
 }
 
-// Series of the remainder (the terms with at least three continuous
-// components): for each y, sum_k Im phi_rem(u_k) exp(-i u_k y) / (k + 1/2).
-void remainder_series(const Config &cf, const std::vector<LowTerm> &lt,
-                      double delta, const std::vector<double> &y,
-                      std::vector<double> &sum, Diag &dg) {
-  const std::size_t ny = y.size();
-  sum.assign(ny, 0.0);
+// Transform of the remainder (the terms with at least three continuous
+// components) at u_k = (k + 1/2) delta, k = 0, 1, ..., passed to
+// sink(k, phi) until it is below stop for 24 consecutive terms.
+template <class Sink>
+void remainder_loop(const Config &cf, const std::vector<LowTerm> &lt,
+                    double delta, Sink &sink, Diag &dg, double stop = 1e-15) {
   std::vector<CompStream> st;
   std::vector<int> i_slot(cf.slots.size(), -1);
   std::vector<int> i_cens(cf.cens.size(), -1);
@@ -733,11 +775,6 @@ void remainder_series(const Config &cf, const std::vector<LowTerm> &lt,
     }
   }
   std::vector<cplx> val(st.size());
-  std::vector<cplx> rot(ny);
-  std::vector<cplx> step(ny);
-  for (std::size_t i = 0; i < ny; ++i) {
-    step[i] = std::polar(1.0, -delta * y[i]);
-  }
   int below = 0;
   int k = 0;
   const int kmax = 1 << 22;
@@ -766,18 +803,8 @@ void remainder_series(const Config &cf, const std::vector<LowTerm> &lt,
       }
       phi -= v;
     }
-    const double kh = k + 0.5;
-    const bool sync = k % 64 == 0;
-    for (std::size_t i = 0; i < ny; ++i) {
-      if (sync) {
-        rot[i] = std::polar(1.0, -kh * delta * y[i]);
-      } else {
-        rot[i] *= step[i];
-      }
-      const cplx v = phi * rot[i];
-      sum[i] += v.imag() / kh;
-    }
-    if (std::abs(phi) < 1e-15) {
+    sink(k, phi);
+    if (std::abs(phi) < stop) {
       if (++below >= 24 && k >= 24) {
         break;
       }
@@ -789,6 +816,34 @@ void remainder_series(const Config &cf, const std::vector<LowTerm> &lt,
     dg.truncated = true;  // # nocov
   }
   dg.max_terms = std::max(dg.max_terms, k + 1);
+}
+
+// Series of the remainder: for each y,
+// sum_k Im phi_rem(u_k) exp(-i u_k y) / (k + 1/2).
+void remainder_series(const Config &cf, const std::vector<LowTerm> &lt,
+                      double delta, const std::vector<double> &y,
+                      std::vector<double> &sum, Diag &dg) {
+  const std::size_t ny = y.size();
+  sum.assign(ny, 0.0);
+  std::vector<cplx> rot(ny);
+  std::vector<cplx> step(ny);
+  for (std::size_t i = 0; i < ny; ++i) {
+    step[i] = std::polar(1.0, -delta * y[i]);
+  }
+  auto sink = [&](int k, const cplx &phi) {
+    const double kh = k + 0.5;
+    const bool sync = k % 64 == 0;
+    for (std::size_t i = 0; i < ny; ++i) {
+      if (sync) {
+        rot[i] = std::polar(1.0, -kh * delta * y[i]);
+      } else {
+        rot[i] *= step[i];
+      }
+      const cplx v = phi * rot[i];
+      sum[i] += v.imag() / kh;
+    }
+  };
+  remainder_loop(cf, lt, delta, sink, dg);
 }
 
 // P(Y <= y; configuration) for several y, and the mass of the configuration
@@ -1254,12 +1309,1357 @@ void add_cut_events(const Conduct &cd, int n_t, int n_c, double lam_t,
   }
 }
 
+// ------------------------ milestone survival with a concurrent control
+// With a concurrent control group, a criterion on the difference of the
+// milestone survival probabilities is met on a set {beta_t >= B(beta_c)}
+// (upper) or {beta_t <= B(beta_c)} (lower) of the posterior rates of the
+// hazards, with B increasing in beta_c. With q = 0 it is the criterion on
+// the hazard ratio with threshold 1, and B is linear. Otherwise B is found
+// by root finding with psurvdiff() and interpolated by Chebyshev
+// polynomials in log beta_c on the range where both groups have
+// non-negligible probability. Given the numbers of events, the probability
+// is the integral over the total observed time E_c of the control group of
+// its density times the probability of the set for the treatment group,
+// computed by adaptive Gauss-Kronrod quadrature.
+
+// In-place discrete Fourier transform a_j <- sum_k a_k exp(-2 pi i j k / n)
+// (radix 2, n a power of 2; twiddle factors computed directly)
+// Unit complex numbers exp(i t (j0 + j)), j = 0, ..., n - 1, into re and im:
+// by the recurrence of a rotation, recomputed exactly every 32 steps (error
+// of a few units in the last place)
+void rotations(double t, double j0, std::size_t n, double *re, double *im) {
+  const double cs = std::cos(t);
+  const double sn = std::sin(t);
+  double r = 1.0;
+  double q = 0.0;
+  for (std::size_t j = 0; j < n; ++j) {
+    if (j % 32 == 0) {
+      r = std::cos(t * (j0 + j));
+      q = std::sin(t * (j0 + j));
+    } else {
+      const double r1 = r * cs - q * sn;
+      q = r * sn + q * cs;
+      r = r1;
+    }
+    re[j] = r;
+    im[j] = q;
+  }
+}
+
+// In-place radix-2 FFT, sum_k a_k exp(-2 pi i j k / n), of n (a power of
+// 2) complex numbers given as interleaved real and imaginary parts, with
+// plain arithmetic (the operators of std::complex are slow without
+// optimization and check for infinite values)
+void fft(std::vector<cplx> &a) {
+  const std::size_t n = a.size();
+  double *x = reinterpret_cast<double *>(a.data());
+  for (std::size_t i = 1, j = 0; i < n; ++i) {
+    std::size_t bit = n >> 1;
+    for (; j & bit; bit >>= 1) {
+      j ^= bit;
+    }
+    j ^= bit;
+    if (i < j) {
+      std::swap(x[2 * i], x[2 * j]);
+      std::swap(x[2 * i + 1], x[2 * j + 1]);
+    }
+  }
+  std::vector<double> wr(n / 2);
+  std::vector<double> wi(n / 2);
+  rotations(-2.0 * kPi / n, 0.0, n / 2, wr.data(), wi.data());
+  for (std::size_t len = 2; len <= n; len <<= 1) {
+    const std::size_t half = len / 2;
+    const std::size_t stride = n / len;
+    for (std::size_t i = 0; i < n; i += len) {
+      double *u = x + 2 * i;
+      double *v = x + 2 * (i + half);
+      for (std::size_t j = 0; j < half; ++j) {
+        const double c = wr[j * stride];
+        const double d = wi[j * stride];
+        const double vr = v[2 * j] * c - v[2 * j + 1] * d;
+        const double vi = v[2 * j] * d + v[2 * j + 1] * c;
+        const double ur = u[2 * j];
+        const double ui = u[2 * j + 1];
+        u[2 * j] = ur + vr;
+        u[2 * j + 1] = ui + vi;
+        v[2 * j] = ur - vr;
+        v[2 * j + 1] = ui - vi;
+      }
+    }
+  }
+}
+
+// Distribution of Y = the total observed time of a configuration with all
+// coefficients 1, for evaluation at many points: the terms with at most
+// two continuous components directly, the series of the remainder (to
+// terms below 1e-13) summed directly (few terms) or computed on a grid by
+// the FFT and interpolated by the 8-point Lagrange formula (the truncated
+// series is a trigonometric polynomial, sampled at 4 points per period of
+// its highest frequency).
+struct ConfigTab {
+  double mass;
+  double ymin;
+  double ymax;
+  double delta;
+  double rem_m;
+  std::vector<LowTerm> lt;
+  bool rest;
+  std::vector<cplx> phi;
+  bool grid;
+  bool density;
+  double h;
+  std::vector<double> sc;
+  std::vector<double> sd;
+};
+
+void tab_init(ConfigTab &tb, const Config &cf, bool density, Diag &dg) {
+  tb.mass = config_mass(cf);
+  tb.grid = false;
+  tb.density = density;
+  tb.phi.clear();
+  tb.sc.clear();
+  tb.sd.clear();
+  tb.rem_m = 0.0;
+  config_support(cf, tb.ymin, tb.ymax);
+  low_terms(cf, tb.lt, tb.rest);
+  if (!(tb.mass > 0.0)) {
+    return;
+  }
+  double low_m = 0.0;
+  for (std::size_t t = 0; t < tb.lt.size(); ++t) {
+    low_m += low_mass(tb.lt[t]);
+  }
+  tb.rem_m = tb.mass - low_m;
+  if (!(tb.rest && tb.rem_m > 0.0 && tb.ymax > tb.ymin)) {
+    tb.rem_m = 0.0;
+    return;
+  }
+  tb.delta = 2.0 * kPi / (1.0001 * (tb.ymax - tb.ymin));
+  auto sink = [&](int k, const cplx &v) { tb.phi.push_back(v); };
+  remainder_loop(cf, tb.lt, tb.delta, sink, dg, 1e-13);
+  const std::size_t nk = tb.phi.size();
+  if (nk <= 256) {
+    return;
+  }
+  std::size_t n = 1024;
+  while (n < 4 * nk) {
+    n <<= 1;
+  }
+  tb.grid = true;
+  tb.h = 2.0 * kPi / tb.delta / n;
+  // Coefficients phi_k exp(-i (k + 1/2) delta ymin), divided by k + 1/2 for
+  // the distribution function
+  std::vector<double> rr(std::max(nk, n));
+  std::vector<double> ri(std::max(nk, n));
+  rotations(-tb.delta * tb.ymin, 0.5, nk, rr.data(), ri.data());
+  std::vector<cplx> ac(n, cplx(0.0, 0.0));
+  std::vector<cplx> ad;
+  if (density) {
+    ad.assign(n, cplx(0.0, 0.0));
+  }
+  for (std::size_t k = 0; k < nk; ++k) {
+    const double pr = tb.phi[k].real();
+    const double pi = tb.phi[k].imag();
+    const double vr = pr * rr[k] - pi * ri[k];
+    const double vi = pr * ri[k] + pi * rr[k];
+    const double kh = k + 0.5;
+    ac[k] = cplx(vr / kh, vi / kh);
+    if (density) {
+      ad[k] = cplx(vr, vi);
+    }
+  }
+  fft(ac);
+  if (density) {
+    fft(ad);
+  }
+  // Factors exp(-i pi j / n) of the grid points
+  rotations(-kPi / n, 0.0, n, rr.data(), ri.data());
+  tb.sc.resize(n);
+  if (density) {
+    tb.sd.resize(n);
+  }
+  for (std::size_t j = 0; j < n; ++j) {
+    tb.sc[j] = rr[j] * ac[j].imag() + ri[j] * ac[j].real();
+    if (density) {
+      tb.sd[j] = rr[j] * ad[j].real() - ri[j] * ad[j].imag();
+    }
+  }
+  tb.phi.clear();
+}
+
+// Sums of the series (distribution function: Im / (k + 1/2); density: Re)
+// at the points y
+void tab_sums(const ConfigTab &tb, const std::vector<double> &y,
+              bool density, std::vector<double> &out) {
+  const std::size_t ny = y.size();
+  out.assign(ny, 0.0);
+  if (tb.grid) {
+    if (density && !tb.density) {
+      // # nocov start
+      Rcpp::stop("Internal error: the density of a configuration was not "
+                 "tabulated.");
+      // # nocov end
+    }
+    const std::vector<double> &s = density ? tb.sd : tb.sc;
+    const int n = static_cast<int>(s.size());
+    // Barycentric weights of 8 equispaced points
+    const double bw[8] = {1.0, -7.0, 21.0, -35.0, 35.0, -21.0, 7.0, -1.0};
+    for (std::size_t i = 0; i < ny; ++i) {
+      const double x = (y[i] - tb.ymin) / tb.h;
+      const int j0 = static_cast<int>(std::floor(x)) - 3;
+      double num = 0.0;
+      double den = 0.0;
+      bool exact = false;
+      for (int m = 0; m < 8; ++m) {
+        int j = j0 + m;
+        double sg = 1.0;
+        while (j < 0) {
+          j += n;
+          sg = -sg;
+        }
+        while (j >= n) {
+          j -= n;
+          sg = -sg;
+        }
+        const double d = x - (j0 + m);
+        if (d == 0.0) {
+          out[i] = sg * s[j];
+          exact = true;
+          break;
+        }
+        num += bw[m] / d * sg * s[j];
+        den += bw[m] / d;
+      }
+      if (!exact) {
+        out[i] = num / den;
+      }
+    }
+    return;
+  }
+  const double delta = tb.delta;
+  for (std::size_t i = 0; i < ny; ++i) {
+    const cplx step = std::polar(1.0, -delta * y[i]);
+    cplx rot(0.0, 0.0);
+    double sum = 0.0;
+    for (std::size_t k = 0; k < tb.phi.size(); ++k) {
+      const double kh = k + 0.5;
+      if (k % 64 == 0) {
+        rot = std::polar(1.0, -kh * delta * y[i]);
+      } else {
+        rot *= step;
+      }
+      const cplx v = tb.phi[k] * rot;
+      sum += density ? v.real() : v.imag() / kh;
+    }
+    out[i] = sum;
+  }
+}
+
+// P(Y <= y) at the points y
+void tab_cdf(const ConfigTab &tb, const std::vector<double> &y,
+             std::vector<double> &out) {
+  const std::size_t ny = y.size();
+  out.assign(ny, 0.0);
+  if (!(tb.mass > 0.0)) {
+    return;
+  }
+  for (std::size_t t = 0; t < tb.lt.size(); ++t) {
+    for (std::size_t i = 0; i < ny; ++i) {
+      out[i] += low_cdf(tb.lt[t], y[i]);
+    }
+  }
+  if (tb.rem_m > 0.0) {
+    std::vector<double> sum;
+    tab_sums(tb, y, false, sum);
+    for (std::size_t i = 0; i < ny; ++i) {
+      out[i] += 0.5 * tb.rem_m - sum[i] / kPi;
+    }
+  }
+  for (std::size_t i = 0; i < ny; ++i) {
+    if (y[i] < tb.ymin) {
+      out[i] = 0.0;
+    } else if (y[i] >= tb.ymax) {
+      out[i] = tb.mass;
+    } else {
+      out[i] = std::min(std::max(out[i], 0.0), tb.mass);
+    }
+  }
+}
+
+// Density of one component at x
+double comp_density(const Comp &cp, double x) {
+  double out = 0.0;
+  for (std::size_t i = 0; i < cp.p.size(); ++i) {
+    if (x > cp.p[i].a && x < cp.p[i].b) {
+      out += piece_density(cp.p[i], x);
+    }
+  }
+  return out;
+}
+
+// Density of x1 + x2 at y for two independent components
+double two_density(const Comp &c1, const Comp &c2, double y) {
+  const std::vector<double> &gx = gl_nodes(24, false);
+  const std::vector<double> &gw = gl_nodes(24, true);
+  double out = 0.0;
+  for (std::size_t i = 0; i < c1.p.size(); ++i) {
+    const Piece &p1 = c1.p[i];
+    for (std::size_t j = 0; j < c2.p.size(); ++j) {
+      const Piece &p2 = c2.p[j];
+      const double lo = std::max(p1.a, y - p2.b);
+      const double hi = std::min(p1.b, y - p2.a);
+      if (!(hi > lo)) {
+        continue;
+      }
+      const double half = 0.5 * (hi - lo);
+      const double mid = 0.5 * (hi + lo);
+      for (std::size_t g = 0; g < gx.size(); ++g) {
+        const double x = mid + half * gx[g];
+        out += half * gw[g] * piece_density(p1, x) * piece_density(p2, y - x);
+      }
+    }
+  }
+  return out;
+}
+
+// Density of the continuous part of Y at the points y
+void tab_density(const ConfigTab &tb, const std::vector<double> &y,
+                 std::vector<double> &out) {
+  const std::size_t ny = y.size();
+  out.assign(ny, 0.0);
+  if (!(tb.mass > 0.0)) {
+    return;
+  }
+  for (std::size_t t = 0; t < tb.lt.size(); ++t) {
+    const LowTerm &lt = tb.lt[t];
+    if (lt.comp.size() == 1) {
+      for (std::size_t i = 0; i < ny; ++i) {
+        out[i] += lt.w * comp_density(*lt.comp[0], y[i]);
+      }
+    } else if (lt.comp.size() == 2) {
+      for (std::size_t i = 0; i < ny; ++i) {
+        out[i] += lt.w * two_density(*lt.comp[0], *lt.comp[1], y[i]);
+      }
+    }
+  }
+  if (tb.rem_m > 0.0) {
+    std::vector<double> sum;
+    tab_sums(tb, y, true, sum);
+    for (std::size_t i = 0; i < ny; ++i) {
+      out[i] += tb.delta / kPi * sum[i];
+    }
+  }
+  for (std::size_t i = 0; i < ny; ++i) {
+    out[i] = (y[i] <= tb.ymin || y[i] >= tb.ymax) ? 0.0 :
+      std::max(out[i], 0.0);
+  }
+}
+
+// Range [lo, hi] of [0, top] outside of which the distribution function
+// (from off to off + mass) is within eps * mass of its limits
+void quantile_range(const ConfigTab &tb, double off, double mass, double top,
+                    double eps, double &lo, double &hi) {
+  const int ng = 32;
+  std::vector<double> g(ng + 1);
+  for (int i = 0; i <= ng; ++i) {
+    g[i] = top * i / ng;
+  }
+  std::vector<double> v;
+  tab_cdf(tb, g, v);
+  const double v_lo = off + eps * mass;
+  const double v_hi = off + (1.0 - eps) * mass;
+  int i_lo = -1;
+  int i_hi = ng;
+  for (int i = 0; i <= ng; ++i) {
+    if (v[i] <= v_lo) {
+      i_lo = i;
+    }
+  }
+  for (int i = ng; i >= 0; --i) {
+    if (v[i] >= v_hi) {
+      i_hi = i;
+    }
+  }
+  std::vector<double> one(1);
+  std::vector<double> w;
+  if (i_lo < 0) {
+    lo = 0.0;
+  } else if (i_lo == ng) {
+    lo = top;  // # nocov
+  } else {
+    double a = g[i_lo];
+    double b = g[i_lo + 1];
+    for (int it = 0; it < 60 && b - a > 1e-12 * top; ++it) {
+      one[0] = 0.5 * (a + b);
+      tab_cdf(tb, one, w);
+      if (w[0] <= v_lo) {
+        a = one[0];
+      } else {
+        b = one[0];
+      }
+    }
+    lo = a;
+  }
+  if (i_hi == 0) {
+    hi = 0.0;
+  } else {
+    double a = g[i_hi - 1];
+    double b = g[i_hi];
+    for (int it = 0; it < 60 && b - a > 1e-12 * top; ++it) {
+      one[0] = 0.5 * (a + b);
+      tab_cdf(tb, one, w);
+      if (w[0] >= v_hi) {
+        b = one[0];
+      } else {
+        a = one[0];
+      }
+    }
+    hi = b;
+  }
+  hi = std::max(hi, lo);
+}
+
+// A criterion of a configuration: B(beta_c) = kappa beta_c (linear) or the
+// root in beta_t of P(theta > q) = p (tail = 1, upper) or P(theta <= q) = p
+// (tail = 0, lower) with posterior shapes a_t and a_c.
+struct MsCrit {
+  bool linear;
+  bool upper;
+  double kappa;
+  double q;
+  int tail;
+  double p;
+  double a_t;
+  double a_c;
+};
+
+// Chebyshev interpolant on [lo, hi] (log beta_c) of R = B / (B + s)
+// (inv = false) or of V = s / B (inv = true, used near a value of beta_c
+// where B becomes infinite and V vanishes linearly)
+struct MsCheb {
+  double lo;
+  double hi;
+  double s;
+  bool inv;
+  std::vector<double> c;
+};
+
+// The criterion is met at (b_t, b_c) if the value is >= 0
+double ms_f(const Model &md, const MsCrit &cr, double b_t, double b_c,
+            Diag &dg) {
+  const double v = cr.tail == 1 ?
+    psurvdiff_upper_one(cr.q, md.t0, cr.a_t, b_t, cr.a_c, b_c,
+                        dg.max_abserr, dg.max_ier) :
+    psurvdiff_upper_one(-cr.q, md.t0, cr.a_c, b_c, cr.a_t, b_t,
+                        dg.max_abserr, dg.max_ier);
+  return v - cr.p;
+}
+
+// B(b_c) in [lo, hi], where it is known to lie, from the guess g with an
+// error of about dx in log beta_t; slope: the derivative of ms_f() in log
+// beta_t near the root (0 if unknown), updated on return. Secant steps
+// (the first with the slope) are taken while they stay within the known
+// bracket and stop when the estimated distance to the root is below 1e-12;
+// otherwise the root is bracketed and found by Brent's method.
+double ms_root_t(const Model &md, const MsCrit &cr, double b_c, double lo,
+                 double hi, double g, double dx, double &slope, Diag &dg) {
+  auto f = [&](double lb) { return ms_f(md, cr, std::exp(lb), b_c, dg); };
+  const double a = std::log(lo);
+  const double b = std::log(hi);
+  if (!(b > a)) {
+    return lo;
+  }
+  const double xtol = 1e-12;
+  double x0 = std::min(std::max(std::log(g), a), b);
+  double f0 = f(x0);
+  if (f0 == 0.0) {
+    return std::exp(x0);
+  }
+  // f increases with log beta_t (upper) or decreases (lower); the bracket
+  // [xa, xb] of the root, with f(xa) and f(xb) of opposite signs when known
+  const double sg = cr.upper ? 1.0 : -1.0;
+  double xa = a;
+  double xb = b;
+  bool fa_known = false;
+  bool fb_known = false;
+  double fa = 0.0;
+  double fb = 0.0;
+  auto narrow = [&](double x, double fx) {
+    if (sg * fx < 0.0) {
+      if (!fa_known || x > xa) {
+        xa = x;
+        fa = fx;
+        fa_known = true;
+      }
+    } else if (!fb_known || x < xb) {
+      xb = x;
+      fb = fx;
+      fb_known = true;
+    }
+  };
+  narrow(x0, f0);
+  if (sg * slope > 0.0) {
+    double xp = x0;
+    double fp = f0;
+    double sl = slope;
+    for (int it = 0; it < 10; ++it) {
+      const double x1 = xp - fp / sl;
+      if (!(x1 > xa && x1 < xb)) {
+        break;
+      }
+      const double f1 = f(x1);
+      narrow(x1, f1);
+      if (f1 == 0.0) {
+        return std::exp(x1);
+      }
+      if (f1 == fp) {
+        break;
+      }
+      // Secant slope through the last two points: the distance to the
+      // root is estimated with it
+      sl = (f1 - fp) / (x1 - xp);
+      if (!(sg * sl > 0.0)) {
+        break;
+      }
+      if (std::fabs(f1 / sl) < xtol) {
+        slope = sl;
+        return std::exp(x1);
+      }
+      xp = x1;
+      fp = f1;
+    }
+  }
+  // Bracket by steps growing from dx from the known end, then Brent
+  if (!(fa_known && fb_known)) {
+    const bool above = fa_known;
+    double xs = above ? xa : xb;
+    double fs = above ? fa : fb;
+    double step = std::max(dx, 1e-12 * (1.0 + std::fabs(x0)));
+    for (int it = 0; it < 200; ++it) {
+      const double x1 = above ? std::min(b, xs + step) : std::max(a, xs - step);
+      const double f1 = f(x1);
+      if ((f1 > 0.0) != (fs > 0.0) || f1 == 0.0) {
+        narrow(x1, f1);
+        narrow(xs, fs);
+        break;
+      }
+      if (x1 == a || x1 == b) {
+        return std::exp(x1);
+      }
+      narrow(x1, f1);
+      xs = x1;
+      fs = f1;
+      step *= 8.0;
+    }
+    if (!(fa_known && fb_known)) {
+      return std::exp(xs);  // # nocov
+    }
+  }
+  if (xb != xa) {
+    slope = (fb - fa) / (xb - xa);
+  }
+  return std::exp(brent_root(f, xa, xb, fa, fb, xtol));
+}
+
+// beta_c with B(beta_c) = b_t in [lo, hi], with the values fa and fb of
+// ms_f() at the ends (of opposite signs)
+double ms_root_c(const Model &md, const MsCrit &cr, double b_t, double lo,
+                 double hi, double fa, double fb, Diag &dg) {
+  auto f = [&](double lc) { return ms_f(md, cr, b_t, std::exp(lc), dg); };
+  return std::exp(brent_root(f, std::log(lo), std::log(hi), fa, fb));
+}
+
+double cheb_eval(const MsCheb &ch, double w) {
+  const double t = std::min(1.0, std::max(-1.0,
+    (2.0 * w - ch.lo - ch.hi) / (ch.hi - ch.lo)));
+  double b1 = 0.0;
+  double b2 = 0.0;
+  for (int k = static_cast<int>(ch.c.size()) - 1; k >= 1; --k) {
+    const double b0 = 2.0 * t * b1 - b2 + ch.c[k];
+    b2 = b1;
+    b1 = b0;
+  }
+  const double v = t * b1 - b2 + ch.c[0];
+  if (ch.inv) {
+    return ch.s / std::max(v, 1e-300);
+  }
+  const double r = std::min(std::max(v, 1e-300), 1.0 - 1e-16);
+  return ch.s * r / (1.0 - r);
+}
+
+// The value interpolated (R or V) for B, and B for the value
+double cheb_value(const MsCheb &ch, double b) {
+  return ch.inv ? ch.s / b : b / (b + ch.s);
+}
+
+double cheb_b(const MsCheb &ch, double v) {
+  if (ch.inv) {
+    return ch.s / std::max(v, 1e-300);
+  }
+  const double r = std::min(std::max(v, 1e-300), 1.0 - 1e-16);
+  return ch.s * r / (1.0 - r);
+}
+
+// Chebyshev coefficients of the values at the Lobatto points
+// cos(pi j / n), j = 0..n
+void cheb_coef(const std::vector<double> &v, std::vector<double> &c) {
+  const int n = static_cast<int>(v.size()) - 1;
+  c.assign(n + 1, 0.0);
+  for (int k = 0; k <= n; ++k) {
+    double sum = 0.0;
+    for (int j = 0; j <= n; ++j) {
+      const double w = (j == 0 || j == n) ? 0.5 : 1.0;
+      sum += w * v[j] * std::cos(kPi * ((j * k) % (2 * n)) / n);
+    }
+    c[k] = 2.0 * sum / n;
+  }
+  c[0] *= 0.5;
+  c[n] *= 0.5;
+}
+
+// beta_c beyond which the criterion is never met (upper) or always met
+// (lower), where B becomes infinite (q > 0), or infinity
+double ms_pole(const Model &md, const MsCrit &cr) {
+  if (!(cr.q > 0.0 && cr.q < 1.0)) {
+    return kInf;
+  }
+  // As beta_t increases, S_t tends to 1 and the criterion to
+  // P(S_c < 1 - q) >= p (upper) or P(S_c >= 1 - q) >= p (lower), that is
+  // P(lambda_c > c) >= p or P(lambda_c <= c) >= p, c = -log(1 - q) / t0
+  const double c = -std::log1p(-cr.q) / md.t0;
+  return R::qgamma(cr.p, cr.a_c, 1.0, cr.upper ? 0 : 1, 0) / c;
+}
+
+// Interpolants of B on [w_lo, w_hi] (log beta_c) with B(exp(w_lo)) = B_lo
+// and B(exp(w_hi)) = B_hi, appended to out in increasing order: Lobatto
+// points of degree 8, 16 and 32 until the last two coefficients are below
+// tol (relative to B); otherwise the interval is halved.
+void ms_build(const Model &md, const MsCrit &cr, double w_lo, double w_hi,
+              double B_lo, double B_hi, double tol, std::vector<MsCheb> &out,
+              Diag &dg, int depth) {
+  MsCheb ch;
+  ch.lo = w_lo;
+  ch.hi = w_hi;
+  // V = s / B when the pole is closer to the interval than its length
+  ch.inv = std::log(ms_pole(md, cr)) - w_hi < w_hi - w_lo;
+  ch.s = ch.inv ? B_lo : std::sqrt(B_lo * B_hi);
+  // Tolerance for the interpolated value
+  const double tv = ch.inv ? tol * B_lo / B_hi : 0.25 * tol;
+  const double mid = 0.5 * (w_lo + w_hi);
+  const double half = 0.5 * (w_hi - w_lo);
+  // Values at the Lobatto points of degree n (index j: w = mid + half
+  // cos(pi j / n), from w_hi to w_lo)
+  int n = 8;
+  std::vector<double> bv(n + 1, 0.0);
+  bv[0] = B_hi;
+  bv[n] = B_lo;
+  double slope = 0.0;
+  // First pass: points in increasing order of w, guessed by the polynomial
+  // through the points known so far (in the interpolated value)
+  {
+    std::vector<double> kw;
+    std::vector<double> kv;
+    kw.push_back(w_lo);
+    kv.push_back(cheb_value(ch, B_lo));
+    kw.push_back(w_hi);
+    kv.push_back(cheb_value(ch, B_hi));
+    for (int j = n - 1; j >= 1; --j) {
+      const double w = mid + half * std::cos(kPi * j / n);
+      // Lagrange interpolation through the known points, and the change
+      // when the last added point is left out (an error estimate)
+      double g = 0.0;
+      double g0 = 0.0;
+      const std::size_t nk = kw.size();
+      for (std::size_t a = 0; a < nk; ++a) {
+        double la = 1.0;
+        double la0 = 1.0;
+        for (std::size_t b = 0; b < nk; ++b) {
+          if (b != a) {
+            la *= (w - kw[b]) / (kw[a] - kw[b]);
+            if (b != nk - 1) {
+              la0 *= (w - kw[b]) / (kw[a] - kw[b]);
+            }
+          }
+        }
+        g += la * kv[a];
+        if (a != nk - 1) {
+          g0 += la0 * kv[a];
+        }
+      }
+      const double bg = cheb_b(ch, g);
+      const double dx = nk > 2 ?
+        std::min(0.1, std::fabs(std::log(cheb_b(ch, g0)) - std::log(bg))) :
+        0.05;
+      bv[j] = ms_root_t(md, cr, std::exp(w), bv[j + 1], B_hi,
+                        std::min(std::max(bg, bv[j + 1]), B_hi),
+                        std::max(dx, 1e-10), slope, dg);
+      kw.push_back(w);
+      kv.push_back(cheb_value(ch, bv[j]));
+    }
+  }
+  std::vector<double> rv;
+  for (;;) {
+    rv.resize(n + 1);
+    for (int j = 0; j <= n; ++j) {
+      rv[j] = cheb_value(ch, bv[j]);
+    }
+    cheb_coef(rv, ch.c);
+    const double err = std::fabs(ch.c[n]) + std::fabs(ch.c[n - 1]);
+    if (err <= tv) {
+      out.push_back(ch);
+      return;
+    }
+    if (n >= 32) {
+      break;
+    }
+    // Nested points of degree 2n: the new ones are at the odd indices
+    std::vector<double> nb(2 * n + 1, 0.0);
+    for (int j = 0; j <= n; ++j) {
+      nb[2 * j] = bv[j];
+    }
+    const double dx = std::max(1e-12, 20.0 * err / tv * tol);
+    for (int j = 2 * n - 1; j >= 1; j -= 2) {
+      const double w = mid + half * std::cos(kPi * j / (2 * n));
+      const double g = cheb_eval(ch, w);
+      nb[j] = ms_root_t(md, cr, std::exp(w), nb[j + 1], nb[j - 1],
+                        std::min(std::max(g, nb[j + 1]), nb[j - 1]), dx,
+                        slope, dg);
+    }
+    bv.swap(nb);
+    n *= 2;
+  }
+  if (depth >= 10) {
+    dg.s_unconverged = true;  // # nocov
+    out.push_back(ch);        // # nocov
+    return;                   // # nocov
+  }
+  // Halves, with the value at the midpoint (index n / 2)
+  ms_build(md, cr, w_lo, mid, B_lo, bv[n / 2], tol, out, dg, depth + 1);
+  ms_build(md, cr, mid, w_hi, bv[n / 2], B_hi, tol, out, dg, depth + 1);
+}
+
+double ms_curve_eval(const std::vector<MsCheb> &cv, double w) {
+  std::size_t lo = 0;
+  std::size_t hi = cv.size();
+  while (hi - lo > 1) {
+    const std::size_t m = (lo + hi) / 2;
+    if (cv[m].lo <= w) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  return cheb_eval(cv[lo], w);
+}
+
+// Interpolants of B kept for an analysis at an event, where the same
+// criterion (numbers of events and thresholds) is needed at many analysis
+// times: [wlo, whi] (log beta_c) is divided into leaves of width about 1/4,
+// built when first needed. Beyond whi (q > 0) the bound is infinite or
+// beyond any total time; below wlo it is not needed (beta_c >= b_c0).
+struct MsCache {
+  double wlo;
+  double whi;
+  double h;
+  std::vector<std::vector<MsCheb> > leaf;
+  std::vector<double> bnd;
+  std::vector<char> bnd_known;
+  double tol;
+};
+
+void ms_cache_init(const Model &md, const MsCrit &cr, double b_c0,
+                   double ec_max, double tol, MsCache &cc) {
+  cc.wlo = std::log(b_c0);
+  double end = b_c0 + ec_max;
+  const double pole = ms_pole(md, cr);
+  if (std::isfinite(pole)) {
+    end = std::min(end, pole * (1.0 - 1e-6));
+  }
+  cc.whi = std::max(std::log(end), cc.wlo);
+  const int nb = std::max(1, static_cast<int>(std::ceil((cc.whi - cc.wlo) /
+                                                        0.25)));
+  cc.h = (cc.whi - cc.wlo) / nb;
+  cc.leaf.assign(nb, std::vector<MsCheb>());
+  cc.bnd.assign(nb + 1, 0.0);
+  cc.bnd_known.assign(nb + 1, 0);
+  cc.tol = tol;
+}
+
+// B at the leaf boundary i (root on a wide bracket, from the neighbour)
+double ms_cache_bnd(const Model &md, const MsCrit &cr, MsCache &cc, int i,
+                    Diag &dg) {
+  if (!cc.bnd_known[i]) {
+    const double w = cc.wlo + i * cc.h;
+    double g = std::exp(w) * cr.a_t / cr.a_c;
+    if (i > 0 && cc.bnd_known[i - 1]) {
+      g = cc.bnd[i - 1];
+    } else if (i < static_cast<int>(cc.bnd.size()) - 1 &&
+               cc.bnd_known[i + 1]) {
+      g = cc.bnd[i + 1];
+    }
+    double slope = 0.0;
+    cc.bnd[i] = ms_root_t(md, cr, std::exp(w), 1e-10, 1e14, g, 0.5, slope,
+                          dg);
+    cc.bnd_known[i] = 1;
+  }
+  return cc.bnd[i];
+}
+
+double ms_cache_eval(const Model &md, const MsCrit &cr, MsCache &cc,
+                     double w, Diag &dg) {
+  const int nb = static_cast<int>(cc.leaf.size());
+  if (!(cc.whi > cc.wlo)) {
+    return ms_cache_bnd(md, cr, cc, 0, dg);  // # nocov
+  }
+  int i = static_cast<int>(std::floor((w - cc.wlo) / cc.h));
+  i = std::min(std::max(i, 0), nb - 1);
+  if (cc.leaf[i].empty()) {
+    const double b0 = ms_cache_bnd(md, cr, cc, i, dg);
+    const double b1 = ms_cache_bnd(md, cr, cc, i + 1, dg);
+    ms_build(md, cr, cc.wlo + i * cc.h, cc.wlo + (i + 1) * cc.h, b0,
+             std::max(b1, b0), cc.tol, cc.leaf[i], dg, 0);
+  }
+  return ms_curve_eval(cc.leaf[i], w);
+}
+
+// A criterion with its range: below e = ia, B(b_c0 + e) <= b_t0 + y_lo
+// (the treatment probability of the set is that of E_t >= 0 or of none);
+// above e = ib, B(b_c0 + e) >= b_t0 + y_hi; in between, B from the
+// interpolants (curve) or from kappa (linear).
+struct MsRange {
+  MsCrit cr;
+  double ia;
+  double ib;
+  std::vector<MsCheb> cv;
+  MsCache *cache;
+};
+
+// Range of a criterion given the treatment range [y_lo, y_hi] and the
+// control range [c_lo, c_hi]
+void ms_range(const Model &md, MsRange &r, double b_t0, double b_c0,
+              double y_lo, double y_hi, double c_lo, double c_hi,
+              double tol, Diag &dg) {
+  const MsCrit &cr = r.cr;
+  r.cv.clear();
+  if (cr.linear) {
+    if (cr.kappa <= 0.0) {
+      // B = 0: below everywhere
+      r.ia = kInf;
+      r.ib = kInf;
+      return;
+    }
+    r.ia = (b_t0 + y_lo) / cr.kappa - b_c0;
+    r.ib = (b_t0 + y_hi) / cr.kappa - b_c0;
+    return;
+  }
+  const double t_lo = b_t0 + y_lo;
+  const double t_hi = b_t0 + y_hi;
+  const double c0 = b_c0 + c_lo;
+  const double c1 = b_c0 + c_hi;
+  if (r.cache != NULL) {
+    // From the kept interpolants: B beyond the end of their range is
+    // above every bound
+    MsCache &cc = *r.cache;
+    auto bval = [&](double bc) {
+      const double w = std::log(bc);
+      return w > cc.whi ? kInf : ms_cache_eval(md, cr, cc, w, dg);
+    };
+    const double B0 = bval(c0);
+    const double B1 = bval(c1);
+    if (B1 <= t_lo) {
+      r.ia = kInf;
+      r.ib = kInf;
+      return;
+    }
+    if (B0 >= t_hi) {
+      r.ia = -kInf;
+      r.ib = -kInf;
+      return;
+    }
+    // Bisection in log beta_c on the interpolants for the ends
+    auto inv = [&](double bt) {
+      double a = std::log(c0);
+      double b = std::log(c1);
+      for (int it = 0; it < 80 && b - a > 1e-15 * (1.0 + std::fabs(b));
+           ++it) {
+        const double m = 0.5 * (a + b);
+        if (bval(std::exp(m)) <= bt) {
+          a = m;
+        } else {
+          b = m;
+        }
+      }
+      return std::exp(0.5 * (a + b));
+    };
+    r.ia = (B0 < t_lo ? inv(t_lo) : c0) - b_c0;
+    r.ib = (B1 > t_hi ? inv(t_hi) : c1) - b_c0;
+    return;
+  }
+  // below(b_c): B(b_c) <= t_lo; above(b_c): B(b_c) >= t_hi
+  const double f_lo_c1 = ms_f(md, cr, t_lo, c1, dg);
+  if (cr.upper ? f_lo_c1 >= 0.0 : f_lo_c1 < 0.0) {
+    r.ia = kInf;
+    r.ib = kInf;
+    return;
+  }
+  const double f_hi_c0 = ms_f(md, cr, t_hi, c0, dg);
+  if (cr.upper ? f_hi_c0 < 0.0 : f_hi_c0 >= 0.0) {
+    r.ia = -kInf;
+    r.ib = -kInf;
+    return;
+  }
+  const double f_lo_c0 = ms_f(md, cr, t_lo, c0, dg);
+  const bool below_c0 = cr.upper ? f_lo_c0 >= 0.0 : f_lo_c0 < 0.0;
+  const double f_hi_c1 = ms_f(md, cr, t_hi, c1, dg);
+  const bool above_c1 = cr.upper ? f_hi_c1 < 0.0 : f_hi_c1 >= 0.0;
+  double ba = c0;
+  double bb = c1;
+  double B_a = t_lo;
+  double B_b = t_hi;
+  double slope = 0.0;
+  if (below_c0) {
+    ba = ms_root_c(md, cr, t_lo, c0, c1, f_lo_c0, f_lo_c1, dg);
+  } else {
+    B_a = ms_root_t(md, cr, c0, t_lo, t_hi, std::sqrt(t_lo * t_hi), 0.5,
+                    slope, dg);
+  }
+  if (above_c1) {
+    bb = ms_root_c(md, cr, t_hi, c0, c1, f_hi_c0, f_hi_c1, dg);
+  } else {
+    B_b = ms_root_t(md, cr, c1, t_lo, t_hi, std::sqrt(t_lo * t_hi), 0.5,
+                    slope, dg);
+  }
+  r.ia = ba - b_c0;
+  r.ib = bb - b_c0;
+  if (bb > ba) {
+    ms_build(md, cr, std::log(ba), std::log(bb), B_a, B_b, tol, r.cv, dg, 0);
+  }
+}
+
+// y = B(b_c0 + e) - b_t0, or -1 / big outside the range
+double ms_y(const Model &md, MsRange &r, double e, double b_t0,
+            double b_c0, double big, Diag &dg) {
+  if (e < r.ia) {
+    return -1.0;
+  }
+  if (e > r.ib) {
+    return big;
+  }
+  if (r.cr.linear) {
+    return r.cr.kappa * (b_c0 + e) - b_t0;
+  }
+  if (r.cache != NULL) {
+    const double w = std::log(b_c0 + e);
+    return w > r.cache->whi ? big :
+      ms_cache_eval(md, r.cr, *r.cache, w, dg) - b_t0;
+  }
+  if (r.cv.empty()) {
+    return e <= r.ia ? -1.0 : big;  // # nocov
+  }
+  return ms_curve_eval(r.cv, std::log(b_c0 + e)) - b_t0;
+}
+
+// Adds the probabilities of meeting the Go criterion, the NoGo criterion
+// and both for a configuration with d_t and d_c events (treatment slots
+// with coefficient 1, control slots with negative coefficients).
+void ms_concurrent(const Model &md, const Config &cf, int d_t, int d_c,
+                   double wq, double a_t0, double b_t0, double a_c0,
+                   double b_c0, const std::vector<double> &g_go,
+                   const std::vector<double> &g_nogo, bool want_go,
+                   bool want_nogo, bool want_both, int tail_go,
+                   int tail_nogo, std::vector<double> &acc_go,
+                   std::vector<double> &acc_nogo,
+                   std::vector<double> &acc_both,
+                   std::map<long, MsCache> *caches, double ec_max,
+                   double tsc, Diag &dg) {
+  Config ct;
+  Config cc;
+  ct.logw = cf.logw;
+  cc.logw = 0.0;
+  for (std::size_t i = 0; i < cf.slots.size(); ++i) {
+    Slot sl = cf.slots[i];
+    if (sl.coef > 0.0) {
+      ct.slots.push_back(sl);
+    } else {
+      sl.coef = 1.0;
+      cc.slots.push_back(sl);
+    }
+  }
+  for (std::size_t i = 0; i < cf.cens.size(); ++i) {
+    CensSlot cs = cf.cens[i];
+    if (cs.coef > 0.0) {
+      ct.cens.push_back(cs);
+    } else {
+      cs.coef = 1.0;
+      cc.cens.push_back(cs);
+    }
+  }
+  const double m_t = config_mass(ct);
+  const double m_c = config_mass(cc);
+  const double m = m_t * m_c;
+  // Configurations of negligible probability are skipped
+  if (!(m > 1e-15)) {
+    return;
+  }
+  // Point mass of E_c at 0 (no control subject enrolled)
+  double atom0 = 0.0;
+  {
+    bool any = false;
+    double la = 0.0;
+    bool ok = true;
+    for (std::size_t i = 0; i < cc.slots.size(); ++i) {
+      any = any || cc.slots[i].count > 0;
+    }
+    for (std::size_t i = 0; i < cc.cens.size(); ++i) {
+      if (cc.cens[i].count > 0) {
+        if (cc.cens[i].atom <= 0.0) {
+          ok = false;
+        } else {
+          la += cc.cens[i].count * std::log(cc.cens[i].atom);
+        }
+      }
+    }
+    if (!any && ok) {
+      atom0 = std::exp(la);
+    }
+  }
+  const double m_cont = std::max(0.0, m_c - atom0);
+  ConfigTab tt;
+  ConfigTab tc;
+  // Only the distribution function of E_t is needed; E_c also needs its
+  // density
+  tab_init(tt, ct, false, dg);
+  tab_init(tc, cc, true, dg);
+  // Accuracy relative to the probability of the configuration: tails of
+  // probability eps are neglected, the quadrature over E_c aims at 1e-11
+  // and the interpolation of the bounds at a relative error of 1e-10, all
+  // scaled by tsc (tol_s / 1e-10)
+  const double eps = std::min(1e-4, (1e-12 + 1e-16 / m) * tsc);
+  const double tol_i = (1e-11 * m + 1e-16) * tsc;
+  const double tol_b = std::min(1e-6, (1e-10 + 1e-16 / m) * tsc);
+  double y_lo;
+  double y_hi;
+  quantile_range(tt, 0.0, m_t, tt.ymax, eps, y_lo, y_hi);
+  double c_lo = 0.0;
+  double c_hi = 0.0;
+  if (m_cont > eps * m_c) {
+    quantile_range(tc, atom0, m_cont, tc.ymax, eps, c_lo, c_hi);
+  }
+  const double big = 2.0 * tt.ymax + 1.0;
+  const double a_t = a_t0 + d_t;
+  const double a_c = a_c0 + d_c;
+  const int kg = static_cast<int>(g_go.size());
+  for (int k = 0; k < kg; ++k) {
+    // Criteria: 0 = Go, 1 = NoGo
+    MsRange rg[2];
+    const bool use[2] = {want_go || want_both, want_nogo || want_both};
+    for (int w = 0; w < 2; ++w) {
+      if (!use[w]) {
+        continue;
+      }
+      MsCrit cr;
+      cr.q = w == 0 ? md.q_go : md.q_nogo;
+      cr.tail = w == 0 ? tail_go : tail_nogo;
+      cr.p = (w == 0 ? g_go[k] : g_nogo[k]) - kTol;
+      cr.a_t = a_t;
+      cr.a_c = a_c;
+      cr.upper = cr.tail == 1;
+      cr.kappa = 0.0;
+      cr.linear = false;
+      if (cr.p <= 0.0) {
+        // Always met
+        cr.linear = true;
+        cr.upper = true;
+      } else if (cr.q == 0.0) {
+        Model mh = md;
+        mh.effect = 1;
+        const Half hl = half_line(mh, 1.0, 1 - cr.tail, cr.p, a_t, a_c, 1.0,
+                                  dg);
+        cr.linear = true;
+        cr.upper = hl.upper;
+        cr.kappa = hl.v;
+      }
+      rg[w].cr = cr;
+      rg[w].cache = NULL;
+      if (caches != NULL && !cr.linear) {
+        // Kept interpolants (analysis at an event), with the accuracy
+        // aimed at for a configuration of probability 1e-4
+        const long key = ((static_cast<long>(k) * 2 + w) * 4096 + d_t) *
+          4096 + d_c;
+        std::map<long, MsCache>::iterator it = caches->find(key);
+        if (it == caches->end()) {
+          it = caches->insert(std::make_pair(key, MsCache())).first;
+          ms_cache_init(md, cr, b_c0, ec_max,
+                        (1e-10 + 1e-16 / 1e-4) * tsc, it->second);
+        }
+        rg[w].cache = &it->second;
+      }
+      ms_range(md, rg[w], b_t0, b_c0, y_lo, y_hi, c_lo, c_hi, tol_b, dg);
+    }
+    // Probabilities for the treatment group of the sets of the criteria
+    // (0: Go, 1: NoGo, 2: both) at the values y of the bounds
+    auto probs = [&](const double *y, const double *cdf, double *pr) {
+      for (int w = 0; w < 2; ++w) {
+        pr[w] = !use[w] ? 0.0 : rg[w].cr.upper ? m_t - cdf[w] : cdf[w];
+      }
+      pr[2] = 0.0;
+      if (use[0] && use[1]) {
+        double lo = -1.0;
+        double hi = big;
+        double f_lo = 0.0;
+        double f_hi = m_t;
+        for (int w = 0; w < 2; ++w) {
+          if (rg[w].cr.upper) {
+            if (y[w] > lo) {
+              lo = y[w];
+              f_lo = cdf[w];
+            }
+          } else if (y[w] < hi) {
+            hi = y[w];
+            f_hi = cdf[w];
+          }
+        }
+        pr[2] = hi > lo ? std::max(0.0, f_hi - f_lo) : 0.0;
+      }
+    };
+    auto values = [&](const std::vector<double> &es,
+                      std::vector<double> &out) {
+      const std::size_t ne = es.size();
+      std::vector<double> ys(2 * ne);
+      for (std::size_t i = 0; i < ne; ++i) {
+        for (int w = 0; w < 2; ++w) {
+          ys[2 * i + w] = use[w] ?
+            ms_y(md, rg[w], es[i], b_t0, b_c0, big, dg) : -1.0;
+        }
+      }
+      std::vector<double> cdf;
+      tab_cdf(tt, ys, cdf);
+      out.assign(3 * ne, 0.0);
+      for (std::size_t i = 0; i < ne; ++i) {
+        probs(&ys[2 * i], &cdf[2 * i], &out[3 * i]);
+      }
+    };
+    double res[3] = {0.0, 0.0, 0.0};
+    // Point mass at E_c = 0
+    if (atom0 > 0.0) {
+      double y[2] = {-1.0, -1.0};
+      for (int w = 0; w < 2; ++w) {
+        if (!use[w]) {
+          continue;
+        }
+        const MsCrit &cr = rg[w].cr;
+        if (cr.linear) {
+          y[w] = cr.kappa * b_c0 - b_t0;
+          continue;
+        }
+        const double t_lo = b_t0 + y_lo;
+        const double t_hi = b_t0 + y_hi;
+        const double f_lo = ms_f(md, cr, t_lo, b_c0, dg);
+        const double f_hi = ms_f(md, cr, t_hi, b_c0, dg);
+        if (cr.upper ? f_lo >= 0.0 : f_lo < 0.0) {
+          y[w] = -1.0;
+        } else if (cr.upper ? f_hi < 0.0 : f_hi >= 0.0) {
+          y[w] = big;
+        } else {
+          double slope = 0.0;
+          y[w] = ms_root_t(md, cr, b_c0, t_lo, t_hi, std::sqrt(t_lo * t_hi),
+                           0.5, slope, dg) - b_t0;
+        }
+      }
+      std::vector<double> ys(y, y + 2);
+      std::vector<double> cdf;
+      tab_cdf(tt, ys, cdf);
+      double pr[3];
+      probs(y, &cdf[0], pr);
+      for (int i = 0; i < 3; ++i) {
+        res[i] += atom0 * pr[i];
+      }
+    }
+    if (m_cont > 0.0) {
+      // Range [L, U] of E_c where a criterion is in play
+      double L = kInf;
+      double U = -kInf;
+      for (int w = 0; w < 2; ++w) {
+        if (!use[w]) {
+          continue;
+        }
+        const double ia = std::max(rg[w].ia, c_lo);
+        const double ib = std::min(rg[w].ib, c_hi);
+        if (ib > ia) {
+          L = std::min(L, ia);
+          U = std::max(U, ib);
+        }
+      }
+      std::vector<double> ev;
+      std::vector<double> fv;
+      if (!(U > L)) {
+        ev.assign(1, 0.5 * (c_lo + c_hi));
+        values(ev, fv);
+        for (int i = 0; i < 3; ++i) {
+          res[i] += m_cont * fv[i];
+        }
+      } else {
+        // Outside [L, U] the probabilities are constant
+        std::vector<double> ends(2);
+        ends[0] = L;
+        ends[1] = U;
+        std::vector<double> fc;
+        tab_cdf(tc, ends, fc);
+        const double left = std::max(0.0, fc[0] - atom0);
+        const double right = std::max(0.0, m_cont - (fc[1] - atom0));
+        ev.assign(2, 0.0);
+        ev[0] = std::min(c_lo, L);
+        ev[1] = std::max(c_hi, U);
+        values(ev, fv);
+        for (int i = 0; i < 3; ++i) {
+          res[i] += left * fv[i] + right * fv[3 + i];
+        }
+        // [L, U]: adaptive Gauss-Kronrod quadrature with breakpoints at the
+        // ends of the ranges of the criteria and at the sums of at most two
+        // breakpoints of the control components (kinks of the density of
+        // the terms with one or two continuous components)
+        std::vector<double> cut;
+        cut.push_back(L);
+        cut.push_back(U);
+        for (int w = 0; w < 2; ++w) {
+          if (use[w]) {
+            const double v[2] = {rg[w].ia, rg[w].ib};
+            for (int j = 0; j < 2; ++j) {
+              if (v[j] > L && v[j] < U) {
+                cut.push_back(v[j]);
+              }
+            }
+          }
+        }
+        {
+          std::vector<double> bp(1, 0.0);
+          for (std::size_t i = 0; i < cc.slots.size(); ++i) {
+            for (std::size_t j = 0; j < cc.slots[i].comp->p.size(); ++j) {
+              bp.push_back(cc.slots[i].comp->p[j].a);
+              bp.push_back(cc.slots[i].comp->p[j].b);
+            }
+          }
+          for (std::size_t i = 0; i < cc.cens.size(); ++i) {
+            for (std::size_t j = 0; j < cc.cens[i].comp->p.size(); ++j) {
+              bp.push_back(cc.cens[i].comp->p[j].a);
+              bp.push_back(cc.cens[i].comp->p[j].b);
+            }
+          }
+          std::sort(bp.begin(), bp.end());
+          bp.erase(std::unique(bp.begin(), bp.end()), bp.end());
+          for (std::size_t i = 0; i < bp.size(); ++i) {
+            for (std::size_t j = i; j < bp.size(); ++j) {
+              const double v2 = bp[i] + bp[j];
+              if (std::isfinite(v2) && v2 > L && v2 < U) {
+                cut.push_back(v2);
+              }
+            }
+          }
+        }
+        for (int i = 1; i < 4; ++i) {
+          cut.push_back(L + (U - L) * i / 4.0);
+        }
+        std::sort(cut.begin(), cut.end());
+        cut.erase(std::unique(cut.begin(), cut.end()), cut.end());
+        struct Pan {
+          double a;
+          double b;
+          double err;
+          double val[3];
+        };
+        std::vector<double> xs(21);
+        std::vector<double> dens;
+        std::vector<double> pv;
+        auto gk = [&](double a, double b, Pan &pn) {
+          const double c = 0.5 * (a + b);
+          const double h = 0.5 * (b - a);
+          xs[0] = c;
+          for (int j = 0; j < 10; ++j) {
+            xs[1 + 2 * j] = c - h * kXgk[j];
+            xs[2 + 2 * j] = c + h * kXgk[j];
+          }
+          tab_density(tc, xs, dens);
+          values(xs, pv);
+          double rk[3];
+          double rgv[3] = {0.0, 0.0, 0.0};
+          for (int i = 0; i < 3; ++i) {
+            rk[i] = kWgk[10] * dens[0] * pv[i];
+          }
+          for (int j = 0; j < 10; ++j) {
+            for (int i = 0; i < 3; ++i) {
+              const double s = dens[1 + 2 * j] * pv[3 * (1 + 2 * j) + i] +
+                dens[2 + 2 * j] * pv[3 * (2 + 2 * j) + i];
+              rk[i] += kWgk[j] * s;
+              if (j % 2 == 1) {
+                rgv[i] += kWg[j / 2] * s;
+              }
+            }
+          }
+          pn.a = a;
+          pn.b = b;
+          pn.err = 0.0;
+          for (int i = 0; i < 3; ++i) {
+            pn.val[i] = h * rk[i];
+            pn.err = std::max(pn.err, std::fabs(h * (rk[i] - rgv[i])));
+          }
+        };
+        std::vector<Pan> pans(cut.size() - 1);
+        double err = 0.0;
+        for (std::size_t i = 0; i + 1 < cut.size(); ++i) {
+          gk(cut[i], cut[i + 1], pans[i]);
+          err += pans[i].err;
+        }
+        const double min_len = 1e-12 * (U - L);
+        while (err > tol_i && pans.size() < 400) {
+          std::size_t worst = pans.size();
+          double e_max = -1.0;
+          for (std::size_t i = 0; i < pans.size(); ++i) {
+            if (pans[i].b - pans[i].a > min_len && pans[i].err > e_max) {
+              e_max = pans[i].err;
+              worst = i;
+            }
+          }
+          if (worst == pans.size()) {
+            break;  // # nocov
+          }
+          const double a = pans[worst].a;
+          const double b = pans[worst].b;
+          Pan pl;
+          Pan pr;
+          gk(a, 0.5 * (a + b), pl);
+          gk(0.5 * (a + b), b, pr);
+          pans[worst] = pl;
+          pans.push_back(pr);
+          err = 0.0;
+          for (std::size_t i = 0; i < pans.size(); ++i) {
+            err += pans[i].err;
+          }
+        }
+        if (err > tol_i) {
+          dg.s_unconverged = true;  // # nocov
+        }
+        for (std::size_t i = 0; i < pans.size(); ++i) {
+          for (int j = 0; j < 3; ++j) {
+            res[j] += pans[i].val[j];
+          }
+        }
+      }
+    }
+    acc_go[k] += wq * res[0];
+    acc_nogo[k] += wq * res[1];
+    acc_both[k] += wq * res[2];
+  }
+}
+
 }  // namespace
 
 // Operating characteristics for scenarios with treatment hazards lam_t and
 // control hazards lam_c (concurrent control) and thresholds gamma_go[k],
 // gamma_nogo[k]. Returns a matrix with one row per scenario and columns
 // P(Go criterion met), P(NoGo criterion met) and P(both met) for each k.
+// tol_s: tolerance of the quadrature over the time of an analysis at an
+// event; the tolerances of the milestone survival with a concurrent control
+// group are scaled by tol_s / 1e-10.
 // [[Rcpp::export]]
 Rcpp::NumericMatrix cpp_oc_exact_tte(
     int n_t, int n_c, int control, int effect, bool less, double t0,
@@ -1281,10 +2681,8 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
   Rcpp::NumericMatrix out(n_scen, 3 * kg);
   Diag dg = {0, false, 0.0, 0, false};
   const bool conc = control == 0;
-  if (conc && effect == 0) {
-    Rcpp::stop("The exact computation is not available for the milestone "
-               "survival with a concurrent control group.");
-  }
+  const std::vector<double> g_go(gamma_go.begin(), gamma_go.end());
+  const std::vector<double> g_nogo(gamma_nogo.begin(), gamma_nogo.end());
   // Tails of the criteria: Go P(theta > TV) (or < TV with direction "less"),
   // NoGo P(theta <= MAV) (or >= MAV)
   const int tail_go = less ? 0 : 1;
@@ -1293,6 +2691,7 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
     // Outputs needed for this scenario: 1 = Go, 2 = NoGo, 4 = both
     const bool want_go = (need[s] & 5) != 0;
     const bool want_nogo = (need[s] & 6) != 0;
+    const bool want_both = (need[s] & 4) != 0;
     std::vector<double> go(kg, 0.0);
     std::vector<double> nogo(kg, 0.0);
     std::vector<double> both(kg, 0.0);
@@ -1306,9 +2705,20 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
     std::vector<double> *acc_both = &both;
     // Adds the configuration with d_t, d_c events (the components are those
     // of the analysis time), weighted by wq
+    // Interpolated bounds of the milestone survival with a concurrent
+    // control kept over the analysis times (analysis at an event)
+    std::map<long, MsCache> ms_caches;
     auto add_config = [&](Config &cf, int d_t, int d_c, double wq) {
       const double a_t = a_t0 + d_t;
       const double a_c = conc ? a_c0 + d_c : a_c0;
+      if (conc && effect == 0) {
+        ms_concurrent(md, cf, d_t, d_c, wq, a_t0, b_t0, a_c0, b_c0, g_go,
+                      g_nogo, (need[s] & 1) != 0, (need[s] & 2) != 0,
+                      want_both, tail_go, tail_nogo, *acc_go, *acc_nogo,
+                      *acc_both, cut_events > 0 ? &ms_caches : NULL,
+                      n_c * 45.0 / lam_c[s], tol_s / 1e-10, dg);
+        return;
+      }
       if (!conc) {
         std::vector<double> ys(2 * kg);
         std::vector<Half> hs(2 * kg);

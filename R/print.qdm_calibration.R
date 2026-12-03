@@ -24,7 +24,10 @@ print.qdm_calibration <- function(x, digits = 4L, ...) {
   cat(format(x, digits = digits), sep = "\n")
   if (!is.null(x$oc)) {
     cat("Decision probabilities with the chosen thresholds\n")
-    print(x$oc, digits = digits, row.names = FALSE)
+    oc <- x$oc
+    attr(oc, "se") <- NULL
+    attr(oc, "nsim") <- NULL
+    print(oc, digits = digits, row.names = FALSE)
   }
   invisible(x)
 }

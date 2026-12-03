@@ -33,7 +33,12 @@
 #'   of \code{\link{qdm_oc}} (the scenarios and the probabilities of the
 #'   decisions). The attribute \code{designs} is the list of the designs
 #'   (built from the specifications) and the attribute \code{method} the
-#'   methods of computation, named by the designs.
+#'   methods of computation, named by the designs. When some designs are
+#'   simulated, the attribute \code{se} is a matrix of the Monte Carlo
+#'   standard errors with one row per row of the result (\code{NA} for the
+#'   designs computed without simulation or by enumeration; see
+#'   \code{\link{qdm_oc}}) and the attribute \code{nsim} the number of
+#'   simulated studies.
 #'
 #' @family operations
 #' @examples
@@ -96,10 +101,25 @@ qdm_compare <- function(designs, scenarios, nsim = 10000L, seed = NULL) {
       }
     )
   })
+  se <- lapply(results, attr, which = "se")
+  simulated <- !vapply(se, is.null, logical(1))
+  se_all <- NULL
+  if (any(simulated)) {
+    se_all <- do.call(rbind, lapply(seq_along(results), function(k) {
+      if (simulated[k]) {
+        se[[k]]
+      } else {
+        matrix(NA_real_, nrow(results[[k]]), 4L,
+               dimnames = list(NULL, c("Go", "NoGo", "Gray", "Miss")))
+      }
+    }))
+  }
   tables <- lapply(seq_along(results), function(k) {
     r <- results[[k]]
     attr(r, "design") <- NULL
     attr(r, "method") <- NULL
+    attr(r, "se") <- NULL
+    attr(r, "nsim") <- NULL
     class(r) <- "data.frame"
     cbind(data.frame(design = rep(labels[k], nrow(r))), r)
   })
@@ -108,5 +128,7 @@ qdm_compare <- function(designs, scenarios, nsim = 10000L, seed = NULL) {
   rownames(out) <- NULL
   structure(out, class = c("qdm_comparison", "data.frame"), designs = built,
             method = stats::setNames(vapply(results, attr, character(1),
-                                            which = "method"), labels))
+                                            which = "method"), labels),
+            se = se_all,
+            nsim = if (any(simulated)) as.integer(round(nsim)) else NULL)
 }

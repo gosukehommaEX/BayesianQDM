@@ -44,7 +44,12 @@ restored on exit.}
 An object of class \code{c("qdm_oc", "data.frame")}: the scenarios
 with the columns \code{Go}, \code{NoGo}, \code{Gray} and \code{Miss}
 added. The attributes \code{design} and \code{method} record the design
-and the method of computation.
+and the method of computation. When the studies are simulated, the
+attribute \code{se} is a matrix with the Monte Carlo standard errors
+(columns \code{Go}, \code{NoGo}, \code{Gray} and \code{Miss}, one row
+per scenario) and the attribute \code{nsim} the number of simulated
+studies; both are absent (\code{NULL}) when the probabilities are
+computed without simulation or by enumeration.
 }
 \description{
 Computes the probabilities of Go, NoGo, Gray and Miss decisions of a design
@@ -101,9 +106,10 @@ the conduct of the design (enrollment, dropout and analysis time; see
 \eqn{\log(2) / M} for the median survival time \eqn{M} of the scenario.
 With a posterior criterion, the probabilities are computed by default
 without simulation (\code{approach = "exact"} of \code{\link{design_tte}},
-except for the milestone survival with a concurrent control group), by
-numerical integration over the distributions of the numbers of events and
-the total observed times; \code{nsim} and \code{seed} are then not used.
+except for the milestone survival with a concurrent control group, where
+it must be requested), by numerical integration over the distributions of
+the numbers of events and the total observed times; \code{nsim} and
+\code{seed} are then not used.
 Otherwise \code{nsim} studies are simulated under each scenario, with the
 same random numbers for all scenarios. With a predictive criterion, every
 simulated study needs \code{nMC} simulated future studies (see
@@ -113,6 +119,17 @@ times \code{nMC}.
 The decision for each outcome is made as in \code{\link{qdm_decide}}. A
 warning is given when Miss decisions (both criteria met) have positive
 probability in some scenario.
+
+When the studies are simulated, each probability \eqn{p} has the Monte
+Carlo standard error \eqn{\sqrt{p (1 - p) / nsim}} (the studies of a
+scenario are independent; Monte Carlo estimates within a study, such as
+\code{method = "MC"} or the posterior predictive probabilities, are
+independent across studies as well), which \code{print()} and
+\code{\link{show_report}} give as its largest value. For two binary
+endpoints with a posterior criterion, the probabilities of the regions of
+each outcome are Monte Carlo estimates shared by the studies with that
+outcome; their error is not part of the standard error, and with
+enumerated outcomes no standard error is given.
 }
 \examples{
 des <- design_binary(

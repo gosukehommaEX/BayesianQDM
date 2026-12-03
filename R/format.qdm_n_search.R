@@ -21,6 +21,7 @@ format.qdm_n_search <- function(x, digits = 4L, ...) {
   num <- function(v) format_num(v, digits)
   size <- function(nt, nc) sprintf("n_t = %d, n_c = %d", nt, nc)
   head <- c(sprintf("Search for the sample size (%s)", x$method),
+            mc_se_note(list(x$design), attr(x, "se"), attr(x, "nsim")),
             sprintf(paste("  Targets: P(Go criterion met | scenario_go) <= %s",
                           "and P(NoGo criterion met | scenario_nogo) <= %s"),
                     num(x$target_go), num(x$target_nogo)))

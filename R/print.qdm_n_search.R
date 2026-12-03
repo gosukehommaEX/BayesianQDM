@@ -22,7 +22,10 @@ print.qdm_n_search <- function(x, digits = 4L, ...) {
   print(x$curve, digits = digits, row.names = FALSE)
   if (!is.null(x$oc)) {
     cat("Decision probabilities with the chosen sample size\n")
-    print(x$oc, digits = digits, row.names = FALSE)
+    oc <- x$oc
+    attr(oc, "se") <- NULL
+    attr(oc, "nsim") <- NULL
+    print(oc, digits = digits, row.names = FALSE)
   }
   invisible(x)
 }
