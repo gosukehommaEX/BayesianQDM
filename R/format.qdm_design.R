@@ -83,8 +83,10 @@ format.qdm_design <- function(x, digits = 4L, ...) {
   if (x$endpoint == "binary2") {
     out <- c(out,
              sprintf("Probabilities: %s",
-                     if (x$criterion$type == "posterior") {
+                     if (binary2_uses_mc(x$criterion)) {
                        method_label("MC", x$nMC)
+                     } else if (x$criterion$type == "posterior") {
+                       "numerical integration, one endpoint at a time"
                      } else {
                        "exact computation"
                      }),

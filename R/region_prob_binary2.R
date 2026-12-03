@@ -4,7 +4,11 @@
 #' probabilities of unions of the regions of the criterion: posterior
 #' probabilities by Monte Carlo simulation with \code{nMC} draws shared by
 #' all pairs (Yamaguchi et al., submitted, equation A.2), or posterior
-#' predictive probabilities computed exactly (equation A.4).
+#' predictive probabilities computed exactly (equation A.4). Posterior
+#' probabilities of sets that are events on one endpoint (see
+#' \code{marginal_event()}) are computed exactly from the Beta marginal
+#' distributions instead (\code{marginal_prob_binary2()}), without
+#' Monte Carlo draws.
 #'
 #' For an endpoint with \code{direction = "less"}, the probabilities are
 #' those of the reflected problem (see \code{reflect_criterion()}): the
@@ -48,7 +52,23 @@ region_prob_binary2 <- function(criterion, alpha_t, alpha_c, pair_t, pair_c,
     }
     criterion <- r$criterion
   }
-  masks <- vapply(sets, region_mask, integer(1))
+  # Events on one endpoint (posterior criteria): exact
+  exact <- rep(FALSE, length(sets))
+  out <- NULL
+  if (criterion$type == "posterior") {
+    events <- lapply(sets, marginal_event)
+    exact <- !vapply(events, is.null, logical(1))
+    if (any(exact)) {
+      out <- matrix(0, length(pair_t), length(sets))
+      out[, exact] <- marginal_prob_binary2(events[exact], criterion,
+                                            alpha_t, alpha_c, pair_t,
+                                            pair_c, fixed)
+      if (all(exact)) {
+        return(out)
+      }
+    }
+  }
+  masks <- vapply(sets[!exact], region_mask, integer(1))
   value_c <- c(0, 0)
   if (!is.null(fixed)) {
     # A control matrix without rows makes the C++ code use the fixed values
@@ -60,7 +80,7 @@ region_prob_binary2 <- function(criterion, alpha_t, alpha_c, pair_t, pair_c,
   storage.mode(alpha_c) <- "double"
   pair_t <- as.integer(pair_t) - 1L
   pair_c <- as.integer(pair_c) - 1L
-  if (criterion$type == "posterior") {
+  p <- if (criterion$type == "posterior") {
     cpp_post_regions_binary2(alpha_t, alpha_c, pair_t, pair_c,
                              as.numeric(criterion$theta_tv),
                              as.numeric(criterion$theta_mav), masks,
@@ -71,4 +91,9 @@ region_prob_binary2 <- function(criterion, alpha_t, alpha_c, pair_t, pair_c,
                              as.numeric(criterion$theta_null), masks,
                              value_c)
   }
+  if (is.null(out)) {
+    return(p)
+  }
+  out[, !exact] <- p
+  out
 }

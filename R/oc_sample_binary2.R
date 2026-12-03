@@ -45,9 +45,11 @@ oc_sample_binary2 <- function(design, scenarios, nsim) {
                           "the response rates. Their probabilities are NA."),
                     paste(which(bad), collapse = ", ")), call. = FALSE)
   }
-  prob_label <- if (crit$type == "posterior") {
+  prob_label <- if (binary2_uses_mc(crit)) {
     sprintf("posterior probabilities by Monte Carlo simulation (nMC = %d)",
             design$nMC)
+  } else if (crit$type == "posterior") {
+    "posterior probabilities by numerical integration, one endpoint at a time"
   } else {
     "predictive probabilities computed exactly"
   }

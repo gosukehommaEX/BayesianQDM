@@ -47,7 +47,14 @@ groups, created by \code{\link{borrow}} with
 vector of length 2 with values from 0 to 1, or \code{NULL}. It can be
 used only when \code{n_c = 0}.}
 
-\item{nMC}{Number of Monte Carlo draws for posterior probabilities.}
+\item{nMC}{Number of Monte Carlo draws for posterior probabilities of
+unions of regions that are not events on one endpoint (posterior
+criteria with \code{rule = "joint"}, and the probabilities of the nine
+regions reported by \code{\link{qdm_decide}}). Posterior probabilities
+of events on one endpoint (all criteria with \code{rule = "and"} or
+\code{rule = "or"}, and unions such as \code{1:3} or
+\code{c(1, 4, 7)}) are differences of Beta distributions and are
+computed exactly, without \code{nMC}.}
 
 \item{enumerate}{Logical; if \code{TRUE} (the default), the operating
 characteristics are computed by enumerating all outcomes, otherwise by

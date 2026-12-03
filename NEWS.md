@@ -71,6 +71,16 @@
   posterior criterion, the probabilities of the regions are Monte Carlo
   estimates whose error is not part of the standard error (no standard
   error is given with enumerated outcomes), as `print()` notes.
+* For two binary endpoints, posterior probabilities of events on one
+  endpoint, which are all the probabilities of the criteria with
+  `rule = "and"` or `rule = "or"` (and unions of regions such as `1:3` with
+  `rule = "joint"`), are computed exactly from the Beta marginal
+  distributions of the Dirichlet posterior distributions with
+  `pbetadiff()`, instead of from `nMC` Monte Carlo draws. With enumerated
+  outcomes, the operating characteristics of these designs are then exact,
+  so they no longer depend on `nMC` or `seed`, and they change by less than
+  the Monte Carlo error of version 1.1.0. The probabilities of the nine
+  regions that `qdm_decide()` reports remain Monte Carlo estimates.
 * `qdm_calibrate()` has a new argument `refine`. With `refine = TRUE`, each
   threshold chosen from `grid` is refined by bisection between it and the
   candidate before it, to within 1e-8, so that it is the smallest threshold

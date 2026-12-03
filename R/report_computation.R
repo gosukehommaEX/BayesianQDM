@@ -23,8 +23,13 @@ report_computation <- function(design) {
     },
     continuous = method_label(design$method, design$nMC, fixed),
     continuous2 = method_label(design$method, design$nMC, fixed),
-    binary2 = if (posterior) method_label("MC", design$nMC) else
-      "exact computation",
+    binary2 = if (binary2_uses_mc(crit)) {
+      method_label("MC", design$nMC)
+    } else if (posterior) {
+      "numerical integration, one endpoint at a time"
+    } else {
+      "exact computation"
+    },
     tte = tte_method_label(design)
   )
   out <- list(report_block("heading",

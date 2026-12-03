@@ -25,9 +25,15 @@ test_that("print.qdm_oc() gives the largest Monte Carlo standard error", {
     formatC(max(sqrt(p * (1 - p) / 400)), format = "f", digits = 4L)
   ))
   expect_match(out[3L], "mu_t")
-  # Two binary endpoints with a posterior criterion, enumerated outcomes
-  oc2 <- suppressWarnings(qdm_oc(ref_design_bin2("B3", nMC = 200L),
-                                 scen_bin2[1L, ], seed = 1))
+  # Two binary endpoints with a posterior criterion on unions of regions
+  # that are not events on one endpoint, enumerated outcomes
+  des2 <- design_binary2(4, 4, dir_q(), dir_q(),
+                         criterion_posterior(c(0.15, 0.15), c(0.1, 0.1),
+                                             gamma_go = 0.7, gamma_nogo = 0.7,
+                                             go_regions = 1:2,
+                                             nogo_regions = 8:9),
+                         nMC = 200L)
+  oc2 <- suppressWarnings(qdm_oc(des2, scen_bin2[1L, ], seed = 1))
   out2 <- capture.output(print(oc2))
   expect_identical(out2[2L], paste(
     "The probabilities of the Go and NoGo regions are Monte Carlo estimates",

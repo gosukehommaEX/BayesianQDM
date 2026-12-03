@@ -14,7 +14,8 @@ test_that("mc_se_note() gives the line and sentence of the standard error", {
 })
 
 test_that("mc_se_note() notes the Monte Carlo regions of two binary endpoints", {
-  des <- ref_design_bin2("B3", nMC = 200L)
+  # Design B5: the Go region 1 is not an event on one endpoint
+  des <- ref_design_bin2("B5", nMC = 200L)
   expect_identical(
     mc_se_note(list(des), NULL, NULL),
     sprintf(paste("The probabilities of the Go and NoGo regions are Monte",
@@ -27,4 +28,7 @@ test_that("mc_se_note() notes the Monte Carlo regions of two binary endpoints", 
     "The probabilities of the Go and NoGo regions are Monte Carlo",
     "estimates (nMC = %d); their error is not part of the standard error."
   ), des$nMC))
+  # Events on one endpoint (design B4, rule = "and") are computed exactly
+  expect_identical(mc_se_note(list(ref_design_bin2("B4")), NULL, NULL),
+                   character(0))
 })

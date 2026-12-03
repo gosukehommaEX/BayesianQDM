@@ -32,7 +32,7 @@ mc_se_note <- function(designs, se, nsim, report = FALSE) {
   }
   mc <- vapply(designs, function(d) {
     !is.null(d) && identical(d$endpoint, "binary2") &&
-      identical(d$criterion$type, "posterior")
+      binary2_uses_mc(d$criterion)
   }, logical(1))
   if (any(mc)) {
     n_mc <- unique(vapply(designs[mc], function(d) as.integer(d$nMC),

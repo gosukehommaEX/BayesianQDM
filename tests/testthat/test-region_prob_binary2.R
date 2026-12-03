@@ -55,18 +55,64 @@ test_that("region_prob_binary2() estimates posterior probabilities", {
                                                0.5, 0.5),
                            alpha_a1[1L, , drop = FALSE],
                            alpha_a1[2L, , drop = FALSE], 1L, 1L,
-                           c(as.list(1:9), list(1:3, c(1L, 4L, 7L))), n_mc)
+                           c(as.list(1:9), list(1:3, c(1L, 4L, 7L), 1:2)),
+                           n_mc)
   se <- sqrt(ref * (1 - ref) * (1 / n_mc + 1 / 2e7))
   expect_true(all(abs(p[1L, 1:9] - ref) <= 4.5 * se))
   expect_equal(sum(p[1L, 1:9]), 1, tolerance = 1e-12)
-  # The unions use the same draws as the regions
-  expect_equal(p[1L, 10], sum(p[1L, 1:3]), tolerance = 1e-12)
-  # Marginal probabilities: differences of two Beta variables
+  # Unions that are not events on one endpoint use the same draws as the
+  # regions
+  expect_equal(p[1L, 12], sum(p[1L, 1:2]), tolerance = 1e-12)
+  # Events on one endpoint are computed exactly: differences of two Beta
+  # variables
   exact1 <- pbetadiff(0.15, 7.5, 3.5, 4.5, 6.5, lower.tail = FALSE)
   exact2 <- pbetadiff(0.15, 5.5, 5.5, 3.5, 7.5, lower.tail = FALSE)
   expect_equal(exact1, 0.737498698318608, tolerance = 1e-9)
-  expect_lt(abs(p[1L, 10] - exact1), 4.5 * sqrt(exact1 * (1 - exact1) / n_mc))
-  expect_lt(abs(p[1L, 11] - exact2), 4.5 * sqrt(exact2 * (1 - exact2) / n_mc))
+  expect_equal(p[1L, 10:11], c(exact1, exact2), tolerance = 1e-12)
+})
+
+test_that("region_prob_binary2() computes events on one endpoint exactly", {
+  # Independent computation: P(pi_t - pi_c > q) by integrate() over the
+  # control rate, with the Beta marginal distributions of the Dirichlet
+  # distributions (endpoint 1: cells 10 and 11, endpoint 2: cells 01 and 11)
+  above <- function(q, a, c) {
+    at <- c(a[3] + a[4], a[1] + a[2], a[2] + a[4], a[1] + a[3])
+    ac <- c(c[3] + c[4], c[1] + c[2], c[2] + c[4], c[1] + c[3])
+    vapply(1:2, function(e) {
+      k <- 2 * e - 1
+      stats::integrate(function(x) {
+        stats::dbeta(x, ac[k], ac[k + 1]) *
+          stats::pbeta(x + q[e], at[k], at[k + 1], lower.tail = FALSE)
+      }, 0, 1, rel.tol = 1e-12, abs.tol = 0)$value
+    }, numeric(1))
+  }
+  cr <- criterion_posterior(c(0.15, 0.2), c(0.1, -0.05), 0.5, 0.5)
+  sets <- list(1:3, c(1L, 4L, 7L), 4:6, c(2L, 5L, 8L), 7:9, c(3L, 6L, 9L))
+  # nMC = 1 would give Monte Carlo estimates of 0 or 1
+  p <- region_prob_binary2(cr, alpha_a1, alpha_a1[2:1, ], 1:2, 1:2, sets, 1L)
+  for (i in 1:2) {
+    up_tv <- above(c(0.15, 0.2), alpha_a1[i, ], alpha_a1[3L - i, ])
+    up_mav <- above(c(0.1, -0.05), alpha_a1[i, ], alpha_a1[3L - i, ])
+    expect_equal(p[i, ], c(up_tv, up_mav - up_tv, 1 - up_mav),
+                 tolerance = 1e-9, info = paste("pair", i))
+  }
+  # Fixed control: Beta distribution functions
+  f <- region_prob_binary2(cr, alpha_a1, NULL, 1:2, NULL, sets[c(1L, 6L)],
+                           1L, fixed = c(0.3, 0.4))
+  expect_equal(f[, 1L], stats::pbeta(0.45, alpha_a1[, 3] + alpha_a1[, 4],
+                                     alpha_a1[, 1] + alpha_a1[, 2],
+                                     lower.tail = FALSE), tolerance = 1e-12)
+  expect_equal(f[, 2L], stats::pbeta(0.35, alpha_a1[, 2] + alpha_a1[, 4],
+                                     alpha_a1[, 1] + alpha_a1[, 3]),
+               tolerance = 1e-12)
+  # Smaller effects favorable on endpoint 1: the Go event is pi_t - pi_c <
+  # -0.15
+  cl <- criterion_posterior(c(-0.15, 0.2), c(-0.1, -0.05), 0.5, 0.5,
+                            direction = c("less", "greater"))
+  pl <- region_prob_binary2(cl, alpha_a1, alpha_a1[2:1, ], 1L, 1L,
+                            list(1:3), 1L)
+  expect_equal(pl[1L, 1L], 1 - above(c(-0.15, 0), alpha_a1[1L, ],
+                                     alpha_a1[2L, ])[1L], tolerance = 1e-9)
 })
 
 test_that("region_prob_binary2() handles a fixed control", {
@@ -135,7 +181,8 @@ test_that("region_prob_binary2() reflects both endpoints in posterior probabilit
                            n_mc)
   ref <- c(0.539691439821062, 0.335733557366368, 0.269781322197002,
            0.472881048257155)
-  expect_true(all(abs(p[1L, ] - ref) <= 4.5 * sqrt(ref * (1 - ref) / n_mc)))
+  # Events on one endpoint: computed exactly
+  expect_equal(p[1L, ], ref, tolerance = 1e-9)
   # The same draws as the reference direction with the cells permuted
   # (endpoint 2 complemented: 00 <-> 01, 10 <-> 11) and negated thresholds
   c2 <- criterion_posterior(c(0.3, 0.1), c(0.2, 0.2), 0.5, 0.5,

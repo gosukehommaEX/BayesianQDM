@@ -22,7 +22,8 @@ test_that("oc_sample_binary2() enumerates pairs of outcomes", {
                           1L)
   expect_length(s2$p_go, 2L)
   expect_identical(dim(s2$p_go[[2]]), as.integer(rep(choose(7, 3), 2)))
-  expect_match(s2$method, "Monte Carlo simulation \\(nMC = 100\\)")
+  expect_match(s2$method, paste("posterior probabilities by numerical",
+                                "integration, one endpoint at a time"))
   # Enumeration is limited to 1e7 pairs of outcomes (3276^2 for 25 subjects
   # in each group)
   big <- design_binary2(25, 25, dir_q(), dir_q(),
