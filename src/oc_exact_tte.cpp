@@ -41,7 +41,12 @@
 // (E_t, E_c) (linear only for a threshold of 0): the curve is found by
 // root finding with psurvdiff() and interpolated by Chebyshev polynomials,
 // and E_c is integrated by adaptive Gauss-Kronrod quadrature against its
-// density (see ms_concurrent() below).
+// density (see ms_concurrent() below). The hazard ratio with a concurrent
+// control is computed in the same way when many pairs of thresholds are
+// evaluated together (10 or more, 50 or more with an analysis at an event,
+// as in qdm_calibrate()): the distribution of E_t and the density of E_c
+// are then tabulated once for all pairs, and only the integral over E_c
+// is repeated for each pair (the line E_t = kappa (b_c0 + E_c) - b_t0).
 //
 // With the analysis at the k-th event, the calendar time s of that event is
 // integrated by adaptive Gauss-Kronrod quadrature: the subject with the
@@ -57,6 +62,7 @@
 #include <complex>
 #include <limits>
 #include <map>
+#include <tuple>
 #include <vector>
 
 #include "psurvdiff.h"
@@ -906,6 +912,11 @@ struct Model {
   double q_nogo;
 };
 
+// Ends of the half-lines (kappa) of the hazard ratio with a concurrent
+// control, kept by (pair of thresholds, criterion, d_t, d_c)
+typedef std::tuple<int, int, int, int> HalfKey;
+typedef std::map<HalfKey, Half> HalfCache;
+
 // tail = 0: P(theta <= q) >= p; tail = 1: P(theta > q) >= p
 // (with P(theta < q) = P(theta <= q), the distributions being continuous)
 // for a fixed control or a control with known posterior (a_c, b_c).
@@ -1435,10 +1446,10 @@ void tab_init(ConfigTab &tb, const Config &cf, bool density, Diag &dg) {
     return;
   }
   tb.delta = 2.0 * kPi / (1.0001 * (tb.ymax - tb.ymin));
-  auto sink = [&](int k, const cplx &v) { tb.phi.push_back(v); };
+  auto sink = [&](int, const cplx &v) { tb.phi.push_back(v); };
   remainder_loop(cf, tb.lt, tb.delta, sink, dg, 1e-13);
   const std::size_t nk = tb.phi.size();
-  if (nk <= 256) {
+  if (nk <= 16) {
     return;
   }
   std::size_t n = 1024;
@@ -2271,7 +2282,7 @@ void ms_concurrent(const Model &md, const Config &cf, int d_t, int d_c,
                    std::vector<double> &acc_nogo,
                    std::vector<double> &acc_both,
                    std::map<long, MsCache> *caches, double ec_max,
-                   double tsc, Diag &dg) {
+                   double tsc, HalfCache &hcache, Diag &dg) {
   Config ct;
   Config cc;
   ct.logw = cf.logw;
@@ -2370,14 +2381,26 @@ void ms_concurrent(const Model &md, const Config &cf, int d_t, int d_c,
         // Always met
         cr.linear = true;
         cr.upper = true;
-      } else if (cr.q == 0.0) {
-        Model mh = md;
-        mh.effect = 1;
-        const Half hl = half_line(mh, 1.0, 1 - cr.tail, cr.p, a_t, a_c, 1.0,
-                                  dg);
+      } else if (md.effect == 1 || cr.q == 0.0) {
+        // Hazard ratio, or milestone survival with threshold 0 (hazard
+        // ratio 1): beta_t >= kappa beta_c (or <=), kappa from the F
+        // quantile function, kept for the numbers of events
+        const HalfKey key(k, w, d_t, d_c);
+        HalfCache::iterator it = hcache.find(key);
+        if (it == hcache.end()) {
+          Half hl;
+          if (md.effect == 1) {
+            hl = half_line(md, cr.q, cr.tail, cr.p, a_t, a_c, 1.0, dg);
+          } else {
+            Model mh = md;
+            mh.effect = 1;
+            hl = half_line(mh, 1.0, 1 - cr.tail, cr.p, a_t, a_c, 1.0, dg);
+          }
+          it = hcache.insert(std::make_pair(key, hl)).first;
+        }
         cr.linear = true;
-        cr.upper = hl.upper;
-        cr.kappa = hl.v;
+        cr.upper = it->second.upper;
+        cr.kappa = it->second.v;
       }
       rg[w].cr = cr;
       rg[w].cache = NULL;
@@ -2708,15 +2731,22 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
     // Interpolated bounds of the milestone survival with a concurrent
     // control kept over the analysis times (analysis at an event)
     std::map<long, MsCache> ms_caches;
+    HalfCache hcache;
+    // The hazard ratio with a concurrent control is computed with the
+    // tables of ms_concurrent() when many pairs of thresholds are evaluated
+    // (faster from about 10 pairs, and from about 50 with an analysis at
+    // an event, where the configurations are many and small)
+    const bool hr_tab = conc && effect == 1 &&
+      kg >= (cut_events > 0 ? 50 : 10);
     auto add_config = [&](Config &cf, int d_t, int d_c, double wq) {
       const double a_t = a_t0 + d_t;
       const double a_c = conc ? a_c0 + d_c : a_c0;
-      if (conc && effect == 0) {
+      if (conc && (effect == 0 || hr_tab)) {
         ms_concurrent(md, cf, d_t, d_c, wq, a_t0, b_t0, a_c0, b_c0, g_go,
                       g_nogo, (need[s] & 1) != 0, (need[s] & 2) != 0,
                       want_both, tail_go, tail_nogo, *acc_go, *acc_nogo,
                       *acc_both, cut_events > 0 ? &ms_caches : NULL,
-                      n_c * 45.0 / lam_c[s], tol_s / 1e-10, dg);
+                      n_c * 45.0 / lam_c[s], tol_s / 1e-10, hcache, dg);
         return;
       }
       if (!conc) {

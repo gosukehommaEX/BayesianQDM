@@ -53,6 +53,15 @@
   function) by adaptive Gauss-Kronrod quadrature. The probabilities agree
   with an independent computation (to 1e-8 with an analysis after the
   enrollment and 1e-7 with one during it) and with simulation.
+* For the hazard ratio with a concurrent control group, many pairs of
+  thresholds evaluated together, as by `qdm_calibrate()`, are computed in
+  the same way: the distribution of the total observed time of the
+  treatment group and the density of that of the control group are
+  tabulated once for all pairs, and only the integral over the control
+  group is repeated for each pair (from 10 pairs, and from 50 pairs with an
+  analysis at an event). For 30 subjects per group this is several times
+  faster than computing each pair separately; the probabilities agree with
+  those of one pair at a time to about 1e-11.
 * When the operating characteristics are simulated, `qdm_oc()`,
   `qdm_compare()`, `qdm_calibrate()` and `qdm_find_n()` give the Monte
   Carlo standard errors `sqrt(p (1 - p) / nsim)` of the probabilities in

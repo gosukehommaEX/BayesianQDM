@@ -100,8 +100,9 @@
 #' posterior rate of the control hazard (hazard ratio). The probabilities
 #' are sums over the numbers of events of the probabilities of these sets,
 #' computed from the characteristic functions of the total observed times
-#' by numerical inversion (with a curve, the total observed time of the
-#' control group is integrated numerically against its density); with an
+#' by numerical inversion (with a curve, and for the hazard ratio when many
+#' pairs of thresholds are evaluated together, the total observed time of
+#' the control group is integrated numerically against its density); with an
 #' analysis at an event, the calendar time of that event is integrated
 #' numerically. They are exact up to a small numerical error and do not
 #' depend on \code{nsim} or \code{seed}. A probability of a

@@ -150,6 +150,28 @@ test_that("the milestone survival with a concurrent control agrees (R8)", {
   }
 })
 
+test_that("many pairs of thresholds give the same hazard ratio results", {
+  # Hazard ratio with a concurrent control: 10 or more pairs of thresholds
+  # are computed from tables of the total observed times (as for the
+  # milestone survival); they agree with the reference of design R3 and
+  # with pairs computed one at a time
+  r <- ref_exact_tte$R3
+  x <- oc_exact_tte(ref_design_exact_tte("R3"), r$scenarios[1L, ])$exact
+  g_go <- c(r$gamma_go, seq(0.05, 0.95, length.out = 10))
+  g_nogo <- c(r$gamma_nogo, seq(0.95, 0.05, length.out = 10))
+  m <- oc_exact_eval(x, g_go, g_nogo)
+  k <- seq_along(r$gamma_go)
+  for (p in c("go", "nogo", "both")) {
+    expect_abs_close(m[[p]][1L, k], r[[p]][1L, ], r$tol)
+  }
+  for (j in c(3L, 8L, 12L)) {
+    m1 <- oc_exact_eval(x, g_go[j], g_nogo[j])
+    for (p in c("go", "nogo", "both")) {
+      expect_abs_close(m[[p]][1L, j], m1[[p]][1L, 1L], 1e-9)
+    }
+  }
+})
+
 test_that("qdm_oc() computes the milestone survival with a concurrent control", {
   # approach = "exact" must be requested; the decision probabilities follow
   # from the probabilities of the criteria of design R7
