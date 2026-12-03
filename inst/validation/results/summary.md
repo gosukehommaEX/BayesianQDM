@@ -160,10 +160,12 @@ Exact: approach = "exact" (the default); simulated: approach = "simulation" with
 | Concurrent control, hazard ratio, gamma_go + gamma_nogo < 1 | 3 | 3 | 0 | 0.0051 | 0.37 |
 | Concurrent control, hazard ratio, analysis at an event | 3 | 3 | 0 | 0.0033 | 0.47 |
 | Concurrent control, hazard ratio, analysis at an event that may not occur | 3 | 3 | 0 | 0.0086 | 0.61 |
+| Concurrent control, milestone survival | 3 | 3 | 0 | 0.0023 | 0.28 |
+| Concurrent control, milestone survival, MAV 0.05, gamma_go + gamma_nogo < 1, analysis during the enrollment | 3 | 3 | 0 | 0.0030 | 0.23 |
 
 Exact: approach = "exact" (the default); simulated: approach = "simulation" with 20000 studies per scenario (three scenarios per design). A scenario is PASS if the probabilities of Go, NoGo, Gray and Miss differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact probability.
 
-Total: 858 checks, 552 PASS, 274 EXPLAINED, 0 FAIL, 32 INFO.
+Total: 864 checks, 558 PASS, 274 EXPLAINED, 0 FAIL, 32 INFO.
 
 Registered reasons:
 - `kang2026_mc`: the article computes the posterior predictive probability by Monte Carlo simulation. The difference is at most the probability of the outcomes whose exact predictive probability is within 0.01 of a threshold (plus 0.0005 for rounding), whose decisions Monte Carlo error can change.
@@ -183,6 +185,6 @@ Self-check: shifting the published Go probabilities of two continuous endpoints 
 Self-check: shifting the published continuous numbers by 0.05 gives FAIL in 31 of 31 rows other than INFO (PASS).
 Self-check: shifting the published probabilities of Huang et al. (2019) by 0.05 gives FAIL in 8 of 8 rows other than INFO (PASS).
 Self-check: shifting the exact probabilities of Go of one continuous endpoint by 0.05 gives FAIL in 66 of 66 scenarios (PASS).
-Self-check: shifting the exact probabilities of Go of one time-to-event endpoint by 0.05 gives FAIL in 27 of 27 scenarios (PASS).
+Self-check: shifting the exact probabilities of Go of one time-to-event endpoint by 0.05 gives FAIL in 33 of 33 scenarios (PASS).
 
 Details: `inst/validation/results/kang2026_binary.csv`, `inst/validation/results/kang2026_compare.csv`, `inst/validation/results/yamaguchi_binary2.csv`, `inst/validation/results/yamaguchi_continuous2.csv`, `inst/validation/results/continuous.csv`, `inst/validation/results/huang2019_table1.csv`, `inst/validation/results/exact_continuous.csv` and `inst/validation/results/exact_tte.csv`.
