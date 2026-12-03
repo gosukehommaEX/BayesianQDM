@@ -77,8 +77,13 @@ test_that("format.qdm_design() describes designs with two binary endpoints", {
                      paste("    External data: two binary endpoints, n = 6,",
                            "counts (00, 01, 10, 11) = (2, 1, 1, 2), a0 = 0.7")))
   expect_identical(f6[length(f6) - 1:0],
-                   c("Probabilities: Monte Carlo simulation (nMC = 20000)",
+                   c(paste("Probabilities: Monte Carlo simulation",
+                           "(nMC = 20000) raked to the exact marginal",
+                           "probabilities"),
                      "Operating characteristics: enumeration of all outcomes"))
+  f6m <- format(ref_design_bin2("B6", method = "MC"))
+  expect_identical(f6m[length(f6m) - 1L],
+                   "Probabilities: Monte Carlo simulation (nMC = 20000)")
   f1 <- format(ref_design_bin2("B1", enumerate = FALSE))
   expect_identical(f1[length(f1) - 1:0],
                    c("Probabilities: exact computation",

@@ -96,3 +96,16 @@ test_that("oc_sample_binary2() handles a fixed control", {
   res2 <- decide_binary2(des, data_binary2(x[5, ]), NULL)
   expect_equal(s2$p_go[5, 2], res2$prob_go, tolerance = 1e-12)
 })
+
+test_that("oc_sample_binary2() names the estimation of the probabilities", {
+  cr <- criterion_posterior(c(0.15, 0.15), c(0.1, 0.1), 0.3, 0.4)
+  des <- design_binary2(2, 2, dir_q(), dir_q(), cr, nMC = 100L)
+  expect_match(oc_sample_binary2(des, scen_bin2, 1L)$method,
+               paste("posterior probabilities by Monte Carlo simulation",
+                     "(nMC = 100) raked to the exact marginal probabilities"),
+               fixed = TRUE)
+  des_mc <- design_binary2(2, 2, dir_q(), dir_q(), cr, method = "MC",
+                           nMC = 100L)
+  expect_match(oc_sample_binary2(des_mc, scen_bin2, 1L)$method,
+               "by Monte Carlo simulation \\(nMC = 100\\)$")
+})

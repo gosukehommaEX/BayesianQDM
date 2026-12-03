@@ -71,3 +71,20 @@ test_that("qdm_computation() sets the approach of a continuous design", {
                      "design_binary2() does not have."),
                fixed = TRUE)
 })
+
+test_that("qdm_computation() sets the method of two binary endpoints", {
+  des <- ref_design_bin2("B5") |>
+    qdm_computation(method = "MC", nMC = 20000L) |>
+    qdm_build()
+  expect_identical(des, ref_design_bin2("B5", method = "MC"))
+  for (style in c("pipe", "design")) {
+    code <- show_code(des, style = style, name = NULL)
+    expect_match(paste(code, collapse = "\n"), "method = \"MC\"",
+                 fixed = TRUE)
+    expect_identical(eval(parse(text = code)), des)
+  }
+  # The default method is not written
+  expect_false(grepl("method", paste(show_code(ref_design_bin2("B5"),
+                                               name = NULL),
+                                     collapse = "\n")))
+})

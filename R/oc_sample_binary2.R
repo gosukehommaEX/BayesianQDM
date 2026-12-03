@@ -46,8 +46,8 @@ oc_sample_binary2 <- function(design, scenarios, nsim) {
                     paste(which(bad), collapse = ", ")), call. = FALSE)
   }
   prob_label <- if (binary2_uses_mc(crit)) {
-    sprintf("posterior probabilities by Monte Carlo simulation (nMC = %d)",
-            design$nMC)
+    mc <- if (identical(design$method, "raking")) "raking" else "MC"
+    paste("posterior probabilities by", method_label(mc, design$nMC))
   } else if (crit$type == "posterior") {
     "posterior probabilities by numerical integration, one endpoint at a time"
   } else {
@@ -95,7 +95,7 @@ oc_sample_binary2 <- function(design, scenarios, nsim) {
                              rep(seq_len(n_t), times = n_c),
                              rep(seq_len(n_c), each = n_t),
                              c(sets$go, sets$nogo), design$nMC,
-                             fixed = design$fixed_c)
+                             fixed = design$fixed_c, method = design$method)
     s <- split_sets(p, n_go, dim = c(n_t, n_c))
     return(list(p_go = s$go, p_nogo = s$nogo, per_scenario = FALSE,
                 weights_t = w_t, weights_c = w_c,
@@ -141,7 +141,7 @@ oc_sample_binary2 <- function(design, scenarios, nsim) {
   }
   p <- region_prob_binary2(crit, alpha_t, alpha_c, pair[, 1L], pair[, 2L],
                            c(sets$go, sets$nogo), design$nMC,
-                           fixed = design$fixed_c)
+                           fixed = design$fixed_c, method = design$method)
   idx <- match(paste(it, ic), paste(pair[, 1L], pair[, 2L]))
   full <- matrix(NA_real_, nsim * n_scen, ncol(p))
   full[ok, ] <- p[idx, , drop = FALSE]

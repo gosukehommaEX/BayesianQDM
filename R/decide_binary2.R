@@ -44,7 +44,8 @@ decide_binary2 <- function(design, data_t, data_c) {
   sets <- region_sets(crit)
   p <- region_prob_binary2(crit, alpha_t, alpha_c, 1L, 1L,
                            c(as.list(seq_len(n_regions)), sets$go,
-                             sets$nogo), design$nMC, fixed = design$fixed_c)
+                             sets$nogo), design$nMC, fixed = design$fixed_c,
+                           method = design$method)
   n_go <- length(sets$go)
   list(prob_go = p[1L, n_regions + seq_len(n_go)],
        prob_nogo = p[1L, n_regions + n_go + seq_len(n_go)],

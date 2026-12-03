@@ -22,10 +22,22 @@
 // With a fixed control (no control distributions), the marginal response
 // rates of the control group are the fixed values, and only the treatment
 // distributions are drawn.
+//
+// With the exact probabilities of the three bands of each endpoint (band1
+// and band2, given for each pair by row1 and row2), the counts of the nine
+// regions of each pair are raked to them: the 3 x 3 table of the counts
+// (rows: bands of endpoint 1, columns: bands of endpoint 2) plus
+// kRakeAdd r_i c_j is divided by nMC + kRakeAdd and fitted to the row
+// probabilities r and the column probabilities c by iterative proportional
+// fitting, and the probability of a union is the sum of its fitted cells.
+// The added counts, a fraction kRakeAdd / (nMC + kRakeAdd) of the draws,
+// make every cell with r_i c_j > 0 positive, so the fit exists even when the
+// zero cells of the counts would not allow it.
 
 #include <Rcpp.h>
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace {
@@ -50,6 +62,59 @@ inline int band(double theta, double tv, double mav) {
   return 2 - static_cast<int>(theta > mav) - static_cast<int>(theta > tv);
 }
 
+// Raking: counts added to each cell (in units of draws, times r_i c_j), the
+// tolerance on the row sums and the largest number of iterations.
+const double kRakeAdd = 0.5;
+const double kRakeTol = 1e-12;
+const int kRakeMaxIter = 100000;
+
+// Rakes the 3 x 3 table of counts count[0..8] (row-major, total n) to the
+// row probabilities r_in and the column probabilities c_in, which are first
+// divided by their sums; the fitted table is written to p[0..8]. Rows and
+// columns are scaled in turn until the row sums differ from r by less than
+// kRakeTol (the column sums then equal c).
+void rake_table(const double *count, double n, const double *r_in,
+                const double *c_in, double *p) {
+  double r[3];
+  double c[3];
+  const double sr = r_in[0] + r_in[1] + r_in[2];
+  const double sc = c_in[0] + c_in[1] + c_in[2];
+  for (int k = 0; k < 3; ++k) {
+    r[k] = r_in[k] / sr;
+    c[k] = c_in[k] / sc;
+  }
+  for (int i = 0; i < 3; ++i) {
+    for (int j = 0; j < 3; ++j) {
+      p[3 * i + j] = (count[3 * i + j] + kRakeAdd * r[i] * c[j]) /
+        (n + kRakeAdd);
+    }
+  }
+  for (int it = 0; it < kRakeMaxIter; ++it) {
+    for (int i = 0; i < 3; ++i) {
+      const double s = p[3 * i] + p[3 * i + 1] + p[3 * i + 2];
+      const double f = s > 0.0 ? r[i] / s : 0.0;
+      for (int j = 0; j < 3; ++j) {
+        p[3 * i + j] *= f;
+      }
+    }
+    for (int j = 0; j < 3; ++j) {
+      const double s = p[j] + p[3 + j] + p[6 + j];
+      const double f = s > 0.0 ? c[j] / s : 0.0;
+      for (int i = 0; i < 3; ++i) {
+        p[3 * i + j] *= f;
+      }
+    }
+    double err = 0.0;
+    for (int i = 0; i < 3; ++i) {
+      err = std::max(err, std::fabs(p[3 * i] + p[3 * i + 1] + p[3 * i + 2] -
+                                    r[i]));
+    }
+    if (err < kRakeTol) {
+      break;
+    }
+  }
+}
+
 }  // namespace
 
 // alpha_t, alpha_c: Dirichlet parameters, one row per distribution.
@@ -59,6 +124,11 @@ inline int band(double theta, double tv, double mav) {
 //   r + 1 belongs to the union.
 // value_c: marginal response rates of a fixed control, used when alpha_c has
 //   no rows (pair_c is then not used).
+// band1, band2: exact probabilities of the bands (above the TV, between the
+//   MAV and the TV, at most the MAV) of endpoints 1 and 2, one row per
+//   distinct pair of marginal distributions; with no rows, the counts are
+//   not raked.
+// row1, row2: 0-based rows of band1 and band2 of each pair.
 // Returns the estimated probabilities, one row per pair and one column per
 // union.
 // [[Rcpp::export]]
@@ -70,7 +140,11 @@ Rcpp::NumericMatrix cpp_post_regions_binary2(Rcpp::NumericMatrix alpha_t,
                                              Rcpp::NumericVector mav,
                                              Rcpp::IntegerVector masks,
                                              int nMC,
-                                             Rcpp::NumericVector value_c) {
+                                             Rcpp::NumericVector value_c,
+                                             Rcpp::NumericMatrix band1,
+                                             Rcpp::NumericMatrix band2,
+                                             Rcpp::IntegerVector row1,
+                                             Rcpp::IntegerVector row2) {
   const int n_t = alpha_t.nrow();
   const int n_c = alpha_c.nrow();
   const bool fixed = n_c == 0;
@@ -78,6 +152,9 @@ Rcpp::NumericMatrix cpp_post_regions_binary2(Rcpp::NumericMatrix alpha_t,
   const double vc2 = fixed ? value_c[1] : 0.0;
   const int n_pair = static_cast<int>(pair_t.size());
   const int n_mask = static_cast<int>(masks.size());
+  const bool rake = band1.nrow() > 0;
+  // Columns of the counts: the unions, or the nine regions to be raked
+  const int n_col = rake ? 9 : n_mask;
   // Parameters stored row by row for fast access
   std::vector<double> a_t(4 * static_cast<std::size_t>(n_t));
   std::vector<double> a_c(4 * static_cast<std::size_t>(n_c));
@@ -91,9 +168,14 @@ Rcpp::NumericMatrix cpp_post_regions_binary2(Rcpp::NumericMatrix alpha_t,
       a_c[4 * static_cast<std::size_t>(j) + k] = alpha_c(j, k);
     }
   }
-  // For each region, the unions that contain it
+  // For each region, the columns of the counts that contain it: the unions
+  // that contain it, or the region itself
   std::vector<std::vector<int> > in_mask(9);
   for (int r = 0; r < 9; ++r) {
+    if (rake) {
+      in_mask[r].push_back(r);
+      continue;
+    }
     for (int m = 0; m < n_mask; ++m) {
       if ((masks[m] >> r) & 1) {
         in_mask[r].push_back(m);
@@ -107,8 +189,8 @@ Rcpp::NumericMatrix cpp_post_regions_binary2(Rcpp::NumericMatrix alpha_t,
   std::vector<double> pt2(static_cast<std::size_t>(n_t) * block);
   std::vector<double> pc1(static_cast<std::size_t>(n_c) * block);
   std::vector<double> pc2(static_cast<std::size_t>(n_c) * block);
-  // Counts by pair (row) and union (column)
-  std::vector<int> count(static_cast<std::size_t>(n_pair) * n_mask, 0);
+  // Counts by pair (row) and union or region (column)
+  std::vector<int> count(static_cast<std::size_t>(n_pair) * n_col, 0);
   const double tv1 = tv[0];
   const double tv2 = tv[1];
   const double mav1 = mav[0];
@@ -142,7 +224,7 @@ Rcpp::NumericMatrix cpp_post_regions_binary2(Rcpp::NumericMatrix alpha_t,
                  band(pt2[i + b] - pc2[j + b], tv2, mav2)];
         }
       }
-      int *cnt = &count[static_cast<std::size_t>(p) * n_mask];
+      int *cnt = &count[static_cast<std::size_t>(p) * n_col];
       for (int r = 0; r < 9; ++r) {
         const std::vector<int> &ms = in_mask[r];
         for (std::size_t q = 0; q < ms.size(); ++q) {
@@ -153,10 +235,78 @@ Rcpp::NumericMatrix cpp_post_regions_binary2(Rcpp::NumericMatrix alpha_t,
     Rcpp::checkUserInterrupt();
   }
   Rcpp::NumericMatrix out(n_pair, n_mask);
-  for (int m = 0; m < n_mask; ++m) {
-    for (int p = 0; p < n_pair; ++p) {
-      out(p, m) = static_cast<double>(
-        count[static_cast<std::size_t>(p) * n_mask + m]) / nMC;
+  if (!rake) {
+    for (int m = 0; m < n_mask; ++m) {
+      for (int p = 0; p < n_pair; ++p) {
+        out(p, m) = static_cast<double>(
+          count[static_cast<std::size_t>(p) * n_mask + m]) / nMC;
+      }
+    }
+    return out;
+  }
+  // Band probabilities stored row by row
+  std::vector<double> b1(3 * static_cast<std::size_t>(band1.nrow()));
+  std::vector<double> b2(3 * static_cast<std::size_t>(band2.nrow()));
+  for (int k = 0; k < band1.nrow(); ++k) {
+    for (int j = 0; j < 3; ++j) {
+      b1[3 * static_cast<std::size_t>(k) + j] = band1(k, j);
+    }
+  }
+  for (int k = 0; k < band2.nrow(); ++k) {
+    for (int j = 0; j < 3; ++j) {
+      b2[3 * static_cast<std::size_t>(k) + j] = band2(k, j);
+    }
+  }
+  for (int p = 0; p < n_pair; ++p) {
+    const int *cnt = &count[static_cast<std::size_t>(p) * 9];
+    double c9[9];
+    double fit[9];
+    for (int r = 0; r < 9; ++r) {
+      c9[r] = static_cast<double>(cnt[r]);
+    }
+    rake_table(c9, static_cast<double>(nMC),
+               &b1[3 * static_cast<std::size_t>(row1[p])],
+               &b2[3 * static_cast<std::size_t>(row2[p])], fit);
+    for (int m = 0; m < n_mask; ++m) {
+      double s = 0.0;
+      for (int r = 0; r < 9; ++r) {
+        if ((masks[m] >> r) & 1) {
+          s += fit[r];
+        }
+      }
+      out(p, m) = s;
+    }
+    if (p % 10000 == 9999) {
+      Rcpp::checkUserInterrupt();
+    }
+  }
+  return out;
+}
+
+// Raked 3 x 3 table, for the tests: counts (rows: bands of endpoint 1,
+// columns: bands of endpoint 2) raked to the row probabilities r and the
+// column probabilities c, as for each pair of cpp_post_regions_binary2(),
+// with nMC the sum of the counts.
+// [[Rcpp::export]]
+Rcpp::NumericMatrix cpp_rake_binary2(Rcpp::NumericMatrix counts,
+                                     Rcpp::NumericVector r,
+                                     Rcpp::NumericVector c) {
+  double c9[9];
+  double fit[9];
+  double n = 0.0;
+  for (int i = 0; i < 3; ++i) {
+    for (int j = 0; j < 3; ++j) {
+      c9[3 * i + j] = counts(i, j);
+      n += counts(i, j);
+    }
+  }
+  const double rr[3] = {r[0], r[1], r[2]};
+  const double cc[3] = {c[0], c[1], c[2]};
+  rake_table(c9, n, rr, cc, fit);
+  Rcpp::NumericMatrix out(3, 3);
+  for (int i = 0; i < 3; ++i) {
+    for (int j = 0; j < 3; ++j) {
+      out(i, j) = fit[3 * i + j];
     }
   }
   return out;

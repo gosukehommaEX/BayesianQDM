@@ -28,9 +28,9 @@ Each table is computed by one call of qdm_compare() with the four sample sizes (
 
 | Table | Checks | PASS | EXPLAINED | FAIL | Not evaluable (NE) | Largest difference | Largest sensitivity |
 |---|---|---|---|---|---|---|---|
-| Table 3 | 48 | 2 | 46 | 0 | 2 | 0.0094 | 0.0738 |
-| Supplemental Table S1 | 48 | 3 | 45 | 0 | 3 | 0.0183 | 0.0749 |
-| Supplemental Table S2 | 48 | 3 | 45 | 0 | 3 | 0.0087 | 0.0604 |
+| Table 3 | 48 | 2 | 46 | 0 | 2 | 0.0109 | 0.0723 |
+| Supplemental Table S1 | 48 | 3 | 45 | 0 | 3 | 0.0183 | 0.0658 |
+| Supplemental Table S2 | 48 | 3 | 45 | 0 | 3 | 0.0121 | 0.0639 |
 
 One check per scenario (largest difference of Go, Gray and NoGo). The scenarios that the article reports as not evaluable (NE) are PASS when the probabilities of BayesianQDM are NA (correlation outside the feasible range).
 Largest probability of a Miss decision: 2.59e-05.

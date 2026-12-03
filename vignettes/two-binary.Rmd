@@ -64,7 +64,11 @@ from the Dirichlet posterior distributions. Probabilities of events on one
 endpoint, which are all that `rule = "and"` and `rule = "or"` need, are
 differences of Beta variables (the response rate of an endpoint has a Beta
 distribution under a Dirichlet distribution) and are computed exactly,
-without the draws. The predictive probabilities are computed exactly from
+without the draws. By default (`method = "raking"` in `design_binary2()`),
+the proportions of the draws in the nine regions are then adjusted to these
+exact probabilities by iterative proportional fitting, which reduces their
+Monte Carlo error; `method = "MC"` uses the proportions themselves. The
+predictive probabilities are computed exactly from
 the joint distribution of the numbers of future responders on the two
 endpoints.
 

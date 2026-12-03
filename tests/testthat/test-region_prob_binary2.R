@@ -136,7 +136,7 @@ test_that("region_prob_binary2() handles a fixed control", {
   expect_equal(sum(p2[1L, ]), 1)
   set.seed(3)
   p3 <- region_prob_binary2(cp, a, NULL, 1L, NULL, list(1L), 20000L,
-                            fixed = c(0, 0))
+                            fixed = c(0, 0), method = "MC")
   set.seed(3)
   g <- matrix(stats::rgamma(4 * 20000, rep(a[1L, ], 20000)), ncol = 4,
               byrow = TRUE)
@@ -204,4 +204,127 @@ test_that("region_prob_binary2() reflects both endpoints in posterior probabilit
   f2 <- region_prob_binary2(ref2, alpha_a1[, c(2, 1, 4, 3)], NULL, 1:2,
                             NULL, as.list(1:9), 500L, fixed = c(0.3, 0.6))
   expect_identical(f1, f2)
+})
+
+# References for the raked estimates: Python_reference/ref_binary2_joint.py.
+# J1 and J2: Monte Carlo simulation with 1e8 draws, with the control rate of
+# endpoint 1 integrated exactly (se: their standard errors); J3: exact, by
+# double integration (fixed control of design BF2). sd: standard deviation
+# of one draw of the raked estimate (0.4 to 0.9 times that of a proportion).
+ref_joint <- list(
+  J1 = list(t = c(2, 1, 3, 4), c = c(4, 2, 3, 1),
+            ref = c(0.429989629109679, 0.0680484425546967, 0.239462255562158,
+                    0.0397891663981142, 0.00690868528303318, 0.0251016997273433,
+                    0.10122599600128, 0.0182618733144547, 0.0712122520492404),
+            se = c(3.94911565974988e-05, 1.59534522669064e-05,
+                   3.41297975320681e-05, 4.55545807290961e-06,
+                   2.40300686940117e-06, 4.30144706226565e-06,
+                   1.67152596600612e-05, 6.76234904151287e-06,
+                   1.62456499937657e-05),
+            sd = c(0.218687711016092, 0.128946226892987, 0.210376211290666,
+                   0.12826642820795, 0.0760436526029428, 0.12299874838065,
+                   0.195610787658954, 0.115259607952916, 0.188876746245884)),
+  J2 = list(t = c(2, 3, 0, 5), c = c(2, 6, 1, 1),
+            ref = c(0.284881888738057, 0.0843110999276176, 0.375977599553624,
+                    0.0248793554275745, 0.00739974416634312, 0.0417178169795085,
+                    0.0618045385920658, 0.0171307111408451, 0.101897245474365),
+            se = c(3.78282460566674e-05, 1.72530089514491e-05,
+                   3.64967329190042e-05, 4.23917623504402e-06,
+                   2.58947608200199e-06, 5.77369472600782e-06,
+                   1.26512083555158e-05, 5.77632543073066e-06,
+                   1.89838310404067e-05),
+            sd = c(0.207693553846748, 0.130745574716468, 0.216554895866061,
+                   0.123867122749718, 0.0787516481823508, 0.129876638431666,
+                   0.183212131453632, 0.114127714347186, 0.191129026953033)),
+  J3 = list(t = c(2, 1, 3, 4), fixed = c(0.35, 0.3),
+            ref = c(0.396289172427082, 0.285776830473954, 0.0528594765924535,
+                    0.0948750365349849, 0.114275107001678, 0.0285566731336765,
+                    0.00883579103793333, 0.0121222747868637,
+                    0.00640963801137406),
+            se = 0,
+            sd = c(0.216178463295141, 0.217699601435567, 0.136388564659448,
+                   0.209133606507605, 0.21077719281588, 0.130870954401829,
+                   0.0763027814759452, 0.0807425138288578, 0.0678422307280221))
+)
+
+test_that("region_prob_binary2() rakes the draws to the exact probabilities", {
+  n_mc <- 200000L
+  cr <- criterion_posterior(c(0.15, 0.15), c(0.1, 0.1), 0.5, 0.5)
+  cf <- criterion_posterior(c(0.25, 0.2), c(0.05, 0), 0.5, 0.5)
+  for (nm in names(ref_joint)) {
+    cs <- ref_joint[[nm]]
+    set.seed(31)
+    p <- if (is.null(cs$fixed)) {
+      region_prob_binary2(cr, matrix(cs$t + 0.25, 1L),
+                          matrix(cs$c + 0.25, 1L), 1L, 1L, as.list(1:9),
+                          n_mc)
+    } else {
+      region_prob_binary2(cf, matrix(cs$t + 0.25, 1L), NULL, 1L, NULL,
+                          as.list(1:9), n_mc, fixed = cs$fixed)
+    }
+    tol <- 4.5 * sqrt(cs$sd^2 / n_mc + cs$se^2)
+    expect_true(all(abs(p[1L, ] - cs$ref) <= tol), info = nm)
+  }
+})
+
+test_that("region_prob_binary2() makes the regions add up to the exact bands", {
+  # Beta parameters of the marginal response rates of endpoints 1 and 2
+  m1 <- function(x) c(x[3] + x[4], x[1] + x[2])
+  m2 <- function(x) c(x[2] + x[4], x[1] + x[3])
+  # Probabilities of theta above the TV, between the MAV and the TV, and at
+  # most the MAV
+  bands <- function(tv, mav, at, ac) {
+    lo <- function(q) pbetadiff(q, at[1], at[2], ac[1], ac[2])
+    c(pbetadiff(tv, at[1], at[2], ac[1], ac[2], lower.tail = FALSE),
+      lo(tv) - lo(mav), lo(mav))
+  }
+  a <- alpha_a1[1L, ]
+  b <- alpha_a1[2L, ]
+  cr <- criterion_posterior(c(0.15, 0.2), c(0.1, -0.05), 0.5, 0.5)
+  set.seed(4)
+  p <- region_prob_binary2(cr, alpha_a1[1L, , drop = FALSE],
+                           alpha_a1[2L, , drop = FALSE], 1L, 1L,
+                           as.list(1:9), 1000L)
+  tab <- matrix(p[1L, ], 3L, byrow = TRUE)
+  expect_equal(rowSums(tab), bands(0.15, 0.1, m1(a), m1(b)),
+               tolerance = 1e-10)
+  expect_equal(colSums(tab), bands(0.2, -0.05, m2(a), m2(b)),
+               tolerance = 1e-10)
+  # Unions are sums of the raked regions of the same draws
+  set.seed(4)
+  u <- region_prob_binary2(cr, alpha_a1[1L, , drop = FALSE],
+                           alpha_a1[2L, , drop = FALSE], 1L, 1L,
+                           list(1L, c(1L, 2L, 5L), 1:9), 1000L)
+  expect_equal(u[1L, ], c(p[1L, 1L], sum(p[1L, c(1L, 2L, 5L)]), 1),
+               tolerance = 1e-12)
+  # method = "MC": proportions of the same draws
+  set.seed(4)
+  pm <- region_prob_binary2(cr, alpha_a1[1L, , drop = FALSE],
+                            alpha_a1[2L, , drop = FALSE], 1L, 1L,
+                            as.list(1:9), 1000L, method = "MC")
+  expect_equal(pm * 1000, round(pm * 1000), tolerance = 1e-12)
+  expect_gt(max(abs(pm - p)), 0)
+  # Smaller effects favorable on endpoint 1: band 1 is theta1 < -0.15
+  cl <- criterion_posterior(c(-0.15, 0.2), c(-0.1, -0.05), 0.5, 0.5,
+                            direction = c("less", "greater"))
+  set.seed(5)
+  pl <- region_prob_binary2(cl, alpha_a1[1L, , drop = FALSE],
+                            alpha_a1[2L, , drop = FALSE], 1L, 1L,
+                            as.list(1:9), 1000L)
+  lo1 <- function(q) pbetadiff(q, m1(a)[1], m1(a)[2], m1(b)[1], m1(b)[2])
+  expect_equal(rowSums(matrix(pl[1L, ], 3L, byrow = TRUE)),
+               c(lo1(-0.15), lo1(-0.1) - lo1(-0.15), 1 - lo1(-0.1)),
+               tolerance = 1e-9)
+  # Fixed control: Beta distribution functions of the treatment rates
+  set.seed(6)
+  pf <- region_prob_binary2(cr, alpha_a1[1L, , drop = FALSE], NULL, 1L,
+                            NULL, as.list(1:9), 1000L, fixed = c(0.3, 0.4))
+  tf <- matrix(pf[1L, ], 3L, byrow = TRUE)
+  pb <- function(x, q) stats::pbeta(q, x[1], x[2])
+  expect_equal(rowSums(tf), c(1 - pb(m1(a), 0.45),
+                              pb(m1(a), 0.45) - pb(m1(a), 0.4),
+                              pb(m1(a), 0.4)), tolerance = 1e-10)
+  expect_equal(colSums(tf), c(1 - pb(m2(a), 0.6),
+                              pb(m2(a), 0.6) - pb(m2(a), 0.35),
+                              pb(m2(a), 0.35)), tolerance = 1e-10)
 })

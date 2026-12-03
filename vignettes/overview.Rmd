@@ -266,7 +266,7 @@ plot(qdm_decide(des, data_t = data_binary(12, 9),
 |---|---|---|---|---|
 | One binary | `design_binary()` | Beta-binomial | Numerical integration (posterior), exact sum (predictive) | Exact enumeration |
 | One continuous | `design_continuous()` | Normal-Inverse-chi-squared or vague | Numerical integration (`"NI"`), moment matching (`"MM"`) or Monte Carlo (`"MC"`) | Numerical integration without simulation (`approach = "exact"`, the default) or simulation of `nsim` studies |
-| Two binary | `design_binary2()` | Dirichlet-multinomial | Monte Carlo with `nMC` draws (posterior, unions of regions), numerical integration (posterior, one endpoint at a time), exact sum (predictive) | Exact enumeration or simulation |
+| Two binary | `design_binary2()` | Dirichlet-multinomial | Monte Carlo with `nMC` draws, raked to the exact probabilities of each endpoint (`"raking"`) or not (`"MC"`) (posterior, unions of regions), numerical integration (posterior, one endpoint at a time), exact sum (predictive) | Exact enumeration or simulation |
 | Two continuous | `design_continuous2()` | Normal-Inverse-Wishart or vague | Moment matching (`"MM"`) or Monte Carlo (`"MC"`) | Simulation of `nsim` studies |
 | One time-to-event | `design_tte()` | Exponential with Gamma prior (milestone survival or hazard ratio) | Numerical integration or F distribution (posterior), simulation of `nMC` future studies (predictive) | Numerical integration without simulation (posterior criterion, `approach = "exact"`, the default except for the milestone survival with a concurrent control, where it must be requested) or simulation of `nsim` studies |
 

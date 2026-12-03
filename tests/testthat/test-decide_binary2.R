@@ -61,3 +61,27 @@ test_that("decide_binary2() handles a fixed control", {
   expect_equal(res2$prob_go, res2$prob_regions[[1]])
   expect_equal(res2$prob_nogo, res2$prob_regions[[9]])
 })
+
+test_that("decide_binary2() rakes the probabilities of the nine regions", {
+  d_t <- data_binary2(c(2, 1, 3, 4))
+  d_c <- data_binary2(c(4, 2, 3, 1))
+  set.seed(2)
+  res <- decide_binary2(ref_design_bin2("B5", nMC = 1000L), d_t, d_c)
+  tab <- matrix(res$prob_regions, 3L, byrow = TRUE)
+  # Endpoint 1: Beta(7.5, 3.5) - Beta(4.5, 6.5); endpoint 2: Beta(5.5, 5.5)
+  # - Beta(3.5, 7.5); TV 0.15 and MAV 0.1 on both
+  lo1 <- function(q) pbetadiff(q, 7.5, 3.5, 4.5, 6.5)
+  lo2 <- function(q) pbetadiff(q, 5.5, 5.5, 3.5, 7.5)
+  expect_equal(rowSums(tab), c(1 - lo1(0.15), lo1(0.15) - lo1(0.1), lo1(0.1)),
+               tolerance = 1e-9)
+  expect_equal(colSums(tab), c(1 - lo2(0.15), lo2(0.15) - lo2(0.1), lo2(0.1)),
+               tolerance = 1e-9)
+  expect_identical(res$prob_go, res$prob_regions[["R1"]])
+  expect_identical(res$prob_nogo, res$prob_regions[["R9"]])
+  # method = "MC": proportions of the draws
+  set.seed(2)
+  res_mc <- decide_binary2(ref_design_bin2("B5", nMC = 1000L, method = "MC"),
+                           d_t, d_c)
+  expect_equal(res_mc$prob_regions * 1000, round(res_mc$prob_regions * 1000),
+               tolerance = 1e-12)
+})

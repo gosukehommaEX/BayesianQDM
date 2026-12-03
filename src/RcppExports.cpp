@@ -159,8 +159,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // cpp_post_regions_binary2
-Rcpp::NumericMatrix cpp_post_regions_binary2(Rcpp::NumericMatrix alpha_t, Rcpp::NumericMatrix alpha_c, Rcpp::IntegerVector pair_t, Rcpp::IntegerVector pair_c, Rcpp::NumericVector tv, Rcpp::NumericVector mav, Rcpp::IntegerVector masks, int nMC, Rcpp::NumericVector value_c);
-RcppExport SEXP _BayesianQDM_cpp_post_regions_binary2(SEXP alpha_tSEXP, SEXP alpha_cSEXP, SEXP pair_tSEXP, SEXP pair_cSEXP, SEXP tvSEXP, SEXP mavSEXP, SEXP masksSEXP, SEXP nMCSEXP, SEXP value_cSEXP) {
+Rcpp::NumericMatrix cpp_post_regions_binary2(Rcpp::NumericMatrix alpha_t, Rcpp::NumericMatrix alpha_c, Rcpp::IntegerVector pair_t, Rcpp::IntegerVector pair_c, Rcpp::NumericVector tv, Rcpp::NumericVector mav, Rcpp::IntegerVector masks, int nMC, Rcpp::NumericVector value_c, Rcpp::NumericMatrix band1, Rcpp::NumericMatrix band2, Rcpp::IntegerVector row1, Rcpp::IntegerVector row2);
+RcppExport SEXP _BayesianQDM_cpp_post_regions_binary2(SEXP alpha_tSEXP, SEXP alpha_cSEXP, SEXP pair_tSEXP, SEXP pair_cSEXP, SEXP tvSEXP, SEXP mavSEXP, SEXP masksSEXP, SEXP nMCSEXP, SEXP value_cSEXP, SEXP band1SEXP, SEXP band2SEXP, SEXP row1SEXP, SEXP row2SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -173,7 +173,24 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type masks(masksSEXP);
     Rcpp::traits::input_parameter< int >::type nMC(nMCSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type value_c(value_cSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_post_regions_binary2(alpha_t, alpha_c, pair_t, pair_c, tv, mav, masks, nMC, value_c));
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type band1(band1SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type band2(band2SEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type row1(row1SEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type row2(row2SEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_post_regions_binary2(alpha_t, alpha_c, pair_t, pair_c, tv, mav, masks, nMC, value_c, band1, band2, row1, row2));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_rake_binary2
+Rcpp::NumericMatrix cpp_rake_binary2(Rcpp::NumericMatrix counts, Rcpp::NumericVector r, Rcpp::NumericVector c);
+RcppExport SEXP _BayesianQDM_cpp_rake_binary2(SEXP countsSEXP, SEXP rSEXP, SEXP cSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type counts(countsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type r(rSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type c(cSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_rake_binary2(counts, r, c));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -294,7 +311,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_BayesianQDM_cpp_ptdiff_mc_upper", (DL_FUNC) &_BayesianQDM_cpp_ptdiff_mc_upper, 8},
     {"_BayesianQDM_cpp_ptdiff_mc_regions", (DL_FUNC) &_BayesianQDM_cpp_ptdiff_mc_regions, 9},
     {"_BayesianQDM_cpp_ptdiff_ni_upper", (DL_FUNC) &_BayesianQDM_cpp_ptdiff_ni_upper, 7},
-    {"_BayesianQDM_cpp_post_regions_binary2", (DL_FUNC) &_BayesianQDM_cpp_post_regions_binary2, 9},
+    {"_BayesianQDM_cpp_post_regions_binary2", (DL_FUNC) &_BayesianQDM_cpp_post_regions_binary2, 13},
+    {"_BayesianQDM_cpp_rake_binary2", (DL_FUNC) &_BayesianQDM_cpp_rake_binary2, 3},
     {"_BayesianQDM_cpp_pred_regions_binary2", (DL_FUNC) &_BayesianQDM_cpp_pred_regions_binary2, 9},
     {"_BayesianQDM_cpp_regions_continuous2_mm", (DL_FUNC) &_BayesianQDM_cpp_regions_continuous2_mm, 9},
     {"_BayesianQDM_cpp_regions_continuous2_mc", (DL_FUNC) &_BayesianQDM_cpp_regions_continuous2_mc, 10},

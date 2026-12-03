@@ -8,7 +8,10 @@
 #' probabilities of sets that are events on one endpoint (see
 #' \code{marginal_event()}) are computed exactly from the Beta marginal
 #' distributions instead (\code{marginal_prob_binary2()}), without
-#' Monte Carlo draws.
+#' Monte Carlo draws. With \code{method = "raking"}, the counts of the draws
+#' in the nine regions of each pair are raked to the exact probabilities of
+#' the three bands of each endpoint (\code{marginal_bands_binary2()}; see
+#' \code{src/regions_binary2_post.cpp}).
 #'
 #' For an endpoint with \code{direction = "less"}, the probabilities are
 #' those of the reflected problem (see \code{reflect_criterion()}): the
@@ -27,12 +30,15 @@
 #' @param nMC Number of Monte Carlo draws (posterior criteria).
 #' @param fixed Fixed control response rates of the two endpoints, or
 #'   \code{NULL}.
+#' @param method \code{"raking"} or \code{"MC"} (posterior criteria; see
+#'   \code{design_binary2()}).
 #'
 #' @return A numeric matrix with one row per pair and one column per element
 #'   of \code{sets}.
 #' @noRd
 region_prob_binary2 <- function(criterion, alpha_t, alpha_c, pair_t, pair_c,
-                                sets, nMC, fixed = NULL) {
+                                sets, nMC, fixed = NULL,
+                                method = "raking") {
   r <- reflect_criterion(criterion)
   if (any(r$flip)) {
     # Cells 00, 01, 10, 11 with the first (second) digit complemented
@@ -69,6 +75,18 @@ region_prob_binary2 <- function(criterion, alpha_t, alpha_c, pair_t, pair_c,
     }
   }
   masks <- vapply(sets[!exact], region_mask, integer(1))
+  # Exact probabilities of the bands of both endpoints for raking (without
+  # rows, the counts are not raked)
+  band <- list(matrix(0, 0L, 3L), matrix(0, 0L, 3L))
+  row <- list(integer(0), integer(0))
+  if (criterion$type == "posterior" && identical(method, "raking")) {
+    for (e in 1:2) {
+      b <- marginal_bands_binary2(e, criterion, alpha_t, alpha_c, pair_t,
+                                  pair_c, fixed)
+      band[[e]] <- b$prob
+      row[[e]] <- as.integer(b$row) - 1L
+    }
+  }
   value_c <- c(0, 0)
   if (!is.null(fixed)) {
     # A control matrix without rows makes the C++ code use the fixed values
@@ -84,7 +102,8 @@ region_prob_binary2 <- function(criterion, alpha_t, alpha_c, pair_t, pair_c,
     cpp_post_regions_binary2(alpha_t, alpha_c, pair_t, pair_c,
                              as.numeric(criterion$theta_tv),
                              as.numeric(criterion$theta_mav), masks,
-                             as.integer(nMC), value_c)
+                             as.integer(nMC), value_c, band[[1L]],
+                             band[[2L]], row[[1L]], row[[2L]])
   } else {
     cpp_pred_regions_binary2(alpha_t, alpha_c, pair_t, pair_c,
                              criterion$m_t, criterion$m_c,

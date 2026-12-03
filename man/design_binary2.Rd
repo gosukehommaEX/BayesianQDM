@@ -14,6 +14,7 @@ design_binary2(
   external_c = NULL,
   hypothetical_c = NULL,
   fixed_c = NULL,
+  method = c("raking", "MC"),
   nMC = 10000L,
   enumerate = TRUE
 )
@@ -46,6 +47,12 @@ groups, created by \code{\link{borrow}} with
 \item{fixed_c}{Fixed control response rates of endpoints 1 and 2, a numeric
 vector of length 2 with values from 0 to 1, or \code{NULL}. It can be
 used only when \code{n_c = 0}.}
+
+\item{method}{Estimation of the posterior probabilities of unions of
+regions that are not events on one endpoint (see \code{nMC}):
+\code{"raking"} (the default; proportions of the draws raked to the
+exact probabilities of events on each endpoint) or \code{"MC"}
+(proportions of the draws). Not used for predictive criteria.}
 
 \item{nMC}{Number of Monte Carlo draws for posterior probabilities of
 unions of regions that are not events on one endpoint (posterior
@@ -104,7 +111,25 @@ equal to it; \code{m_c} is not used).
 
 The posterior probabilities of the regions (posterior criteria) are
 estimated by Monte Carlo simulation with \code{nMC} draws from the
-Dirichlet posterior distributions. The posterior predictive probabilities
+Dirichlet posterior distributions. With \code{method = "raking"} (the
+default), the proportions of the draws in the nine regions are then
+adjusted to the exact probabilities of the events on each endpoint: the
+response rate of an endpoint has a Beta distribution under a Dirichlet
+distribution, so the probabilities that the effect on endpoint \eqn{k}
+exceeds its TV, lies between its MAV and its TV, or is at most its MAV
+(the three categories of the endpoint) are differences of Beta variables
+and are computed exactly (\code{\link{pbetadiff}}). Half a draw times the
+product of the exact probabilities of the categories of the two endpoints
+is added to the count of each region, and the counts are scaled in turn
+over the regions of each category of endpoint 1 and of endpoint 2
+(iterative proportional fitting, or raking) until their sums equal the
+exact probabilities. The estimates then agree with the exact
+probabilities of events on one endpoint, and their Monte Carlo error is
+smaller: near the thresholds of case study 1 of Yamaguchi et al.
+(submitted), about a third of that of the proportions, so the same
+accuracy needs about one sixth to one twelfth of the draws. With
+\code{method = "MC"}, the probabilities are the proportions of the draws
+(as in version 1.1.0). The posterior predictive probabilities
 (predictive criteria) are computed exactly: the future effects depend only
 on the numbers of responders on each endpoint, whose joint distribution in
 each group is obtained from the Dirichlet-multinomial distribution, and a

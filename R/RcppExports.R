@@ -29,8 +29,12 @@ cpp_ptdiff_ni_upper <- function(q, mu_t, scale_t, df_t, mu_c, scale_c, df_c) {
     .Call(`_BayesianQDM_cpp_ptdiff_ni_upper`, q, mu_t, scale_t, df_t, mu_c, scale_c, df_c)
 }
 
-cpp_post_regions_binary2 <- function(alpha_t, alpha_c, pair_t, pair_c, tv, mav, masks, nMC, value_c) {
-    .Call(`_BayesianQDM_cpp_post_regions_binary2`, alpha_t, alpha_c, pair_t, pair_c, tv, mav, masks, nMC, value_c)
+cpp_post_regions_binary2 <- function(alpha_t, alpha_c, pair_t, pair_c, tv, mav, masks, nMC, value_c, band1, band2, row1, row2) {
+    .Call(`_BayesianQDM_cpp_post_regions_binary2`, alpha_t, alpha_c, pair_t, pair_c, tv, mav, masks, nMC, value_c, band1, band2, row1, row2)
+}
+
+cpp_rake_binary2 <- function(counts, r, c) {
+    .Call(`_BayesianQDM_cpp_rake_binary2`, counts, r, c)
 }
 
 cpp_pred_regions_binary2 <- function(alpha_t, alpha_c, pair_t, pair_c, m_t, m_c, q, masks, value_c) {

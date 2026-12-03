@@ -12,6 +12,7 @@ report_computation <- function(design) {
   crit <- design$criterion
   fixed <- design$control == "fixed"
   posterior <- crit$type == "posterior"
+  mc <- if (identical(design$method, "raking")) "raking" else "MC"
   how <- switch(
     design$endpoint,
     binary = if (fixed) {
@@ -24,7 +25,7 @@ report_computation <- function(design) {
     continuous = method_label(design$method, design$nMC, fixed),
     continuous2 = method_label(design$method, design$nMC, fixed),
     binary2 = if (binary2_uses_mc(crit)) {
-      method_label("MC", design$nMC)
+      method_label(mc, design$nMC)
     } else if (posterior) {
       "numerical integration, one endpoint at a time"
     } else {

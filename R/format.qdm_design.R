@@ -81,10 +81,11 @@ format.qdm_design <- function(x, digits = 4L, ...) {
                           }))
   }
   if (x$endpoint == "binary2") {
+    mc <- if (identical(x$method, "raking")) "raking" else "MC"
     out <- c(out,
              sprintf("Probabilities: %s",
                      if (binary2_uses_mc(x$criterion)) {
-                       method_label("MC", x$nMC)
+                       method_label(mc, x$nMC)
                      } else if (x$criterion$type == "posterior") {
                        "numerical integration, one endpoint at a time"
                      } else {

@@ -31,6 +31,10 @@ test_that("report_computation() names the method of continuous endpoints", {
 
 test_that("report_computation() names the method of two binary endpoints", {
   expect_identical(comp_text(ref_design_bin2("B6")),
+                   computed_by(paste("Monte Carlo simulation (nMC = 20000)",
+                                     "raked to the exact marginal",
+                                     "probabilities")))
+  expect_identical(comp_text(ref_design_bin2("B6", method = "MC")),
                    computed_by("Monte Carlo simulation (nMC = 20000)"))
   expect_identical(comp_text(ref_design_bin2("B1")),
                    computed_by("exact computation"))

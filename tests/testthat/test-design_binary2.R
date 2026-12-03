@@ -5,6 +5,8 @@ test_that("design_binary2() stores the specification", {
   expect_identical(des$n_t, 8L)
   expect_identical(des$control, "concurrent")
   expect_identical(des$nMC, 20000L)
+  expect_identical(des$method, "raking")
+  expect_identical(ref_design_bin2("B6", method = "MC")$method, "MC")
   expect_true(des$enumerate)
   expect_equal(des$external_c$a0, 0.5)
   expect_identical(ref_design_bin2("B7")$control, "hypothetical")
@@ -37,6 +39,8 @@ test_that("design_binary2() validates its arguments", {
                "'nMC' must be at least 1 and at most 2147483647.")
   expect_error(design_binary2(5, 5, q, q, cr, enumerate = NA),
                "'enumerate' must be TRUE or FALSE.")
+  expect_error(design_binary2(5, 5, q, q, cr, method = "exact"),
+               "should be one of")
 })
 
 test_that("design_binary2() stores and checks a fixed control", {

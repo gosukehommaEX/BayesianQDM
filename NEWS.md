@@ -80,7 +80,27 @@
   outcomes, the operating characteristics of these designs are then exact,
   so they no longer depend on `nMC` or `seed`, and they change by less than
   the Monte Carlo error of version 1.1.0. The probabilities of the nine
-  regions that `qdm_decide()` reports remain Monte Carlo estimates.
+  regions that `qdm_decide()` reports remain Monte Carlo estimates (raked
+  to these exact probabilities; see the next item).
+* For two binary endpoints, the other posterior probabilities of unions of
+  regions (`rule = "joint"`) are Monte Carlo estimates raked to the exact
+  probabilities of the events on each endpoint: `design_binary2()` and
+  `qdm_computation()` have a new argument `method`, which is `"raking"` by
+  default. Half a draw times the product of the exact probabilities of the
+  categories of the two endpoints is added to the count of each of the
+  nine regions, and the counts are scaled in turn over the regions of each
+  category of endpoint 1 and of endpoint 2 (iterative proportional
+  fitting, in C++) until their sums equal the exact probabilities. The
+  draws are the same as before; near the thresholds of case study 1 of
+  Yamaguchi et al. (submitted), the error of the estimates is about a third
+  of that of the proportions of the draws, so the same accuracy needs about
+  one sixth to one twelfth of the draws. The probabilities of the nine
+  regions that `qdm_decide()` reports then agree with the exact
+  probabilities of events on one endpoint. `method = "MC"` keeps the
+  proportions of version 1.1.0, and `format()`, `print()` and
+  `show_report()` state the method. The operating characteristics of these
+  designs therefore change by less than the Monte Carlo error of version
+  1.1.0.
 * `qdm_calibrate()` has a new argument `refine`. With `refine = TRUE`, each
   threshold chosen from `grid` is refined by bisection between it and the
   candidate before it, to within 1e-8, so that it is the smallest threshold
