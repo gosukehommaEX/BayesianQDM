@@ -134,21 +134,21 @@ test_that("design_continuous() checks the fixed control", {
 })
 
 test_that("design_continuous() stores and checks the approach", {
-  expect_null(ref_design_cont("C1")$approach)
+  # The default is the simulation of version 1.1.0
+  expect_identical(design_continuous(12, 12, prior_vague(), prior_vague(),
+                                     crit_cont())$approach, "simulation")
   expect_identical(ref_design_cont("C1", approach = "simulation")$approach,
                    "simulation")
   expect_identical(ref_design_cont("C1", approach = "exact")$approach,
                    "exact")
   expect_error(ref_design_cont("C1", approach = "fast"),
-               "'approach' must be NULL, \"exact\" or \"simulation\".",
-               fixed = TRUE)
+               "'arg' should be one of")
   expect_error(ref_design_cont("C1", approach = c("exact", "simulation")),
-               "'approach' must be NULL", fixed = TRUE)
+               "'arg' must be of length 1")
   expect_error(ref_design_cont("C1", "MC", 500L, approach = "exact"),
                'approach = "exact" cannot be used with method = "MC"',
                fixed = TRUE)
-  # Monte Carlo probabilities: simulated operating characteristics by
-  # default
+  # Monte Carlo probabilities: simulated operating characteristics
   expect_identical(design_approach(ref_design_cont("C3", "MC", 500L)),
                    "simulation")
   # A fixed control does not use the method

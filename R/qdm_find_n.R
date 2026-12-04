@@ -30,14 +30,12 @@
 #' the simulation error than with \code{seed = NULL}, under which each
 #' candidate continues the random number stream. For one continuous
 #' endpoint and a time-to-event endpoint, the probabilities are computed
-#' without simulation when the design has \code{approach = "exact"}, the
-#' default except with \code{method = "MC"}, a predictive criterion or the
-#' milestone survival with a concurrent control group (see
+#' without simulation when the design has \code{approach = "exact"} (see
 #' \code{\link{design_continuous}} and \code{\link{design_tte}}). When the
-#' operating characteristics are simulated (two continuous endpoints, or
-#' \code{approach = "simulation"}), many candidates and the default
-#' \code{nsim} can take long; \code{method = "MM"} (continuous endpoints)
-#' or a smaller \code{nsim} gives a first answer quickly.
+#' operating characteristics are simulated (the default), many candidates
+#' and the default \code{nsim} can take long; \code{method = "MM"}
+#' (continuous endpoints) or a smaller \code{nsim} gives a first answer
+#' quickly.
 #'
 #' @param design A design created by \code{\link{design_binary}},
 #'   \code{\link{design_continuous}}, \code{\link{design_binary2}},

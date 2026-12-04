@@ -783,7 +783,8 @@ test_that("qdm_oc() reflects continuous designs (smaller is better)", {
     10, 8, prior_nix(-5, 2, 4, 20), prior_nix(5, 1, 3, 25),
     criterion_posterior(-30, -15, 0.6, 0.7, direction = "less"),
     external_t = borrow(data_continuous(6, -20, 30), 0.5),
-    external_c = borrow(data_continuous(30, 12, 20), 0.4), method = "MM"
+    external_c = borrow(data_continuous(30, 12, 20), 0.4), method = "MM",
+    approach = "exact"
   )
   scen <- data.frame(mu_t = 40, sd_t = 30, mu_c = -5, sd_c = 20)
   a <- qdm_oc(ref_design_cont("C2", "MM"), scen)

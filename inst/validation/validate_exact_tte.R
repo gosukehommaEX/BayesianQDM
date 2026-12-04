@@ -1,8 +1,7 @@
 # Comparison of the operating characteristics of one time-to-event endpoint
-# computed without simulation (approach = "exact", the default with a
-# posterior criterion except for the milestone survival with a concurrent
-# control group) with those simulated by the package
-# (approach = "simulation"). The two routes share only the posterior
+# computed without simulation (approach = "exact", with a posterior
+# criterion) with those simulated by the package (approach = "simulation",
+# the default). The two routes share only the posterior
 # probabilities of the regions for given data: the exact route writes each
 # criterion as a bound on the total observed time of the treatment group
 # and integrates the distributions of the numbers of events and the total

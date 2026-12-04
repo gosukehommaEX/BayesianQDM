@@ -145,7 +145,7 @@ INFO rows (published and computed values):
 | Fixed control, vague prior | NI | 3 | 3 | 0 | 0.0025 | 0.51 |
 | Fixed control, external treatment data | NI | 3 | 3 | 0 | 0.0050 | 0.48 |
 
-Exact: approach = "exact" (the default); simulated: approach = "simulation" with 20000 studies per scenario for method "NI" and the fixed control and 100000 for method "MM" (three scenarios per design). A scenario is PASS if the probabilities of Go, NoGo, Gray and Miss differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact probability.
+Exact: approach = "exact"; simulated: approach = "simulation" with 20000 studies per scenario for method "NI" and the fixed control and 100000 for method "MM" (three scenarios per design). A scenario is PASS if the probabilities of Go, NoGo, Gray and Miss differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact probability.
 
 ## One time-to-event endpoint: operating characteristics computed without simulation and by simulation
 
@@ -163,7 +163,7 @@ Exact: approach = "exact" (the default); simulated: approach = "simulation" with
 | Concurrent control, milestone survival | 3 | 3 | 0 | 0.0023 | 0.28 |
 | Concurrent control, milestone survival, MAV 0.05, gamma_go + gamma_nogo < 1, analysis during the enrollment | 3 | 3 | 0 | 0.0030 | 0.23 |
 
-Exact: approach = "exact" (the default); simulated: approach = "simulation" with 20000 studies per scenario (three scenarios per design). A scenario is PASS if the probabilities of Go, NoGo, Gray and Miss differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact probability.
+Exact: approach = "exact"; simulated: approach = "simulation" with 20000 studies per scenario (three scenarios per design). A scenario is PASS if the probabilities of Go, NoGo, Gray and Miss differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact probability.
 
 Total: 864 checks, 558 PASS, 274 EXPLAINED, 0 FAIL, 32 INFO.
 

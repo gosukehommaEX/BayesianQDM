@@ -1,5 +1,7 @@
 test_that("code_design_args() leaves out the arguments equal to defaults", {
-  args <- code_design_args(design_spec(ref_design_cont("C1")))
+  args <- code_design_args(design_spec(ref_design_cont(
+    "C1", approach = "simulation"
+  )))
   expect_identical(names(args),
                    c("n_t", "n_c", "prior_t", "prior_c", "criterion"))
   args <- code_design_args(design_spec(ref_design_cont("C1", method = "MC",
@@ -8,7 +10,11 @@ test_that("code_design_args() leaves out the arguments equal to defaults", {
   expect_identical(args$nMC, 500L)
   expect_identical(names(code_design_args(design_spec(ref_design_hr("H1")))),
                    c("n_t", "n_c", "prior_t", "prior_c", "criterion",
-                     "effect", "conduct"))
+                     "effect", "conduct", "approach"))
+  expect_identical(names(code_design_args(design_spec(
+    ref_design_hr("H1", approach = "simulation")
+  ))), c("n_t", "n_c", "prior_t", "prior_c", "criterion", "effect",
+        "conduct"))
   # The default of conduct_future is the value of conduct
   expect_false("conduct_future" %in%
                  names(code_design_args(design_spec(ref_design_tte("T4")))))

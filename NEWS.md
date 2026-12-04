@@ -1,58 +1,53 @@
 # BayesianQDM 1.1.0.9000
 
-* The operating characteristics of a design with one continuous endpoint
-  are computed without simulation by default: `design_continuous()` and
-  `qdm_computation()` have a new argument `approach`, which is `"exact"`
-  unless `method = "MC"`. Each criterion is met when the difference
-  between the locations of the distributions of the two group means
-  exceeds a quantile of the distribution of the difference of the two t
-  variables, so the probabilities are integrated over the sample means and
-  standard deviations by Gauss-Hermite quadrature, with the treatment mean
-  in closed form or by root finding (in C++). `qdm_oc()`, `qdm_compare()`,
-  `qdm_calibrate()` and `qdm_find_n()` then give probabilities that are
-  exact up to a small numerical error and do not depend on `nsim` or
-  `seed`, so the thresholds and the sample size that they choose do not
-  depend on the simulation either. `approach = "simulation"` keeps the
-  simulation of version 1.1.0. The probabilities of continuous designs
-  therefore change from simulated values to exact ones (by less than the
-  simulation error of version 1.1.0).
+* With the default arguments, the results are those of version 1.1.0; the
+  new computations below are chosen with the arguments `approach` and
+  `method`.
+* The operating characteristics of a design with one continuous endpoint can
+  be computed without simulation: `design_continuous()` and
+  `qdm_computation()` have a new argument `approach`, `"simulation"` (the
+  default, as in version 1.1.0) or `"exact"`. With `"exact"`, each criterion
+  is met when the difference between the locations of the distributions of
+  the two group means exceeds a quantile of the distribution of the
+  difference of the two t variables, so the probabilities are integrated
+  over the sample means and standard deviations by Gauss-Hermite quadrature,
+  with the treatment mean in closed form or by root finding (in C++).
+  `qdm_oc()`, `qdm_compare()`, `qdm_calibrate()` and `qdm_find_n()` then
+  give probabilities that are exact up to a small numerical error and do not
+  depend on `nsim` or `seed`, so the thresholds and the sample size that
+  they choose do not depend on the simulation either. `"exact"` cannot be
+  combined with `method = "MC"`, except for a fixed control.
 * `format()`, `print()` and `show_report()` of a continuous design state how
   the operating characteristics are computed, and `show_code()` writes
-  `approach` when it is set.
+  `approach` when it is not the default.
 * The operating characteristics of a time-to-event design with a posterior
-  criterion are computed without simulation by default as well:
-  `design_tte()` has the argument `approach` (also set by
-  `qdm_computation()`), which is `"exact"` for a posterior criterion except
-  for the milestone survival with a concurrent control group. The observed
-  time of a subject has a closed-form distribution for the enrollment,
-  dropout and analysis time of `conduct_tte()`; given the numbers of
-  events, each criterion is met when the total observed time of the
-  treatment group lies beyond a bound (a Gamma or F quantile, or a root
-  found with `psurvdiff()`), and the probabilities are computed from the
-  characteristic functions of the total observed times by numerical
-  inversion (in C++), with an analysis at an event integrated over the time
-  of that event. All forms of the control group, both effect measures and
-  analyses at a time or at an event are covered. Predictive criteria are
-  simulated as before, and so, by default, is the milestone survival with
-  a concurrent control group (see below); `approach = "simulation"`
-  simulates any design. The probabilities
-  of these time-to-event designs therefore change from simulated values to
-  exact ones (by less than the simulation error of version 1.1.0).
+  criterion can be computed without simulation as well: `design_tte()` has
+  the argument `approach` (also set by `qdm_computation()`), `"simulation"`
+  (the default, as in version 1.1.0) or `"exact"`. The observed time of a
+  subject has a closed-form distribution for the enrollment, dropout and
+  analysis time of `conduct_tte()`; given the numbers of events, each
+  criterion is met when the total observed time of the treatment group lies
+  beyond a bound (a Gamma or F quantile, or a root found with
+  `psurvdiff()`), and the probabilities are computed from the characteristic
+  functions of the total observed times by numerical inversion (in C++),
+  with an analysis at an event integrated over the time of that event. All
+  forms of the control group, both effect measures and analyses at a time or
+  at an event are covered. Predictive criteria are always simulated.
 * `format()`, `print()` and `show_report()` of a time-to-event design with
   a conduct state how the operating characteristics are computed.
 * For the milestone survival with a concurrent control group,
   `approach = "exact"` computes the operating characteristics without
-  simulation as well; the default remains `"simulation"`, because the
-  computation takes some seconds per scenario and pair of thresholds for 20
-  subjects per group and much longer with an analysis at an event. Given
-  the numbers of events, each criterion is met on one side of a curve in
-  the total observed times of the two groups (a line when the threshold is
-  0): the curve is found by root finding with `psurvdiff()` and
-  interpolated by Chebyshev polynomials, and the total observed time of the
-  control group is integrated against its density (from its characteristic
-  function) by adaptive Gauss-Kronrod quadrature. The probabilities agree
-  with an independent computation (to 1e-8 with an analysis after the
-  enrollment and 1e-7 with one during it) and with simulation.
+  simulation as well, but the computation takes some seconds per scenario
+  and pair of thresholds for 20 subjects per group and much longer with an
+  analysis at an event. Given the numbers of events, each criterion is met
+  on one side of a curve in the total observed times of the two groups (a
+  line when the threshold is 0): the curve is found by root finding with
+  `psurvdiff()` and interpolated by Chebyshev polynomials, and the total
+  observed time of the control group is integrated against its density (from
+  its characteristic function) by adaptive Gauss-Kronrod quadrature. The
+  probabilities agree with an independent computation (to 1e-8 with an
+  analysis after the enrollment and 1e-7 with one during it) and with
+  simulation.
 * For the hazard ratio with a concurrent control group, many pairs of
   thresholds evaluated together, as by `qdm_calibrate()`, are computed in
   the same way: the distribution of the total observed time of the
@@ -71,36 +66,33 @@
   posterior criterion, the probabilities of the regions are Monte Carlo
   estimates whose error is not part of the standard error (no standard
   error is given with enumerated outcomes), as `print()` notes.
-* For two binary endpoints, posterior probabilities of events on one
-  endpoint, which are all the probabilities of the criteria with
-  `rule = "and"` or `rule = "or"` (and unions of regions such as `1:3` with
-  `rule = "joint"`), are computed exactly from the Beta marginal
-  distributions of the Dirichlet posterior distributions with
-  `pbetadiff()`, instead of from `nMC` Monte Carlo draws. With enumerated
-  outcomes, the operating characteristics of these designs are then exact,
-  so they no longer depend on `nMC` or `seed`, and they change by less than
-  the Monte Carlo error of version 1.1.0. The probabilities of the nine
-  regions that `qdm_decide()` reports remain Monte Carlo estimates (raked
-  to these exact probabilities; see the next item).
-* For two binary endpoints, the other posterior probabilities of unions of
-  regions (`rule = "joint"`) are Monte Carlo estimates raked to the exact
-  probabilities of the events on each endpoint: `design_binary2()` and
-  `qdm_computation()` have a new argument `method`, which is `"raking"` by
-  default. Half a draw times the product of the exact probabilities of the
-  categories of the two endpoints is added to the count of each of the
-  nine regions, and the counts are scaled in turn over the regions of each
-  category of endpoint 1 and of endpoint 2 (iterative proportional
-  fitting, in C++) until their sums equal the exact probabilities. The
-  draws are the same as before; near the thresholds of case study 1 of
-  Yamaguchi et al. (submitted), the error of the estimates is about a third
-  of that of the proportions of the draws, so the same accuracy needs about
-  one sixth to one twelfth of the draws. The probabilities of the nine
-  regions that `qdm_decide()` reports then agree with the exact
-  probabilities of events on one endpoint. `method = "MC"` keeps the
-  proportions of version 1.1.0, and `format()`, `print()` and
-  `show_report()` state the method. The operating characteristics of these
-  designs therefore change by less than the Monte Carlo error of version
-  1.1.0.
+* For two binary endpoints with `method = "raking"` (see the next item),
+  posterior probabilities of events on one endpoint, which are all the
+  probabilities of the criteria with `rule = "and"` or `rule = "or"` (and
+  unions of regions such as `1:3` with `rule = "joint"`), are computed
+  exactly from the Beta marginal distributions of the Dirichlet posterior
+  distributions with `pbetadiff()`, instead of from `nMC` Monte Carlo draws.
+  With enumerated outcomes, the operating characteristics of these designs
+  are then exact, so they no longer depend on `nMC` or `seed`, and they
+  differ from those of version 1.1.0 by less than its Monte Carlo error. The
+  probabilities of the nine regions that `qdm_decide()` reports remain Monte
+  Carlo estimates (raked to these exact probabilities; see the next item).
+* For two binary endpoints, `design_binary2()` and `qdm_computation()` have
+  a new argument `method`. `"MC"` (the default) keeps the proportions of the
+  draws of version 1.1.0. With `"raking"`, the other posterior probabilities
+  of unions of regions (`rule = "joint"`) are Monte Carlo estimates raked to
+  the exact probabilities of the events on each endpoint. Half a draw times
+  the product of the exact probabilities of the categories of the two
+  endpoints is added to the count of each of the nine regions, and the
+  counts are scaled in turn over the regions of each category of endpoint 1
+  and of endpoint 2 (iterative proportional fitting, in C++) until their
+  sums equal the exact probabilities. The draws are the same as before; near
+  the thresholds of case study 1 of Yamaguchi et al. (submitted), the error
+  of the estimates is about a third of that of the proportions of the draws,
+  so the same accuracy needs about one sixth to one twelfth of the draws.
+  The probabilities of the nine regions that `qdm_decide()` reports then
+  agree with the exact probabilities of events on one endpoint. `format()`,
+  `print()` and `show_report()` state the method.
 * `qdm_calibrate()` has a new argument `refine`. With `refine = TRUE`, each
   threshold chosen from `grid` is refined by bisection between it and the
   candidate before it, to within 1e-8, so that it is the smallest threshold

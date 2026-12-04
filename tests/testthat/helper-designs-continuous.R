@@ -6,7 +6,10 @@
 # C9 to C13 are the additional designs of
 # Python_reference/ref_exact_continuous_qdm.py (operating characteristics
 # computed without simulation). 'approach' is passed to
-# design_continuous() (NULL: the default).
+# design_continuous(); NULL gives "exact" ("simulation" with
+# method = "MC"), the approach of the tests of the computations (the
+# default of design_continuous(), "simulation", is tested in
+# test-design_continuous.R and test-design_approach.R).
 crit_cont <- function(gamma_go = 0.6, gamma_nogo = 0.7, tv = 30, mav = 15) {
   criterion_posterior(theta_tv = tv, theta_mav = mav, gamma_go = gamma_go,
                       gamma_nogo = gamma_nogo)
@@ -14,6 +17,9 @@ crit_cont <- function(gamma_go = 0.6, gamma_nogo = 0.7, tv = 30, mav = 15) {
 
 ref_design_cont <- function(name, method = "NI", nMC = 10000L,
                             approach = NULL) {
+  if (is.null(approach)) {
+    approach <- if (method == "MC") "simulation" else "exact"
+  }
   vague <- prior_vague()
   switch(
     name,

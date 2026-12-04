@@ -55,7 +55,8 @@ test_that("show_code() keeps every line within 80 characters", {
     }
   }
   # Expected lines: Python_reference/port_code_format.out (B7, pipe)
-  expect_identical(unclass(show_code(ref_design_bin2("B7"))), c(
+  expect_identical(unclass(show_code(ref_design_bin2("B7", method = "MC"))),
+                   c(
     "design <- qdm_endpoint(\"binary2\") |>",
     "  qdm_sample_size(n_t = 3, n_c = 0) |>",
     "  qdm_prior(prior_t = prior_dirichlet(alpha = c(0.25, 0.25, 0.25, 0.25)),",
@@ -108,9 +109,11 @@ test_that("show_code() writes the call of the design function", {
 })
 
 test_that("show_code() leaves out the arguments equal to their defaults", {
-  code <- paste(show_code(ref_design_cont("C1")), collapse = "\n")
+  code <- paste(show_code(ref_design_cont("C1", approach = "simulation")),
+                collapse = "\n")
   expect_false(grepl("method|nMC|qdm_computation", code))
-  code_mm <- show_code(ref_design_cont("C1", method = "MM"))
+  code_mm <- show_code(ref_design_cont("C1", method = "MM",
+                                       approach = "simulation"))
   expect_true(any(grepl("qdm_computation(method = \"MM\")", code_mm,
                         fixed = TRUE)))
   # The future conduct is the conduct of the study
@@ -153,14 +156,16 @@ test_that("show_code() assigns the code to a name", {
 })
 
 test_that("show_code() writes the approach of a continuous design", {
-  des <- ref_design_cont("C3", approach = "simulation")
+  des <- ref_design_cont("C3", approach = "exact")
   code <- show_code(des, name = NULL)
-  expect_true(any(grepl("qdm_computation(approach = \"simulation\")", code,
+  expect_true(any(grepl("qdm_computation(approach = \"exact\")", code,
                         fixed = TRUE)))
   expect_identical(eval(parse(text = code)), des)
   code2 <- show_code(des, style = "design", name = NULL)
-  expect_true(any(grepl("approach = \"simulation\"", code2, fixed = TRUE)))
+  expect_true(any(grepl("approach = \"exact\"", code2, fixed = TRUE)))
   expect_identical(eval(parse(text = code2)), des)
-  # The default approach is not written
-  expect_false(any(grepl("approach", show_code(ref_design_cont("C3")))))
+  # The default approach ("simulation") is not written
+  expect_false(any(grepl("approach", show_code(
+    ref_design_cont("C3", approach = "simulation")
+  ))))
 })

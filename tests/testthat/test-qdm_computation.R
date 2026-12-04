@@ -33,38 +33,39 @@ test_that("qdm_computation() rejects arguments that the endpoint does not use", 
 })
 
 test_that("qdm_computation() sets the approach of a time-to-event design", {
-  des <- ref_design_tte("T1") |>
-    qdm_computation(approach = "simulation") |>
+  des <- ref_design_tte("T1", approach = "simulation") |>
+    qdm_computation(approach = "exact") |>
     qdm_build()
-  expect_identical(des, ref_design_tte("T1", approach = "simulation"))
-  expect_identical(design_approach(des), "simulation")
+  expect_identical(des, ref_design_tte("T1", approach = "exact"))
+  expect_identical(design_approach(des), "exact")
   for (style in c("pipe", "design")) {
     code <- show_code(des, style = style, name = NULL)
-    expect_match(paste(code, collapse = "\n"), "approach = \"simulation\"",
+    expect_match(paste(code, collapse = "\n"), "approach = \"exact\"",
                  fixed = TRUE)
     expect_identical(eval(parse(text = code)), des)
   }
 })
 
 test_that("qdm_computation() changes the computation of a design", {
+  # The approach returns to its default with the other arguments
   expect_identical(
     ref_design_cont("C1") |> qdm_computation(method = "MM") |> qdm_build(),
-    ref_design_cont("C1", method = "MM")
+    ref_design_cont("C1", method = "MM", approach = "simulation")
   )
 })
 
 test_that("qdm_computation() sets the approach of a continuous design", {
   spec <- qdm_endpoint("continuous") |>
-    qdm_computation(approach = "simulation")
-  expect_identical(spec$args[["approach"]], "simulation")
-  des <- ref_design_cont("C1") |>
-    qdm_computation(approach = "simulation") |>
+    qdm_computation(approach = "exact")
+  expect_identical(spec$args[["approach"]], "exact")
+  des <- ref_design_cont("C1", approach = "simulation") |>
+    qdm_computation(approach = "exact") |>
     qdm_build()
-  expect_identical(des, ref_design_cont("C1", approach = "simulation"))
+  expect_identical(des, ref_design_cont("C1", approach = "exact"))
   # Setting the method alone returns the approach to the default
   des2 <- des |> qdm_computation(method = "MM") |> qdm_build()
-  expect_null(des2$approach)
-  expect_identical(design_approach(des2), "exact")
+  expect_identical(des2$approach, "simulation")
+  expect_identical(design_approach(des2), "simulation")
   expect_error(qdm_endpoint("binary2") |>
                  qdm_computation(approach = "exact"),
                paste("qdm_computation() cannot set 'approach', which",
@@ -73,18 +74,19 @@ test_that("qdm_computation() sets the approach of a continuous design", {
 })
 
 test_that("qdm_computation() sets the method of two binary endpoints", {
-  des <- ref_design_bin2("B5") |>
-    qdm_computation(method = "MC", nMC = 20000L) |>
+  des <- ref_design_bin2("B5", method = "MC") |>
+    qdm_computation(method = "raking", nMC = 20000L) |>
     qdm_build()
-  expect_identical(des, ref_design_bin2("B5", method = "MC"))
+  expect_identical(des, ref_design_bin2("B5", method = "raking"))
   for (style in c("pipe", "design")) {
     code <- show_code(des, style = style, name = NULL)
-    expect_match(paste(code, collapse = "\n"), "method = \"MC\"",
+    expect_match(paste(code, collapse = "\n"), "method = \"raking\"",
                  fixed = TRUE)
     expect_identical(eval(parse(text = code)), des)
   }
-  # The default method is not written
-  expect_false(grepl("method", paste(show_code(ref_design_bin2("B5"),
+  # The default method ("MC") is not written
+  expect_false(grepl("method", paste(show_code(ref_design_bin2("B5",
+                                                             method = "MC"),
                                                name = NULL),
                                      collapse = "\n")))
 })

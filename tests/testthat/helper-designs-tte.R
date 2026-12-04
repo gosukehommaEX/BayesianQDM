@@ -4,11 +4,25 @@
 # the distribution of the difference of milestone survival probabilities,
 # beta prime distributions of the total observed time with complete
 # follow-up) are used as references. 'approach' is passed to design_tte()
-# (NULL: the default, "exact" with a posterior criterion except for the
-# milestone survival with a concurrent control group).
+# by tte_approach() (NULL: the approach of the tests of the computations).
 crit_tte <- function(gamma_go = 0.6, gamma_nogo = 0.8, tv = 0.15, mav = 0) {
   criterion_posterior(theta_tv = tv, theta_mav = mav, gamma_go = gamma_go,
                       gamma_nogo = gamma_nogo)
+}
+
+# design_tte() with 'approach', or, when it is NULL, with the approach of
+# the tests of the computations: "exact" with a posterior criterion,
+# except for the milestone survival with a concurrent control group, and
+# "simulation" otherwise (the default of design_tte(), "simulation", is
+# tested in test-design_tte.R and test-design_approach.R)
+tte_approach <- function(approach, ...) {
+  if (is.null(approach)) {
+    des <- design_tte(...)
+    exact <- des$criterion$type == "posterior" &&
+      !(des$control == "concurrent" && des$effect == "milestone")
+    approach <- if (exact) "exact" else "simulation"
+  }
+  design_tte(..., approach = approach)
 }
 
 # Complete follow-up: enrollment within one time unit, no dropout and an
@@ -24,7 +38,7 @@ conduct_example <- conduct_tte(accrual_time = c(0, 5, 10, 15),
 ref_design_tte <- function(name, nMC = 10000L, approach = NULL) {
   g <- prior_gamma(0.1, 1)
   # design_tte() with the approach of the reference design
-  tte_design <- function(...) design_tte(..., approach = approach)
+  tte_design <- function(...) tte_approach(approach, ...)
   switch(
     name,
     # Fixed control, posterior criterion
@@ -90,7 +104,7 @@ crit_hr <- function(gamma_go = 0.6, gamma_nogo = 0.7, tv = 0.7, mav = 1) {
 ref_design_hr <- function(name, nMC = 10000L, approach = NULL) {
   g <- prior_gamma(0.1, 1)
   # design_tte() with the approach of the reference design
-  tte_design <- function(...) design_tte(..., approach = approach)
+  tte_design <- function(...) tte_approach(approach, ...)
   pred <- function(m_c = 10L) {
     criterion_predictive(0.8, m_t = 10, m_c = m_c, gamma_go = 0.8,
                          gamma_nogo = 0.3, direction = "less")
@@ -161,43 +175,39 @@ conduct_r5 <- conduct_tte(accrual_time = c(0, 5, 10, 15),
 ref_design_exact_tte <- function(name, gamma_go = 0.6, gamma_nogo = NULL,
                                  approach = NULL) {
   g <- prior_gamma(0.1, 1)
+  # design_tte() with the approach of the reference design
+  tte_design <- function(...) tte_approach(approach, ...)
   ms <- crit_tte(gamma_go, if (is.null(gamma_nogo)) 0.8 else gamma_nogo)
   hr <- crit_hr(gamma_go, if (is.null(gamma_nogo)) 0.7 else gamma_nogo)
   switch(
     name,
     # Fixed control, milestone survival, analysis at a time
-    R1 = design_tte(8, 0, g, criterion = ms, milestone = 3,
-                    conduct = conduct_example, fixed_c = 0.72,
-                    approach = approach),
+    R1 = tte_design(8, 0, g, criterion = ms, milestone = 3,
+                    conduct = conduct_example, fixed_c = 0.72),
     # External control data only, hazard ratio, analysis during the
     # enrollment, piecewise dropout hazard
-    R2 = design_tte(6, 0, g, g, hr, effect = "hazard_ratio",
+    R2 = tte_design(6, 0, g, g, hr, effect = "hazard_ratio",
                     conduct = conduct_r2,
-                    external_c = borrow(data_tte(20, 150), 0.5),
-                    approach = approach),
+                    external_c = borrow(data_tte(20, 150), 0.5)),
     # Concurrent control, hazard ratio
-    R3 = design_tte(5, 4, g, g, hr, effect = "hazard_ratio",
-                    conduct = conduct_r3, approach = approach),
+    R3 = tte_design(5, 4, g, g, hr, effect = "hazard_ratio",
+                    conduct = conduct_r3),
     # Concurrent control, hazard ratio, analysis at the 5th event
-    R4 = design_tte(4, 4, g, g, hr, effect = "hazard_ratio",
-                    conduct = conduct_r4, approach = approach),
+    R4 = tte_design(4, 4, g, g, hr, effect = "hazard_ratio",
+                    conduct = conduct_r4),
     # Fixed control, milestone survival, analysis at the 4th event
-    R5 = design_tte(8, 0, g, criterion = ms, milestone = 3,
-                    conduct = conduct_r5, fixed_c = 0.72,
-                    approach = approach),
+    R5 = tte_design(8, 0, g, criterion = ms, milestone = 3,
+                    conduct = conduct_r5, fixed_c = 0.72),
     # External control data only, milestone survival (bound found by root
     # finding), analysis during the enrollment, piecewise dropout hazard
-    R6 = design_tte(6, 0, g, g, ms, milestone = 3, conduct = conduct_r2,
-                    external_c = borrow(data_tte(20, 100), 0.5),
-                    approach = approach),
+    R6 = tte_design(6, 0, g, g, ms, milestone = 3, conduct = conduct_r2,
+                    external_c = borrow(data_tte(20, 100), 0.5)),
     # Concurrent control, milestone survival (the bound of the Go
     # criterion is a curve), analysis after the enrollment, no dropout
-    R7 = design_tte(3, 3, g, g, ms, milestone = 3, conduct = conduct_r7,
-                    approach = approach),
+    R7 = tte_design(3, 3, g, g, ms, milestone = 3, conduct = conduct_r7),
     # Concurrent control, milestone survival, analysis during the
     # enrollment, piecewise dropout hazard
-    R8 = design_tte(4, 3, g, g, ms, milestone = 3, conduct = conduct_r2,
-                    approach = approach)
+    R8 = tte_design(4, 3, g, g, ms, milestone = 3, conduct = conduct_r2)
   )
 }
 

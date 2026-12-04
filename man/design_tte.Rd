@@ -19,7 +19,7 @@ design_tte(
   fixed_c = NULL,
   conduct_future = conduct,
   nMC = 10000L,
-  approach = NULL
+  approach = c("simulation", "exact")
 )
 }
 \arguments{
@@ -77,11 +77,9 @@ subjects.}
 probabilities.}
 
 \item{approach}{Computation of the operating characteristics:
-\code{"exact"} (without simulation) or \code{"simulation"}, or
-\code{NULL} (the default) for \code{"exact"} with a posterior
-criterion, except for the milestone survival with a concurrent control
-group, and \code{"simulation"} otherwise. \code{"exact"} cannot be
-used with a predictive criterion.}
+\code{"simulation"} (the default, as in version 1.1.0) or
+\code{"exact"} (without simulation). \code{"exact"} cannot be used
+with a predictive criterion.}
 }
 \value{
 An object of class \code{c("qdm_design_tte", "qdm_design")}, a
@@ -197,15 +195,14 @@ the control group is integrated numerically against its density); with an
 analysis at an event, the calendar time of that event is integrated
 numerically. They are exact up to a small numerical error and do not
 depend on \code{nsim} or \code{seed}. A probability of a
-Miss decision below 1e-10 is reported as 0. With \code{"simulation"},
-\code{nsim} studies are simulated (see \code{\link{qdm_oc}}). The
-default is \code{"exact"} for a posterior criterion, except for the
-milestone survival with a concurrent control group: there the criterion
-depends on the total observed times of the two groups through a curve
-(a line only when the threshold is 0), and the computation without
-simulation takes some seconds per scenario and pair of thresholds for 20
-subjects per group, and much longer with an analysis at an event, so
-that \code{"exact"} must be requested. A predictive criterion, whose
+Miss decision below 1e-10 is reported as 0. With \code{"simulation"}
+(the default, as in version 1.1.0), \code{nsim} studies are simulated
+(see \code{\link{qdm_oc}}). For the milestone survival with a
+concurrent control group, the criterion depends on the total observed
+times of the two groups through a curve (a line only when the threshold
+is 0), and the computation without simulation takes some seconds per
+scenario and pair of thresholds for 20 subjects per group, and much
+longer with an analysis at an event. A predictive criterion, whose
 predictive probabilities are Monte Carlo estimates, is always simulated:
 every simulated study requires \code{nMC} simulated future studies, so
 small values of \code{nsim} and \code{nMC} are advisable for

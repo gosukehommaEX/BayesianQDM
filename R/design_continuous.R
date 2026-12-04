@@ -88,9 +88,9 @@
 #' sizes. A probability of a Miss decision below 1e-10, within the
 #' numerical error, is reported as 0 (with
 #' \code{gamma_go + gamma_nogo < 1}, both criteria can be met, but sometimes
-#' only for extreme sample standard deviations). With \code{"simulation"},
-#' the sufficient statistics of \code{nsim} studies are simulated (see
-#' \code{\link{qdm_oc}}).
+#' only for extreme sample standard deviations). With \code{"simulation"}
+#' (the default, as in version 1.1.0), the sufficient statistics of
+#' \code{nsim} studies are simulated (see \code{\link{qdm_oc}}).
 #'
 #' @param n_t Number of subjects in the treatment group (a whole number of at
 #'   least 2).
@@ -125,12 +125,11 @@
 #'   proportional to \code{nMC}.
 #' @param nMC Number of Monte Carlo draws for \code{method = "MC"}.
 #' @param approach Computation of the operating characteristics:
-#'   \code{"exact"} (numerical integration, without simulation) or
-#'   \code{"simulation"}, or \code{NULL} (the default) for \code{"exact"}
-#'   except with \code{method = "MC"}, for which the operating
-#'   characteristics are simulated. \code{"exact"} cannot be combined with
-#'   \code{method = "MC"} except for a fixed control, whose probabilities
-#'   do not depend on \code{method}.
+#'   \code{"simulation"} (the default, as in version 1.1.0) or
+#'   \code{"exact"} (numerical integration, without simulation).
+#'   \code{"exact"} cannot be combined with \code{method = "MC"} except
+#'   for a fixed control, whose probabilities do not depend on
+#'   \code{method}.
 #'
 #' @return An object of class \code{c("qdm_design_continuous", "qdm_design")},
 #'   a list with the arguments and the element \code{control}
@@ -181,7 +180,7 @@ design_continuous <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
                               external_t = NULL, external_c = NULL,
                               hypothetical_c = NULL, fixed_c = NULL,
                               method = c("NI", "MM", "MC"), nMC = 10000L,
-                              approach = NULL) {
+                              approach = c("simulation", "exact")) {
   check_numeric(n_t, "n_t", lower = 2, integer = TRUE)
   check_numeric(n_c, "n_c", lower = 0, integer = TRUE)
   if (round(n_c) == 1) {
@@ -208,18 +207,12 @@ design_continuous <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
   method <- match.arg(method)
   check_numeric(nMC, "nMC", lower = 1, upper = .Machine$integer.max,
                 integer = TRUE)
-  if (!is.null(approach)) {
-    if (!is.character(approach) || length(approach) != 1L ||
-        !(approach %in% c("exact", "simulation"))) {
-      stop("'approach' must be NULL, \"exact\" or \"simulation\".",
-           call. = FALSE)
-    }
-    if (approach == "exact" && method == "MC" && control != "fixed") {
-      stop(paste("approach = \"exact\" cannot be used with method =",
-                 "\"MC\", whose probabilities are Monte Carlo estimates;",
-                 "use method = \"NI\" or \"MM\", or approach =",
-                 "\"simulation\"."), call. = FALSE)
-    }
+  approach <- match.arg(approach)
+  if (approach == "exact" && method == "MC" && control != "fixed") {
+    stop(paste("approach = \"exact\" cannot be used with method =",
+               "\"MC\", whose probabilities are Monte Carlo estimates;",
+               "use method = \"NI\" or \"MM\", or approach =",
+               "\"simulation\"."), call. = FALSE)
   }
   des <- structure(list(endpoint = "continuous",
                         n_t = as.integer(round(n_t)),

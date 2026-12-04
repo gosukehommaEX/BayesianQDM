@@ -24,7 +24,7 @@ report_computation <- function(design) {
     },
     continuous = method_label(design$method, design$nMC, fixed),
     continuous2 = method_label(design$method, design$nMC, fixed),
-    binary2 = if (binary2_uses_mc(crit)) {
+    binary2 = if (binary2_uses_mc(crit, design$method)) {
       method_label(mc, design$nMC)
     } else if (posterior) {
       "numerical integration, one endpoint at a time"

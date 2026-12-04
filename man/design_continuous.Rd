@@ -16,7 +16,7 @@ design_continuous(
   fixed_c = NULL,
   method = c("NI", "MM", "MC"),
   nMC = 10000L,
-  approach = NULL
+  approach = c("simulation", "exact")
 )
 }
 \arguments{
@@ -62,12 +62,11 @@ proportional to \code{nMC}.}
 \item{nMC}{Number of Monte Carlo draws for \code{method = "MC"}.}
 
 \item{approach}{Computation of the operating characteristics:
-\code{"exact"} (numerical integration, without simulation) or
-\code{"simulation"}, or \code{NULL} (the default) for \code{"exact"}
-except with \code{method = "MC"}, for which the operating
-characteristics are simulated. \code{"exact"} cannot be combined with
-\code{method = "MC"} except for a fixed control, whose probabilities
-do not depend on \code{method}.}
+\code{"simulation"} (the default, as in version 1.1.0) or
+\code{"exact"} (numerical integration, without simulation).
+\code{"exact"} cannot be combined with \code{method = "MC"} except
+for a fixed control, whose probabilities do not depend on
+\code{method}.}
 }
 \value{
 An object of class \code{c("qdm_design_continuous", "qdm_design")},
@@ -165,9 +164,9 @@ are exact up to a small numerical error, do not depend on \code{nsim} or
 sizes. A probability of a Miss decision below 1e-10, within the
 numerical error, is reported as 0 (with
 \code{gamma_go + gamma_nogo < 1}, both criteria can be met, but sometimes
-only for extreme sample standard deviations). With \code{"simulation"},
-the sufficient statistics of \code{nsim} studies are simulated (see
-\code{\link{qdm_oc}}).
+only for extreme sample standard deviations). With \code{"simulation"}
+(the default, as in version 1.1.0), the sufficient statistics of
+\code{nsim} studies are simulated (see \code{\link{qdm_oc}}).
 }
 \examples{
 # Concurrent control with external treatment and control data

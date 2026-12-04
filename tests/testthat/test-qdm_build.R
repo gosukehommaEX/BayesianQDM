@@ -60,7 +60,7 @@ test_that("qdm_build() gives the designs of design_continuous()", {
                    external_c = borrow(data_continuous(30, -12, 20), 0.4)) |>
       qdm_computation(method = "MM") |>
       qdm_build(),
-    ref_design_cont("C2", method = "MM")
+    ref_design_cont("C2", method = "MM", approach = "simulation")
   )
   expect_identical(
     qdm_endpoint("continuous") |>
@@ -69,7 +69,7 @@ test_that("qdm_build() gives the designs of design_continuous()", {
       qdm_criterion(crit_cont()) |>
       qdm_control(hypothetical_c = hypothetical(mean = -10, r = 1.5)) |>
       qdm_build(),
-    ref_design_cont("C3")
+    ref_design_cont("C3", approach = "simulation")
   )
   expect_identical(
     qdm_endpoint("continuous") |>
@@ -95,7 +95,7 @@ test_that("qdm_build() gives the designs of design_binary2()", {
                    external_c = borrow(data_binary2(c(14, 2, 3, 1)), 0.5)) |>
       qdm_computation(nMC = 20000L) |>
       qdm_build(),
-    ref_design_bin2("B6")
+    ref_design_bin2("B6", method = "MC")
   )
   expect_identical(
     qdm_endpoint("binary2") |>
@@ -108,7 +108,7 @@ test_that("qdm_build() gives the designs of design_binary2()", {
       ) |>
       qdm_computation(nMC = 500L, enumerate = FALSE) |>
       qdm_build(),
-    ref_design_bin2("B7", nMC = 500L, enumerate = FALSE)
+    ref_design_bin2("B7", nMC = 500L, enumerate = FALSE, method = "MC")
   )
   expect_identical(
     qdm_endpoint("binary2") |>
@@ -119,7 +119,7 @@ test_that("qdm_build() gives the designs of design_binary2()", {
       qdm_control(fixed_c = c(0.25, 0.5)) |>
       qdm_computation(nMC = 20000L) |>
       qdm_build(),
-    ref_design_bin2("BF1")
+    ref_design_bin2("BF1", method = "MC")
   )
 })
 
@@ -177,7 +177,7 @@ test_that("qdm_build() gives the designs of design_tte() (milestone)", {
       qdm_sample_size(30, 0) |>
       qdm_control(hypothetical_c = hypothetical(data_tte(8, 60))) |>
       qdm_build(),
-    ref_design_tte("T5")
+    ref_design_tte("T5", approach = "simulation")
   )
   expect_identical(
     spec |>
@@ -185,7 +185,7 @@ test_that("qdm_build() gives the designs of design_tte() (milestone)", {
       qdm_external(external_t = borrow(data_tte(4, 30), 0.5),
                    external_c = borrow(data_tte(20, 100), 0.5)) |>
       qdm_build(),
-    ref_design_tte("T6")
+    ref_design_tte("T6", approach = "simulation")
   )
   expect_identical(
     spec |>
@@ -194,7 +194,7 @@ test_that("qdm_build() gives the designs of design_tte() (milestone)", {
       qdm_tte(milestone = 3, conduct = conduct_complete) |>
       qdm_control(fixed_c = 0.72) |>
       qdm_build(),
-    ref_design_tte("T1")
+    ref_design_tte("T1", approach = "simulation")
   )
   expect_identical(
     spec |>
@@ -215,7 +215,7 @@ test_that("qdm_build() gives the designs of design_tte() (hazard ratio)", {
     qdm_tte(effect = "hazard_ratio", conduct = conduct_complete)
   expect_identical(
     spec |> qdm_sample_size(30, 30) |> qdm_prior(g, g) |> qdm_build(),
-    ref_design_hr("H1")
+    ref_design_hr("H1", approach = "simulation")
   )
   expect_identical(
     spec |>
@@ -223,7 +223,7 @@ test_that("qdm_build() gives the designs of design_tte() (hazard ratio)", {
       qdm_prior(g) |>
       qdm_control(fixed_c = 6) |>
       qdm_build(),
-    ref_design_hr("H2")
+    ref_design_hr("H2", approach = "simulation")
   )
 })
 

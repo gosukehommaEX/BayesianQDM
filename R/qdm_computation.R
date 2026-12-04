@@ -20,7 +20,7 @@
 #'   \code{"NI"}, \code{"MM"} or \code{"MC"} for one continuous endpoint
 #'   (see \code{\link{design_continuous}}), \code{"MM"} or \code{"MC"} for
 #'   two continuous endpoints (see \code{\link{design_continuous2}}),
-#'   \code{"raking"} or \code{"MC"} for two binary endpoints (see
+#'   \code{"MC"} or \code{"raking"} for two binary endpoints (see
 #'   \code{\link{design_binary2}}), or \code{NULL} for the default.
 #' @param nMC Number of Monte Carlo draws or simulated future studies, or
 #'   \code{NULL} for the default.
@@ -28,10 +28,10 @@
 #'   characteristics enumerate all outcomes (see
 #'   \code{\link{design_binary2}}), or \code{NULL} for the default.
 #' @param approach For one continuous endpoint and a time-to-event
-#'   endpoint, \code{"exact"} to compute the operating characteristics
-#'   without simulation or \code{"simulation"} to simulate them (see
-#'   \code{\link{design_continuous}} and \code{\link{design_tte}}), or
-#'   \code{NULL} for the default.
+#'   endpoint, \code{"simulation"} to simulate the operating
+#'   characteristics or \code{"exact"} to compute them without simulation
+#'   (see \code{\link{design_continuous}} and \code{\link{design_tte}}),
+#'   or \code{NULL} for the default (\code{"simulation"}).
 #'
 #' @return A design specification: \code{x}, or the specification of the
 #'   design \code{x}, with the arguments set.
@@ -41,9 +41,9 @@
 #' qdm_endpoint("continuous") |>
 #'   qdm_computation(method = "MM")
 #'
-#' # Simulated operating characteristics
+#' # Operating characteristics computed without simulation
 #' qdm_endpoint("continuous") |>
-#'   qdm_computation(approach = "simulation")
+#'   qdm_computation(approach = "exact")
 #' @export
 qdm_computation <- function(x, method = NULL, nMC = NULL, enumerate = NULL,
                             approach = NULL) {

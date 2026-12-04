@@ -45,7 +45,7 @@ oc_sample_binary2 <- function(design, scenarios, nsim) {
                           "the response rates. Their probabilities are NA."),
                     paste(which(bad), collapse = ", ")), call. = FALSE)
   }
-  prob_label <- if (binary2_uses_mc(crit)) {
+  prob_label <- if (binary2_uses_mc(crit, design$method)) {
     mc <- if (identical(design$method, "raking")) "raking" else "MC"
     paste("posterior probabilities by", method_label(mc, design$nMC))
   } else if (crit$type == "posterior") {

@@ -4,14 +4,17 @@
 #' probabilities of unions of the regions of the criterion: posterior
 #' probabilities by Monte Carlo simulation with \code{nMC} draws shared by
 #' all pairs (Yamaguchi et al., submitted, equation A.2), or posterior
-#' predictive probabilities computed exactly (equation A.4). Posterior
-#' probabilities of sets that are events on one endpoint (see
-#' \code{marginal_event()}) are computed exactly from the Beta marginal
-#' distributions instead (\code{marginal_prob_binary2()}), without
-#' Monte Carlo draws. With \code{method = "raking"}, the counts of the draws
-#' in the nine regions of each pair are raked to the exact probabilities of
-#' the three bands of each endpoint (\code{marginal_bands_binary2()}; see
-#' \code{src/regions_binary2_post.cpp}).
+#' predictive probabilities computed exactly (equation A.4). With
+#' \code{method = "raking"}, posterior probabilities of sets that are
+#' events on one endpoint (see \code{marginal_event()}) are computed
+#' exactly from the Beta marginal distributions instead
+#' (\code{marginal_prob_binary2()}), without Monte Carlo draws, and the
+#' counts of the draws in the nine regions of each pair are raked to the
+#' exact probabilities of the three bands of each endpoint
+#' (\code{marginal_bands_binary2()}; see
+#' \code{src/regions_binary2_post.cpp}). With \code{method = "MC"} (or
+#' \code{NULL}, for designs created by version 1.1.0), all posterior
+#' probabilities are proportions of the draws, as in version 1.1.0.
 #'
 #' For an endpoint with \code{direction = "less"}, the probabilities are
 #' those of the reflected problem (see \code{reflect_criterion()}): the
@@ -30,7 +33,8 @@
 #' @param nMC Number of Monte Carlo draws (posterior criteria).
 #' @param fixed Fixed control response rates of the two endpoints, or
 #'   \code{NULL}.
-#' @param method \code{"raking"} or \code{"MC"} (posterior criteria; see
+#' @param method \code{"raking"} (the default here; the designs pass their
+#'   own method), \code{"MC"} or \code{NULL} (posterior criteria; see
 #'   \code{design_binary2()}).
 #'
 #' @return A numeric matrix with one row per pair and one column per element
@@ -58,10 +62,11 @@ region_prob_binary2 <- function(criterion, alpha_t, alpha_c, pair_t, pair_c,
     }
     criterion <- r$criterion
   }
-  # Events on one endpoint (posterior criteria): exact
+  # Events on one endpoint (posterior criteria, raking): exact
+  raking <- criterion$type == "posterior" && identical(method, "raking")
   exact <- rep(FALSE, length(sets))
   out <- NULL
-  if (criterion$type == "posterior") {
+  if (raking) {
     events <- lapply(sets, marginal_event)
     exact <- !vapply(events, is.null, logical(1))
     if (any(exact)) {
@@ -79,7 +84,7 @@ region_prob_binary2 <- function(criterion, alpha_t, alpha_c, pair_t, pair_c,
   # rows, the counts are not raked)
   band <- list(matrix(0, 0L, 3L), matrix(0, 0L, 3L))
   row <- list(integer(0), integer(0))
-  if (criterion$type == "posterior" && identical(method, "raking")) {
+  if (raking) {
     for (e in 1:2) {
       b <- marginal_bands_binary2(e, criterion, alpha_t, alpha_c, pair_t,
                                   pair_c, fixed)

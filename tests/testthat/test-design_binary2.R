@@ -7,6 +7,11 @@ test_that("design_binary2() stores the specification", {
   expect_identical(des$nMC, 20000L)
   expect_identical(des$method, "raking")
   expect_identical(ref_design_bin2("B6", method = "MC")$method, "MC")
+  # The default is the Monte Carlo proportions of version 1.1.0
+  expect_identical(design_binary2(2, 2, dir_q(), dir_q(),
+                                  criterion_posterior(c(0.15, 0.15),
+                                                      c(0.1, 0.1), 0.3,
+                                                      0.4))$method, "MC")
   expect_true(des$enumerate)
   expect_equal(des$external_c$a0, 0.5)
   expect_identical(ref_design_bin2("B7")$control, "hypothetical")

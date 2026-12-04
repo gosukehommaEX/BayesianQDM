@@ -15,7 +15,7 @@
 #
 # BayesianQDM uses the exponential model with Gamma(0.01, 0.01) priors for
 # the hazards, computes the probabilities without simulation (analysis at
-# the 127th event; approach = "exact", the default) and applies the
+# the 127th event; approach = "exact") and applies the
 # posterior criterion P(HR < 0.67 | data) >= 0.5, the Bayesian
 # counterpart of an observed hazard ratio at most 0.67; the second
 # condition of the article practically never matters in this example
@@ -45,7 +45,8 @@ validate_huang2019_table1 <- function() {
     des <- design_tte(112, 56, g, g, crit, effect = "hazard_ratio",
                       conduct = conduct_tte(accrual_time = c(0, 13),
                                             dropout_hazard = as.numeric(d),
-                                            cut_events = 127))
+                                            cut_events = 127),
+                      approach = "exact")
     oc <- qdm_oc(des, data.frame(median_t = median_c / hr,
                                  median_c = median_c))
     info <- if (d == "0.05") "huang2019_events" else ""

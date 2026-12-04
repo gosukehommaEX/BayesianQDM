@@ -1,6 +1,6 @@
 # Comparison of the operating characteristics of one continuous endpoint
-# computed without simulation (approach = "exact", the default) with those
-# simulated by the package (approach = "simulation"). The two routes share
+# computed without simulation (approach = "exact") with those simulated by
+# the package (approach = "simulation", the default). The two routes share
 # only the probabilities of the regions for given data: the exact route
 # writes each criterion as a threshold on the observed means and integrates
 # the normal and chi-square distributions of the sufficient statistics by
@@ -90,7 +90,8 @@ validate_exact_continuous <- function(nsim = c(NI = 20000L, MM = 100000L),
     }
     methods <- if (isTRUE(d$fixed)) "NI" else c("NI", "MM")
     for (m in methods) {
-      des <- do.call(design_continuous, c(d$args, list(method = m)))
+      des <- do.call(design_continuous,
+                     c(d$args, list(method = m, approach = "exact")))
       des_sim <- do.call(design_continuous,
                          c(d$args, list(method = m,
                                         approach = "simulation")))

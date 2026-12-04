@@ -153,23 +153,27 @@ qdm_decide(des_pred, data_t = data_tte(6, 150), seed = 1)
 
 A scenario gives the median survival time of each group (`median_t` and,
 with a concurrent control group, `median_c`), and the hazard is
-$\log 2$ divided by the median. With a posterior criterion, `qdm_oc()`
-computes the probabilities without simulation for studies conducted as
-specified by `conduct`: given the numbers of events, each criterion is met
-when the total observed time of the treatment group lies beyond a bound,
-and the distributions of the numbers of events and of the total observed
-times follow from the enrollment, the dropout and the time of the analysis.
-The results are exact up to a small numerical error, and `nsim` and `seed`
-are not used. The median for which the milestone survival equals the
-benchmark is `med0` below, and the median for which it equals the benchmark
-plus $\theta_{TV}$ is `med1`:
+$\log 2$ divided by the median. By default, `qdm_oc()` simulates `nsim`
+studies conducted as specified by `conduct` (with the same random numbers
+for all scenarios), as in version 1.1.0. With a posterior criterion,
+`approach = "exact"` (in `design_tte()` or `qdm_computation()`) computes
+the probabilities without simulation: given the numbers of events, each
+criterion is met when the total observed time of the treatment group lies
+beyond a bound, and the distributions of the numbers of events and of the
+total observed times follow from the enrollment, the dropout and the time
+of the analysis. The results are exact up to a small numerical error, and
+`nsim` and `seed` are not used; this computation is used below (`des_ex`).
+The median for which the milestone survival equals the benchmark is `med0`
+below, and the median for which it equals the benchmark plus $\theta_{TV}$
+is `med1`:
 
 ```{r oc, fig.alt = "Probabilities of the decisions against the survival probability of the treatment group at the milestone"}
 med0 <- 3 * log(2) / -log(0.72)
 med1 <- 3 * log(2) / -log(0.72 + 0.15)
 c(med0, med1)
 scen <- data.frame(median_t = c(6, 8, 10, 12, 15, 20))
-oc <- qdm_oc(des, scen)
+des_ex <- des |> qdm_computation(approach = "exact")
+oc <- qdm_oc(des_ex, scen)
 oc
 plot(oc)
 ```
@@ -178,14 +182,12 @@ The horizontal axis is the survival probability of the treatment group at
 the milestone, and the vertical lines are shifted by the fixed control
 value. With the milestone survival and a concurrent control group, the
 criterion depends on the total observed times of both groups through a
-curve, and by default `qdm_oc()` simulates `nsim` studies (with the same
-random numbers for all scenarios); the probabilities of each simulated
-study are computed by numerical integration, which takes longer. With
-`approach = "exact"` in `design_tte()`, the curve is found by root finding
-and the probabilities are computed without simulation, which takes some
-seconds per scenario for 20 subjects per group (more for larger groups and
-much more for an analysis at an event). Here 1000 studies are simulated
-per scenario:
+curve; the probabilities of each simulated study are computed by numerical
+integration, which takes longer. With `approach = "exact"`, the curve is
+found by root finding and the probabilities are computed without
+simulation, which takes some seconds per scenario for 20 subjects per group
+(more for larger groups and much more for an analysis at an event). Here
+1000 studies are simulated per scenario (the default approach):
 
 ```{r oc-concurrent}
 des_c <- design_tte(n_t = 30, n_c = 30, prior_t = prior_gamma(0.1, 1),
@@ -196,11 +198,10 @@ oc_c <- qdm_oc(des_c, data.frame(median_t = c(med0, 10, 15, 20),
 oc_c
 ```
 
-With a predictive criterion, the operating characteristics are simulated
-as well, and every simulated study requires `nMC` simulated future studies,
-so small values of `nsim` and `nMC` are advisable for exploration. With
-`approach = "simulation"` in `design_tte()` (or `qdm_computation()`), the
-operating characteristics of any design are simulated.
+With a predictive criterion, the operating characteristics are always
+simulated, and every simulated study requires `nMC` simulated future
+studies, so small values of `nsim` and `nMC` are advisable for
+exploration.
 
 ## Decision boundary
 
@@ -236,7 +237,7 @@ probability at most 0.1 when it equals the benchmark plus 0.15 (median
 `med1`):
 
 ```{r calibrate, fig.alt = "Probabilities of meeting the Go and NoGo criteria against the threshold, with the targets and the chosen thresholds"}
-cal <- qdm_calibrate(des, scenario_go = data.frame(median_t = med0),
+cal <- qdm_calibrate(des_ex, scenario_go = data.frame(median_t = med0),
                      scenario_nogo = data.frame(median_t = med1),
                      target_go = 0.05, target_nogo = 0.1)
 cal
@@ -250,8 +251,8 @@ largest probability under the two scenarios is
 `r format(max(cal$oc$Miss), digits = 2)`. The probability of meeting the Go
 criterion with the chosen $\gamma_{go}$ is
 `r formatC(cal$prob_go, format = "f", digits = 3)`. The probabilities are
-computed without simulation, so the chosen thresholds do not depend on the
-random numbers.
+computed without simulation (`des_ex`), so the chosen thresholds do not
+depend on the random numbers.
 
 ## Hazard ratio
 
@@ -292,11 +293,13 @@ phazardratio(0.67, shape_t = post_t[["shape"]], rate_t = post_t[["rate"]],
 The argument `milestone` is not used and must not be given. Under the
 exponential model, the hazard ratio is
 the ratio of the median survival times of the control and treatment groups,
-which is the horizontal axis of the plot of operating characteristics:
+which is the horizontal axis of the plot of operating characteristics
+(computed here without simulation):
 
 ```{r hr-oc, fig.alt = "Probabilities of the decisions against the true hazard ratio"}
-oc_hr <- qdm_oc(des_hr, data.frame(median_t = 8.5 / c(0.5, 0.6, 0.7, 0.8, 1),
-                                   median_c = 8.5))
+oc_hr <- qdm_oc(des_hr |> qdm_computation(approach = "exact"),
+                data.frame(median_t = 8.5 / c(0.5, 0.6, 0.7, 0.8, 1),
+                           median_c = 8.5))
 oc_hr
 plot(oc_hr)
 ```

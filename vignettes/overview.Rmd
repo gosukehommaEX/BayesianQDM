@@ -265,10 +265,10 @@ plot(qdm_decide(des, data_t = data_binary(12, 9),
 | Endpoints | Design | Model | Probabilities of the regions | Operating characteristics |
 |---|---|---|---|---|
 | One binary | `design_binary()` | Beta-binomial | Numerical integration (posterior), exact sum (predictive) | Exact enumeration |
-| One continuous | `design_continuous()` | Normal-Inverse-chi-squared or vague | Numerical integration (`"NI"`), moment matching (`"MM"`) or Monte Carlo (`"MC"`) | Numerical integration without simulation (`approach = "exact"`, the default) or simulation of `nsim` studies |
-| Two binary | `design_binary2()` | Dirichlet-multinomial | Monte Carlo with `nMC` draws, raked to the exact probabilities of each endpoint (`"raking"`) or not (`"MC"`) (posterior, unions of regions), numerical integration (posterior, one endpoint at a time), exact sum (predictive) | Exact enumeration or simulation |
+| One continuous | `design_continuous()` | Normal-Inverse-chi-squared or vague | Numerical integration (`"NI"`), moment matching (`"MM"`) or Monte Carlo (`"MC"`) | Simulation of `nsim` studies (the default) or numerical integration without simulation (`approach = "exact"`) |
+| Two binary | `design_binary2()` | Dirichlet-multinomial | Monte Carlo with `nMC` draws (`"MC"`, the default), or, with `"raking"`, numerical integration for events on one endpoint and Monte Carlo raked to these exact probabilities for other unions of regions (posterior); exact sum (predictive) | Exact enumeration or simulation |
 | Two continuous | `design_continuous2()` | Normal-Inverse-Wishart or vague | Moment matching (`"MM"`) or Monte Carlo (`"MC"`) | Simulation of `nsim` studies |
-| One time-to-event | `design_tte()` | Exponential with Gamma prior (milestone survival or hazard ratio) | Numerical integration or F distribution (posterior), simulation of `nMC` future studies (predictive) | Numerical integration without simulation (posterior criterion, `approach = "exact"`, the default except for the milestone survival with a concurrent control, where it must be requested) or simulation of `nsim` studies |
+| One time-to-event | `design_tte()` | Exponential with Gamma prior (milestone survival or hazard ratio) | Numerical integration or F distribution (posterior), simulation of `nMC` future studies (predictive) | Simulation of `nsim` studies (the default) or numerical integration without simulation (posterior criterion, `approach = "exact"`) |
 
 The posterior distributions have closed forms, including those with external
 data borrowed through a power prior, so Markov chain Monte Carlo sampling is
@@ -298,10 +298,10 @@ number generator is restored on exit. `ptdiff()` with `method = "MC"` and
 `rdirichlet()` always use the current random number stream.
 
 The operating characteristics of one continuous endpoint, and of a
-time-to-event endpoint with a posterior criterion (except for the milestone
-survival with a concurrent control group), are computed without simulation
-by default (`approach = "exact"` in `design_continuous()` and
-`design_tte()`), so they do not depend on the seed. When the
+time-to-event endpoint with a posterior criterion, can be computed without
+simulation (`approach = "exact"` in `design_continuous()` and
+`design_tte()`; the default, `"simulation"`, is that of version 1.1.0), so
+that they do not depend on the seed. When the
 operating characteristics are simulated, the thresholds chosen by
 `qdm_calibrate()` and the sample size chosen by `qdm_find_n()` can change
 with the simulation error if the probabilities are close to the targets, so

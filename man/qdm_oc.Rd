@@ -60,15 +60,10 @@ For a binary endpoint, all possible outcomes of the proof-of-concept study
 are enumerated and the probabilities are exact (Kang et al., 2026, Section
 4.3); \code{nsim} and \code{seed} are not used.
 
-For a continuous endpoint, the probabilities are computed by default
-without simulation (\code{approach = "exact"} of
-\code{\link{design_continuous}}), by numerical integration over the
-distributions of the sample means and standard deviations; \code{nsim}
-and \code{seed} are then not used. The probabilities of the Go and NoGo
-regions are computed by the method of the design, of which
-\code{method = "MM"} is the faster. With
-\code{approach = "simulation"}, \code{nsim} studies are simulated
-under each scenario. Only the sufficient statistics are simulated: the
+For a continuous endpoint, \code{nsim} studies are simulated under each
+scenario by default (\code{approach = "simulation"} of
+\code{\link{design_continuous}}). Only the sufficient statistics are
+simulated: the
 sample mean
 \eqn{\bar y = \mu + \sigma Z / \sqrt{n}} and the sample standard deviation
 \eqn{s = \sigma \sqrt{X / (n - 1)}}, with \eqn{Z \sim N(0, 1)} and
@@ -81,7 +76,10 @@ by the method of the design (see \code{\link{design_continuous}}), of which
 \code{method = "MM"} is the fastest. To explore many scenarios or designs,
 \code{method = "MM"} or a smaller \code{nsim} gives results quickly; the
 chosen design can then be checked with \code{method = "NI"} and the
-default \code{nsim}.
+default \code{nsim}. With \code{approach = "exact"}, the probabilities
+are computed without simulation, by numerical integration over the
+distributions of the sample means and standard deviations; \code{nsim}
+and \code{seed} are then not used.
 
 For two binary endpoints, all outcomes are enumerated (Yamaguchi et al.,
 submitted, equation A.5) or \code{nsim} studies are simulated, as specified
@@ -104,14 +102,13 @@ For a time-to-event endpoint, the studies are conducted as specified by
 the conduct of the design (enrollment, dropout and analysis time; see
 \code{\link{conduct_tte}}), with exponential event times whose hazard is
 \eqn{\log(2) / M} for the median survival time \eqn{M} of the scenario.
-With a posterior criterion, the probabilities are computed by default
-without simulation (\code{approach = "exact"} of \code{\link{design_tte}},
-except for the milestone survival with a concurrent control group, where
-it must be requested), by numerical integration over the distributions of
-the numbers of events and the total observed times; \code{nsim} and
-\code{seed} are then not used.
-Otherwise \code{nsim} studies are simulated under each scenario, with the
-same random numbers for all scenarios. With a predictive criterion, every
+By default (\code{approach = "simulation"} of \code{\link{design_tte}}),
+\code{nsim} studies are simulated under each scenario, with the same
+random numbers for all scenarios. With a posterior criterion and
+\code{approach = "exact"}, the probabilities are computed without
+simulation, by numerical integration over the distributions of the
+numbers of events and the total observed times; \code{nsim} and
+\code{seed} are then not used. With a predictive criterion, every
 simulated study needs \code{nMC} simulated future studies (see
 \code{\link{design_tte}}), so the computing time grows with \code{nsim}
 times \code{nMC}.

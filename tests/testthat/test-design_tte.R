@@ -52,7 +52,10 @@ test_that("design_tte() validates its arguments", {
 })
 
 test_that("design_tte() stores and checks the approach", {
-  expect_null(ref_design_tte("T1")$approach)
+  # The default is the simulation of version 1.1.0
+  expect_identical(design_tte(10, 0, prior_gamma(0.1, 1),
+                              criterion = crit_tte(), milestone = 3,
+                              fixed_c = 0.5)$approach, "simulation")
   expect_identical(ref_design_tte("T1", approach = "simulation")$approach,
                    "simulation")
   expect_identical(ref_design_hr("H1", approach = "exact")$approach, "exact")
@@ -62,18 +65,16 @@ test_that("design_tte() stores and checks the approach", {
   g <- prior_gamma(0.1, 1)
   expect_error(design_tte(10, 0, g, criterion = crit_tte(), milestone = 3,
                           fixed_c = 0.5, approach = "fast"),
-               "'approach' must be NULL, \"exact\" or \"simulation\".",
-               fixed = TRUE)
+               "'arg' should be one of")
   expect_error(design_tte(10, 0, g, criterion = crit_tte(), milestone = 3,
                           fixed_c = 0.5, approach = c("exact", "simulation")),
-               "'approach' must be NULL", fixed = TRUE)
+               "'arg' must be of length 1")
   expect_error(ref_design_tte("T3", nMC = 50L, approach = "exact"),
                paste("approach = \"exact\" cannot be used with a predictive",
                      "criterion, whose probabilities are Monte Carlo",
                      "estimates; use approach = \"simulation\"."),
                fixed = TRUE)
-  # The milestone survival with a concurrent control group (exact on
-  # request)
+  # The milestone survival with a concurrent control group
   expect_identical(ref_design_tte("T2", approach = "exact")$approach,
                    "exact")
 })

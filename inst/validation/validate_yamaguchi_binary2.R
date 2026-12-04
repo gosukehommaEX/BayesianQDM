@@ -28,8 +28,9 @@
 #              outcomes whose posterior probability of the Go or NoGo region
 #              is within 0.01 of its threshold, plus 0.00005. The article and
 #              BayesianQDM both estimate these posterior probabilities by
-#              Monte Carlo simulation, so the decisions for these outcomes can
-#              differ (reason "bivariate_mc").
+#              Monte Carlo simulation (BayesianQDM with method = "raking"),
+#              so the decisions for these outcomes can differ (reason
+#              "bivariate_mc").
 #   FAIL       otherwise.
 #
 # This file defines validate_yamaguchi_binary2(); run_validation.R calls it.
@@ -43,7 +44,8 @@ yamaguchi_binary2_design <- function(table, gamma_go, gamma_nogo, nMC) {
                                      gamma_nogo = gamma_nogo,
                                      go_regions = 1L, nogo_regions = 9L)
     return(design_binary2(n_t = 10, n_c = 10, prior_t = prior,
-                          prior_c = prior, criterion = criterion, nMC = nMC))
+                          prior_c = prior, criterion = criterion,
+                          method = "raking", nMC = nMC))
   }
   criterion <- criterion_posterior(theta_tv = c(0.15, 0.25),
                                    theta_mav = c(0.10, 0.15),
@@ -58,7 +60,7 @@ yamaguchi_binary2_design <- function(table, gamma_go, gamma_nogo, nMC) {
   }
   design_binary2(n_t = 8, n_c = 8, prior_t = prior, prior_c = prior,
                  criterion = criterion, external_t = external_t,
-                 external_c = external_c, nMC = nMC)
+                 external_c = external_c, method = "raking", nMC = nMC)
 }
 
 yamaguchi_binary2_verdict <- function(res, rounding = 0.00005 + 1e-9) {

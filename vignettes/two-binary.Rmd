@@ -60,15 +60,15 @@ qdm_regions("predictive")
 ```
 
 The posterior probabilities of the regions are estimated with `nMC` draws
-from the Dirichlet posterior distributions. Probabilities of events on one
-endpoint, which are all that `rule = "and"` and `rule = "or"` need, are
-differences of Beta variables (the response rate of an endpoint has a Beta
-distribution under a Dirichlet distribution) and are computed exactly,
-without the draws. By default (`method = "raking"` in `design_binary2()`),
-the proportions of the draws in the nine regions are then adjusted to these
+from the Dirichlet posterior distributions, by default as the proportions
+of the draws (`method = "MC"` in `design_binary2()`, as in version 1.1.0).
+With `method = "raking"`, probabilities of events on one endpoint, which
+are all that `rule = "and"` and `rule = "or"` need, are differences of Beta
+variables (the response rate of an endpoint has a Beta distribution under a
+Dirichlet distribution) and are computed exactly, without the draws, and
+the proportions of the draws in the nine regions are adjusted to these
 exact probabilities by iterative proportional fitting, which reduces their
-Monte Carlo error; `method = "MC"` uses the proportions themselves. The
-predictive probabilities are computed exactly from
+Monte Carlo error. The predictive probabilities are computed exactly from
 the joint distribution of the numbers of future responders on the two
 endpoints.
 
@@ -226,8 +226,9 @@ all outcomes of the study, `choose(n + 3, 3)` per group (`r choose(13, 3)`
 for 10 subjects), and computes the region probabilities once for every pair
 of treatment and control outcomes, with the same Monte Carlo draws for all
 pairs. The computing time is proportional to the number of pairs times
-`nMC` (with `rule = "and"` or `rule = "or"`, no draws are needed, and the
-operating characteristics are exact); for large sample sizes, a design with
+`nMC` (with `rule = "and"` or `rule = "or"` and `method = "raking"`, no
+draws are needed, and the operating characteristics are exact); for large
+sample sizes, a design with
 `enumerate = FALSE` (set in
 `design_binary2()` or with `qdm_computation()`) makes `qdm_oc()` simulate
 `nsim` studies instead.
