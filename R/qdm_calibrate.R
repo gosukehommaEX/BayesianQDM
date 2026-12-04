@@ -109,7 +109,7 @@
 #'   prior_t = prior_vague(), prior_c = prior_vague(),
 #'   criterion = criterion_posterior(theta_tv = 30, theta_mav = 15,
 #'                                   gamma_go = 0.6, gamma_nogo = 0.7),
-#'   method = "MM"
+#'   method = "MM", approach = "exact"
 #' )
 #' qdm_calibrate(des2,
 #'               scenario_go = data.frame(mu_t = 15, sd_t = 25, mu_c = 0,
