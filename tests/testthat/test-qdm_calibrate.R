@@ -482,3 +482,29 @@ test_that("qdm_calibrate(refine = TRUE) needs probabilities without simulation",
                              a$scenario_nogo, 0.05, 0.2, refine = NA),
                "'refine' must be TRUE or FALSE", fixed = TRUE)
 })
+
+test_that("qdm_calibrate() works with the control variate", {
+  des <- cv_design_cont2("K1")
+  sc <- scen_cont2("K1")
+  cal <- suppressWarnings(
+    qdm_calibrate(des, sc[1, ], sc[3, ], target_go = 0.1,
+                  target_nogo = 0.2, grid = seq(0.05, 0.95, by = 0.05),
+                  nsim = 1000L, seed = 3)
+  )
+  expect_match(cal$method, "with a control variate")
+  # The probabilities of the chosen thresholds agree with the decisions
+  expect_equal(cal$oc$Go[1] + cal$oc$Miss[1], cal$prob_go, tolerance = 1e-10)
+  expect_equal(cal$oc$NoGo[2] + cal$oc$Miss[2], cal$prob_nogo,
+               tolerance = 1e-10)
+  # and with qdm_oc() of the chosen design (same studies)
+  oc <- suppressWarnings(qdm_oc(cal$design, rbind(sc[1, ], sc[3, ]),
+                                nsim = 1000L, seed = 3))
+  expect_equal(oc$Go, cal$oc$Go, tolerance = 1e-12)
+  expect_equal(attr(oc, "se"), attr(cal$oc, "se"), tolerance = 1e-12)
+  se <- attr(cal, "se")
+  expect_identical(dim(se), c(19L, 2L))
+  expect_identical(colnames(se), c("prob_go", "prob_nogo"))
+  p <- cal$curve$prob_go
+  inner <- p > 0.05 & p < 0.95
+  expect_true(all(se[inner, "prob_go"] < sqrt(p * (1 - p) / 1000)[inner]))
+})

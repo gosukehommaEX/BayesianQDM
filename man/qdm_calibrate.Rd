@@ -94,7 +94,10 @@ under \code{scenario_nogo}, a scenario under which a NoGo decision would
 be wrong (typically with the expected treatment effect), is at most
 \code{target_nogo}. Both
 probabilities decrease as the threshold increases, so the chosen thresholds
-are the least strict ones that meet the targets.
+are the least strict ones that meet the targets (the estimates with the
+control variate of two continuous endpoints, see
+\code{\link{design_continuous2}}, can increase slightly with the
+threshold).
 
 With \code{refine = TRUE}, each threshold is then refined between the
 chosen value and the candidate before it (0 for the first) by bisection

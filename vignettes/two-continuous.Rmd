@@ -163,6 +163,24 @@ studies. The moment-matching approximation is much faster than Monte Carlo
 estimation of the region probabilities, whose computing time is
 proportional to `nMC` for every simulated study.
 
+With `approach = "control_variate"` (see `?design_continuous2`), each
+simulated study is also decided with the posterior scale matrices fixed at
+their expected values under the scenario. The probabilities of these
+decisions are computed without simulation, and only the differences
+between the two decisions are simulated, so the same studies give smaller
+standard errors:
+
+```{r oc-cv}
+oc_cv <- des |>
+  qdm_computation(approach = "control_variate") |>
+  qdm_oc(scen, nsim = 1000, seed = 1)
+oc_cv
+```
+
+The largest standard error is
+`r format(max(attr(oc_cv, "se")), digits = 2)`, compared with
+`r format(max(attr(oc, "se")), digits = 2)` for the simulation alone.
+
 `overlay = TRUE` draws a single heat map of the decision with the highest
 probability in each cell (see `vignette("two-binary")`), here over a wider
 range of effects:

@@ -14,7 +14,10 @@
 #' be wrong (typically with the expected treatment effect), is at most
 #' \code{target_nogo}. Both
 #' probabilities decrease as the threshold increases, so the chosen thresholds
-#' are the least strict ones that meet the targets.
+#' are the least strict ones that meet the targets (the estimates with the
+#' control variate of two continuous endpoints, see
+#' \code{\link{design_continuous2}}, can increase slightly with the
+#' threshold).
 #'
 #' With \code{refine = TRUE}, each threshold is then refined between the
 #' chosen value and the candidate before it (0 for the first) by bisection
@@ -153,6 +156,7 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
                      scenario_nogo[, cols, drop = FALSE])
   sample <- with_seed(seed, oc_sample(design, scenarios, nsim))
   rule <- design$criterion$rule
+  se_curve <- NULL
   if (!is.null(sample[["exact"]])) {
     # Only P(Go criterion met) under scenario_go and P(NoGo criterion
     # met) under scenario_nogo are needed
@@ -160,15 +164,13 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
     curve <- data.frame(gamma = grid, prob_go = met$go[1L, ],
                         prob_nogo = met$nogo[2L, ])
   } else {
-    curve <- data.frame(
-      gamma = grid,
-      prob_go = met_curve(sample_column(sample$p_go, 1L,
-                                        sample$per_scenario),
-                          sample_weights(sample, 1L), grid, rule),
-      prob_nogo = met_curve(sample_column(sample$p_nogo, 2L,
-                                          sample$per_scenario),
-                            sample_weights(sample, 2L), grid, rule)
-    )
+    c_go <- met_curve_sample(sample, 1L, grid, "go", rule)
+    c_nogo <- met_curve_sample(sample, 2L, grid, "nogo", rule)
+    curve <- data.frame(gamma = grid, prob_go = c_go$prob,
+                        prob_nogo = c_nogo$prob)
+    if (!is.null(sample$nsim)) {
+      se_curve <- cbind(prob_go = c_go$se, prob_nogo = c_nogo$se)
+    }
   }
   gamma_go <- select_gamma(grid, curve$prob_go, target_go)
   gamma_nogo <- select_gamma(grid, curve$prob_nogo, target_nogo)
@@ -181,11 +183,6 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
     prob_go <- r_go$prob
     gamma_nogo <- r_nogo$gamma
     prob_nogo <- r_nogo$prob
-  }
-  se_curve <- NULL
-  if (!is.null(sample$nsim)) {
-    se_curve <- mc_se(cbind(prob_go = curve$prob_go,
-                            prob_nogo = curve$prob_nogo), sample$nsim)
   }
   if (is.na(gamma_go)) {
     warning(sprintf(paste("No value in 'grid' gives a probability of meeting",
@@ -211,7 +208,8 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
     oc <- cbind(data.frame(scenario = c("scenario_go", "scenario_nogo")),
                 scenarios, as.data.frame(probs))
     rownames(oc) <- NULL
-    attr(oc, "se") <- mc_se(probs, sample$nsim)
+    attr(oc, "se") <- oc_se(sample, new_design$criterion$gamma_go,
+                            new_design$criterion$gamma_nogo, rule, probs)
     attr(oc, "nsim") <- sample$nsim
     warn_miss(oc$Miss, rule)
   }

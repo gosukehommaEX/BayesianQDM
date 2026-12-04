@@ -63,3 +63,11 @@ test_that("the reference designs keep the approach of the tests", {
   expect_identical(design_approach(ref_design_exact_tte("R1")), "exact")
   expect_identical(design_approach(ref_design_exact_tte("R7")), "simulation")
 })
+
+test_that("design_approach() gives the approach of two continuous endpoints", {
+  expect_identical(design_approach(ref_design_cont2("K1")), "simulation")
+  expect_identical(design_approach(cv_design_cont2("K1")), "control_variate")
+  old <- ref_design_cont2("K1")
+  old$approach <- NULL
+  expect_identical(design_approach(old), "simulation")
+})

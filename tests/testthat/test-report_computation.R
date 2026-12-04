@@ -99,3 +99,11 @@ test_that("report_computation() describes the continuous computation", {
     "C1", "MC", 500L))[[3L]][["text"]], sim)
   expect_length(report_computation(ref_design_cont2("K1")), 2L)
 })
+
+test_that("report_computation() describes the control variate", {
+  expect_length(report_computation(ref_design_cont2("K1")), 2L)
+  res <- report_computation(cv_design_cont2("K1"))
+  expect_length(res, 3L)
+  expect_identical(res[[3L]][["type"]], "par")
+  expect_match(res[[3L]][["text"]], "with a control variate", fixed = TRUE)
+})

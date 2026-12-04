@@ -67,3 +67,34 @@ test_that("oc_sample_continuous2() handles a fixed control", {
   expect_equal(s$p_go[3L, 2L], res$prob_go, tolerance = 1e-12)
   expect_equal(s$p_nogo[3L, 2L], res$prob_nogo, tolerance = 1e-12)
 })
+
+test_that("oc_sample_continuous2() adds the control variate", {
+  sc <- scen_cont2("K1")
+  set.seed(8)
+  s0 <- oc_sample_continuous2(ref_design_cont2("K1"), sc, 30L)
+  set.seed(8)
+  s <- oc_sample_continuous2(cv_design_cont2("K1"), sc, 30L)
+  # The simulated studies are those of approach = "simulation"
+  expect_identical(s$p_go, s0$p_go)
+  expect_identical(s$p_nogo, s0$p_nogo)
+  expect_null(s0$cv)
+  expect_identical(dim(s$cv$p_go), c(30L, 3L))
+  expect_identical(dim(s$cv$p_nogo), c(30L, 3L))
+  expect_length(s$cv$grids, 3L)
+  expect_identical(s$method, paste("simulation of 30 studies with a control",
+                                   "variate; probabilities by",
+                                   "moment-matching approximation"))
+  # A grid computed by Monte Carlo simulation (2 degrees of freedom) does
+  # not change the simulated studies
+  v <- prior_vague()
+  args <- list(4, 4, v, v, crit_cont2(), method = "MC", nMC = 200L)
+  set.seed(9)
+  a <- oc_sample_continuous2(do.call(design_continuous2, args), sc[2, ], 5L)
+  set.seed(9)
+  b <- oc_sample_continuous2(
+    do.call(design_continuous2, c(args, approach = "control_variate")),
+    sc[2, ], 5L
+  )
+  expect_identical(b$p_go, a$p_go)
+  expect_identical(b$p_nogo, a$p_nogo)
+})

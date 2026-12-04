@@ -213,3 +213,23 @@ test_that("qdm_find_n() gives the standard errors of simulated candidates", {
   # Design D1 is enumerated; n = 14 meets the targets (ref_find_n)
   expect_null(attr(find_n_d1(n_t = c(12, 14)), "se"))
 })
+
+test_that("qdm_find_n() works with the control variate", {
+  des <- cv_design_cont2("K1")
+  sc <- scen_cont2("K1")
+  res <- suppressWarnings(
+    qdm_find_n(des, sc[1, ], sc[3, ], target_go = 0.1, target_nogo = 0.35,
+               n_t = c(8, 12), nsim = 500L, seed = 4)
+  )
+  expect_match(res$method, "with a control variate")
+  # The probabilities for 12 subjects per group agree with qdm_oc()
+  oc <- suppressWarnings(qdm_oc(des, rbind(sc[1, ], sc[3, ]), nsim = 500L,
+                                seed = 4))
+  expect_equal(res$curve$prob_go[2], oc$Go[1] + oc$Miss[1],
+               tolerance = 1e-10)
+  expect_equal(res$curve$prob_nogo[2], oc$NoGo[2] + oc$Miss[2],
+               tolerance = 1e-10)
+  se <- attr(res, "se")
+  expect_identical(dim(se), c(2L, 2L))
+  expect_true(all(is.finite(se) & se >= 0))
+})

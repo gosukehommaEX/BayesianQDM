@@ -3,8 +3,9 @@
 #' @param design A design.
 #'
 #' @return A list of blocks: the method of computation of the probabilities;
-#'   for one continuous endpoint, the computation of the operating
-#'   characteristics; and, for a time-to-event endpoint, the computation of
+#'   for one continuous endpoint, and for two continuous endpoints with the
+#'   control variate, the computation of the operating characteristics;
+#'   and, for a time-to-event endpoint, the computation of
 #'   the operating characteristics, the conduct of the study and of the
 #'   future study.
 #' @noRd
@@ -49,6 +50,16 @@ report_computation <- function(design) {
             "the sample means and standard deviations of the studies.")
     }
     out <- c(out, list(report_block("par", text = oc_text)))
+  }
+  if (design$endpoint == "continuous2" &&
+      design_approach(design) == "control_variate") {
+    out <- c(out, list(report_block("par", text = paste(
+      "The operating characteristics are computed by simulating the",
+      "sample means and the sums of squares and cross-products of the",
+      "studies, with a control variate: the decisions made with the",
+      "posterior scale matrices fixed at their expected values, whose",
+      "probabilities are computed without simulation."
+    ))))
   }
   if (design$endpoint == "tte" && !is.null(design$conduct)) {
     oc_text <- if (design_approach(design) == "exact") {

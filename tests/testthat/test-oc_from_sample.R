@@ -32,3 +32,18 @@ test_that("oc_from_sample() handles pairs of outcomes and marginal rules", {
   and <- oc_from_sample(s, c(0.5, 0.5), c(0.5, 0.5), "and")
   expect_equal(and[1, ], c(Go = 0.4, NoGo = 0, Gray = 0.6, Miss = 0))
 })
+
+test_that("oc_from_sample() uses the control variate", {
+  set.seed(6)
+  s <- oc_sample_continuous2(cv_design_cont2("K5"), scen_cont2("K5"), 400L)
+  g <- c(0.6, 0.5)
+  n <- c(0.5, 0.6)
+  out <- oc_from_sample(s, g, n, "and")
+  expect_identical(colnames(out), c("Go", "NoGo", "Gray", "Miss"))
+  expect_equal(unname(rowSums(out)), rep(1, 3), tolerance = 1e-12)
+  # Go + Miss and NoGo + Miss are the probabilities of meeting the criteria
+  expect_equal(unname(out[, "Go"] + out[, "Miss"]),
+               met_prob(s, g, "go", "and")$prob, tolerance = 1e-10)
+  expect_equal(unname(out[, "NoGo"] + out[, "Miss"]),
+               met_prob(s, n, "nogo", "and")$prob, tolerance = 1e-10)
+})

@@ -43,7 +43,10 @@
 #' factor of the covariance matrix of the scenario, \eqn{z} has two
 #' independent standard normal elements and \eqn{A} is the Bartlett factor
 #' of a Wishart distribution with \eqn{n - 1} degrees of freedom. The same
-#' random numbers are used for all scenarios.
+#' random numbers are used for all scenarios. With
+#' \code{approach = "control_variate"} of \code{\link{design_continuous2}},
+#' a control variate whose decisions have probabilities computed without
+#' simulation reduces the simulation error.
 #'
 #' For a time-to-event endpoint, the studies are conducted as specified by
 #' the conduct of the design (enrollment, dropout and analysis time; see
@@ -69,7 +72,10 @@
 #' scenario are independent; Monte Carlo estimates within a study, such as
 #' \code{method = "MC"} or the posterior predictive probabilities, are
 #' independent across studies as well), which \code{print()} and
-#' \code{\link{show_report}} give as its largest value. For two binary
+#' \code{\link{show_report}} give as its largest value. With the control
+#' variate of two continuous endpoints, the standard error is that of the
+#' mean difference between the decisions of the studies and those of the
+#' control variate (see \code{\link{design_continuous2}}). For two binary
 #' endpoints with a posterior criterion, the probabilities of the regions of
 #' each outcome are Monte Carlo estimates shared by the studies with that
 #' outcome; their error is not part of the standard error, and with
@@ -185,6 +191,9 @@ qdm_oc <- function(design, scenarios, nsim = 10000L, seed = NULL) {
   rownames(out) <- NULL
   warn_miss(out$Miss, design$criterion$rule)
   structure(out, class = c("qdm_oc", "data.frame"), design = design,
-            method = sample$method, se = mc_se(probs, sample$nsim),
+            method = sample$method,
+            se = oc_se(sample, design$criterion$gamma_go,
+                       design$criterion$gamma_nogo, design$criterion$rule,
+                       probs),
             nsim = sample$nsim)
 }

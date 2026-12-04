@@ -177,3 +177,12 @@ test_that("format.qdm_design() describes designs with the hazard ratio", {
   expect_identical(format(ref_design_hr("H1"))[7],
                    "Probabilities: exact computation (F distribution)")
 })
+
+test_that("format.qdm_design() states the control variate", {
+  expect_false(any(grepl("control variate", format(ref_design_cont2("K1")))))
+  f <- format(cv_design_cont2("K1"))
+  expect_identical(f[length(f) - 1:0],
+                   c("Probabilities: moment-matching approximation",
+                     paste("Operating characteristics: simulation with a",
+                           "control variate")))
+})

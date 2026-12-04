@@ -820,3 +820,53 @@ test_that("qdm_oc() gives the Monte Carlo standard errors of simulations", {
   expect_null(attr(ex, "nsim"))
   expect_null(attr(qdm_oc(ref_design("D1"), scen_c), "se"))
 })
+
+# With the control variate, the tolerance is 4.5 standard errors (those of
+# the control variate and of the references) plus 0.002, and the standard
+# errors are smaller than those of the simulation alone
+check_oc_cont2_cv <- function(name, nsim = 2000L) {
+  oc <- oc_cont2_quiet(cv_design_cont2(name), scen_cont2(name), nsim = nsim,
+                       seed = 2026)
+  got <- as.matrix(oc[, c("Go", "NoGo", "Gray", "Miss")])
+  ref <- ref_oc_cont2[[name]]
+  se <- attr(oc, "se")
+  tol <- 4.5 * sqrt(se ^ 2 + ref * (1 - ref) / 1e5) + 0.002
+  expect_true(all(abs(got - ref) <= tol), info = name)
+  expect_equal(unname(rowSums(got)), rep(1, 3), tolerance = 1e-12)
+  bin <- sqrt(got * (1 - got) / nsim)
+  inner <- got[, 1:3] > 0.05 & got[, 1:3] < 0.95
+  expect_true(all(se[, 1:3][inner] < bin[, 1:3][inner]), info = name)
+  expect_identical(attr(oc, "method"),
+                   paste("simulation of 2000 studies with a control variate;",
+                         "probabilities by moment-matching approximation"))
+}
+
+test_that("qdm_oc() uses a control variate for two continuous endpoints", {
+  check_oc_cont2_cv("K1")
+  check_oc_cont2_cv("K6")
+})
+
+test_that("qdm_oc() uses a control variate for designs K2 to K5", {
+  skip_on_cran()
+  for (name in c("K2", "K3", "K4", "K5")) {
+    check_oc_cont2_cv(name)
+  }
+})
+
+test_that("qdm_oc() uses a control variate with few degrees of freedom", {
+  # 5 subjects per group: the grid is computed by Monte Carlo simulation
+  v <- prior_vague()
+  args <- list(5, 5, v, v, crit_cont2(), method = "MC", nMC = 1000L)
+  sc <- scen_cont2("K1")[2:3, ]
+  oc <- oc_cont2_quiet(do.call(design_continuous2, args), sc, nsim = 400L,
+                       seed = 7)
+  oc_cv <- oc_cont2_quiet(
+    do.call(design_continuous2, c(args, approach = "control_variate")), sc,
+    nsim = 400L, seed = 7
+  )
+  a <- as.matrix(oc[, c("Go", "NoGo", "Gray", "Miss")])
+  b <- as.matrix(oc_cv[, c("Go", "NoGo", "Gray", "Miss")])
+  expect_true(all(abs(a - b) <= 4.5 * sqrt(a * (1 - a) / 400) + 0.01))
+  expect_match(attr(oc_cv, "method"),
+               "control variate; .*Monte Carlo simulation \\(nMC = 1000\\)")
+})

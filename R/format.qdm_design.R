@@ -71,6 +71,11 @@ format.qdm_design <- function(x, digits = 4L, ...) {
     out <- c(out, sprintf("Probabilities: %s",
                           method_label(x$method, x$nMC, fixed)))
   }
+  if (x$endpoint == "continuous2" &&
+      design_approach(x) == "control_variate") {
+    out <- c(out, paste("Operating characteristics: simulation with a",
+                        "control variate"))
+  }
   if (x$endpoint == "continuous") {
     out <- c(out, sprintf("Operating characteristics: %s",
                           if (design_approach(x) == "exact") {

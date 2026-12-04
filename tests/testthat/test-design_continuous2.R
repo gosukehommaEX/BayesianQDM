@@ -75,3 +75,18 @@ test_that("design_continuous2() stores and checks a fixed control", {
                                   fixed_c = 0),
                "'fixed_c' must have length 2.")
 })
+
+test_that("design_continuous2() stores the approach", {
+  des <- ref_design_cont2("K1")
+  expect_identical(des$approach, "simulation")
+  expect_identical(design_approach(des), "simulation")
+  v <- prior_vague()
+  des2 <- design_continuous2(12, 12, v, v, crit_cont2(),
+                             approach = "control_variate")
+  expect_identical(des2$approach, "control_variate")
+  expect_identical(design_approach(des2), "control_variate")
+  expect_identical(cv_design_cont2("K1"), des2)
+  expect_error(design_continuous2(12, 12, v, v, crit_cont2(),
+                                  approach = "exact"),
+               "'arg' should be one of")
+})

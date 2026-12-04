@@ -57,6 +57,30 @@
   analysis at an event). For 30 subjects per group this is several times
   faster than computing each pair separately; the probabilities agree with
   those of one pair at a time to about 1e-11.
+* The operating characteristics of a design with two continuous endpoints
+  can be simulated with a control variate: `design_continuous2()` and
+  `qdm_computation()` have a new argument `approach`, `"simulation"` (the
+  default, as in version 1.1.0) or `"control_variate"`. With
+  `"control_variate"`, the decision of each simulated study is also made
+  with the posterior scale matrices fixed at their expected values under
+  the scenario. The probabilities of the regions then depend only on the
+  difference between the locations of the distributions of the two group
+  means, which is normal, so the probabilities of these decisions are
+  computed without simulation: the probabilities of the regions are
+  tabulated on a 65 x 65 grid of the standardized difference and
+  interpolated bilinearly, and the probabilities that the interpolated
+  values meet the criteria are integrated over the normal distribution (in
+  C++). `qdm_oc()`, `qdm_compare()`, `qdm_calibrate()` and `qdm_find_n()`
+  give these probabilities plus the mean differences between the decisions
+  of the simulated studies and those of the control variate, with the
+  standard errors of the mean differences in the attribute `se`. In the
+  settings of Tables 4 and S3 of Yamaguchi et al. (submitted), the variance
+  per simulated study was 2 to over 100 times smaller than that of the
+  simulation alone (median 4 to 43 across the decisions and rules), so the
+  same accuracy needs far fewer simulated studies. With the same `seed`,
+  the simulated studies are those of `"simulation"`. `format()`,
+  `print()` and `show_report()` state the approach, and `show_code()`
+  writes it when it is not the default.
 * When the operating characteristics are simulated, `qdm_oc()`,
   `qdm_compare()`, `qdm_calibrate()` and `qdm_find_n()` give the Monte
   Carlo standard errors `sqrt(p (1 - p) / nsim)` of the probabilities in

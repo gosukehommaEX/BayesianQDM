@@ -90,3 +90,20 @@ test_that("qdm_computation() sets the method of two binary endpoints", {
                                                name = NULL),
                                      collapse = "\n")))
 })
+
+test_that("qdm_computation() sets the approach of two continuous endpoints", {
+  des <- ref_design_cont2("K2") |>
+    qdm_computation(approach = "control_variate") |>
+    qdm_build()
+  expect_identical(design_approach(des), "control_variate")
+  for (style in c("pipe", "design")) {
+    code <- show_code(des, style = style, name = NULL)
+    expect_match(paste(code, collapse = "\n"),
+                 "approach = \"control_variate\"", fixed = TRUE)
+    expect_identical(eval(parse(text = code)), des)
+  }
+  # The default approach is not written
+  expect_false(grepl("approach", paste(show_code(ref_design_cont2("K2"),
+                                                 name = NULL),
+                                       collapse = "\n")))
+})

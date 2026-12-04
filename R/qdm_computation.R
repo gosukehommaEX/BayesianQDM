@@ -6,7 +6,8 @@
 #' endpoints, \code{nMC} for
 #' one continuous endpoint, two binary endpoints, two continuous endpoints and
 #' a time-to-event endpoint, \code{enumerate} for two binary endpoints, and
-#' \code{approach} for one continuous endpoint and a time-to-event endpoint.
+#' \code{approach} for one continuous endpoint, two continuous endpoints and
+#' a time-to-event endpoint.
 #' An argument that the \code{design_*()} function of the endpoint does not
 #' have is an error. The values are checked when the design is built, by the
 #' \code{design_*()} function. All the arguments of the step are set together:
@@ -30,8 +31,11 @@
 #' @param approach For one continuous endpoint and a time-to-event
 #'   endpoint, \code{"simulation"} to simulate the operating
 #'   characteristics or \code{"exact"} to compute them without simulation
-#'   (see \code{\link{design_continuous}} and \code{\link{design_tte}}),
-#'   or \code{NULL} for the default (\code{"simulation"}).
+#'   (see \code{\link{design_continuous}} and \code{\link{design_tte}});
+#'   for two continuous endpoints, \code{"simulation"} or
+#'   \code{"control_variate"} to simulate them with a control variate
+#'   (see \code{\link{design_continuous2}}); or \code{NULL} for the
+#'   default (\code{"simulation"}).
 #'
 #' @return A design specification: \code{x}, or the specification of the
 #'   design \code{x}, with the arguments set.

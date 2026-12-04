@@ -15,7 +15,8 @@ design_continuous2(
   hypothetical_c = NULL,
   fixed_c = NULL,
   method = c("MM", "MC"),
-  nMC = 10000L
+  nMC = 10000L,
+  approach = c("simulation", "control_variate")
 )
 }
 \arguments{
@@ -50,6 +51,11 @@ of length 2, or \code{NULL}. It can be used only when \code{n_c = 0}.}
 (default) or \code{"MC"}.}
 
 \item{nMC}{Number of Monte Carlo draws for \code{method = "MC"}.}
+
+\item{approach}{Computation of the operating characteristics:
+\code{"simulation"} (the default, as in version 1.1.0) or
+\code{"control_variate"} (simulation with a control variate; see
+Details).}
 }
 \value{
 An object of class \code{c("qdm_design_continuous2",
@@ -129,7 +135,29 @@ studies.}
 
 The operating characteristics are computed by simulating the sample means
 and the sums of squares and cross-products of \code{nsim} studies (see
-\code{\link{qdm_oc}}).
+\code{\link{qdm_oc}}). With \code{approach = "control_variate"}, the
+simulation uses a control variate: the decision of each simulated study
+is also made with the posterior scale matrix \eqn{\Lambda_n} of each
+group replaced by its expected value under the scenario (for a
+hypothetical control, \code{r} times that of the treatment group). The
+probabilities of the regions then depend on the data only through the
+difference between the locations \eqn{\mu_n} of the two groups, which
+is normal, so the probabilities of these decisions are computed without
+simulation: the probabilities of the regions are computed on a grid of
+65 x 65 values of the standardized difference (by moment matching,
+exactly for a fixed control, or by Monte Carlo simulation with
+\code{nMC} draws when a distribution has 4 or fewer degrees of freedom)
+and interpolated bilinearly, and the probabilities that the interpolated
+values meet the criteria are integrated over the normal distribution (in
+C++). The operating characteristics are these probabilities plus the
+mean differences between the decisions of the simulated studies and
+those of the control variate (estimates outside 0 and 1 are clipped, and
+the four probabilities are scaled to sum to 1). The estimates have no
+bias beyond the small numerical error of the integration, and their
+Monte Carlo standard errors, those of the mean differences, are usually
+several times smaller than those of the simulation alone, because the
+two decisions differ for few studies. With the same \code{seed}, the
+simulated studies are those of \code{approach = "simulation"}.
 }
 \examples{
 # Case study 2 of Yamaguchi et al. (submitted)

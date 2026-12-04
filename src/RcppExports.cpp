@@ -10,6 +10,24 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// cpp_cv_prob_continuous2
+Rcpp::NumericMatrix cpp_cv_prob_continuous2(Rcpp::NumericVector grid, int K, double zmax, Rcpp::IntegerVector fun_go, Rcpp::IntegerVector fun_nogo, int op, Rcpp::NumericMatrix level_go, Rcpp::NumericMatrix level_nogo);
+RcppExport SEXP _BayesianQDM_cpp_cv_prob_continuous2(SEXP gridSEXP, SEXP KSEXP, SEXP zmaxSEXP, SEXP fun_goSEXP, SEXP fun_nogoSEXP, SEXP opSEXP, SEXP level_goSEXP, SEXP level_nogoSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type grid(gridSEXP);
+    Rcpp::traits::input_parameter< int >::type K(KSEXP);
+    Rcpp::traits::input_parameter< double >::type zmax(zmaxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type fun_go(fun_goSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type fun_nogo(fun_nogoSEXP);
+    Rcpp::traits::input_parameter< int >::type op(opSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type level_go(level_goSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type level_nogo(level_nogoSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_cv_prob_continuous2(grid, K, zmax, fun_go, fun_nogo, op, level_go, level_nogo));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_oc_exact_continuous
 Rcpp::NumericMatrix cpp_oc_exact_continuous(Rcpp::NumericVector arm_t, Rcpp::NumericVector arm_c, int control, int method, double q_go, double q_nogo, Rcpp::NumericVector gamma_go, Rcpp::NumericVector gamma_nogo, Rcpp::NumericVector mu_t, Rcpp::NumericVector sd_t, Rcpp::NumericVector mu_c, Rcpp::NumericVector sd_c, Rcpp::NumericVector x_t, Rcpp::NumericVector w_t, Rcpp::NumericVector x_c, Rcpp::NumericVector w_c, Rcpp::NumericVector z_y, Rcpp::NumericVector w_y);
 RcppExport SEXP _BayesianQDM_cpp_oc_exact_continuous(SEXP arm_tSEXP, SEXP arm_cSEXP, SEXP controlSEXP, SEXP methodSEXP, SEXP q_goSEXP, SEXP q_nogoSEXP, SEXP gamma_goSEXP, SEXP gamma_nogoSEXP, SEXP mu_tSEXP, SEXP sd_tSEXP, SEXP mu_cSEXP, SEXP sd_cSEXP, SEXP x_tSEXP, SEXP w_tSEXP, SEXP x_cSEXP, SEXP w_cSEXP, SEXP z_ySEXP, SEXP w_ySEXP) {
@@ -304,6 +322,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_BayesianQDM_cpp_cv_prob_continuous2", (DL_FUNC) &_BayesianQDM_cpp_cv_prob_continuous2, 8},
     {"_BayesianQDM_cpp_oc_exact_continuous", (DL_FUNC) &_BayesianQDM_cpp_oc_exact_continuous, 18},
     {"_BayesianQDM_cpp_oc_exact_tte", (DL_FUNC) &_BayesianQDM_cpp_oc_exact_tte, 25},
     {"_BayesianQDM_cpp_pbetadiff_upper", (DL_FUNC) &_BayesianQDM_cpp_pbetadiff_upper, 5},
