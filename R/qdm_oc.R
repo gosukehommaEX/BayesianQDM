@@ -58,10 +58,13 @@
 #' \code{approach = "exact"}, the probabilities are computed without
 #' simulation, by numerical integration over the distributions of the
 #' numbers of events and the total observed times; \code{nsim} and
-#' \code{seed} are then not used. With a predictive criterion, every
-#' simulated study needs \code{nMC} simulated future studies (see
-#' \code{\link{design_tte}}), so the computing time grows with \code{nsim}
-#' times \code{nMC}.
+#' \code{seed} are then not used. With a predictive criterion and
+#' \code{method = "MC"} (see \code{\link{design_tte}}), every simulated
+#' study needs \code{nMC} simulated future studies, so the computing time
+#' grows with \code{nsim} times \code{nMC}; with \code{method = "NI"}, the
+#' predictive probabilities are computed without simulation, and with a
+#' fixed, external or hypothetical control the operating characteristics
+#' can also be computed without simulation (\code{approach = "exact"}).
 #'
 #' The decision for each outcome is made as in \code{\link{qdm_decide}}. A
 #' warning is given when Miss decisions (both criteria met) have positive

@@ -7,6 +7,9 @@
 #' @noRd
 tte_method_label <- function(design) {
   if (design$criterion$type == "predictive") {
+    if (identical(design$method, "NI")) {
+      return("numerical integration over the hazards and the future studies")
+    }
     return(sprintf("simulation of future studies (nMC = %d)", design$nMC))
   }
   if (design$control == "fixed") {

@@ -25,7 +25,8 @@ design without a concurrent control group.}
 \item{seed}{Random seed for probabilities computed by Monte Carlo
 simulation (a continuous design with \code{method = "MC"}, posterior
 probabilities for two binary endpoints, or posterior predictive
-probabilities for a time-to-event endpoint), or \code{NULL} to use the
+probabilities for a time-to-event endpoint with \code{method = "MC"}),
+or \code{NULL} to use the
 current random number stream. If given, the previous state of the random
 number generator is restored on exit. Not used otherwise.}
 }

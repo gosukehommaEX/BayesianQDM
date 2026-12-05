@@ -21,7 +21,9 @@ or a design, which is converted to the specification that builds it.}
 (see \code{\link{design_continuous}}), \code{"MM"} or \code{"MC"} for
 two continuous endpoints (see \code{\link{design_continuous2}}),
 \code{"MC"} or \code{"raking"} for two binary endpoints (see
-\code{\link{design_binary2}}), or \code{NULL} for the default.}
+\code{\link{design_binary2}}), \code{"MC"} or \code{"NI"} for the
+predictive probabilities of a time-to-event endpoint (see
+\code{\link{design_tte}}), or \code{NULL} for the default.}
 
 \item{nMC}{Number of Monte Carlo draws or simulated future studies, or
 \code{NULL} for the default.}
@@ -46,8 +48,8 @@ design \code{x}, with the arguments set.
 \description{
 Sets the arguments of the \code{design_*()} function that choose how the
 probabilities of the regions are computed. Each endpoint has only some of
-them: \code{method} for one or two continuous endpoints and two binary
-endpoints, \code{nMC} for
+them: \code{method} for one or two continuous endpoints, two binary
+endpoints and a time-to-event endpoint, \code{nMC} for
 one continuous endpoint, two binary endpoints, two continuous endpoints and
 a time-to-event endpoint, \code{enumerate} for two binary endpoints, and
 \code{approach} for one continuous endpoint, two continuous endpoints and

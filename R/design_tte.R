@@ -82,6 +82,32 @@
 #' therefore Monte Carlo estimates, and their computing time is proportional
 #' to \code{nMC} times the number of future subjects.
 #'
+#' With \code{method = "NI"}, the predictive probabilities are computed
+#' without simulation. Given the hazards, the probability that the estimate
+#' of the effect in the future study exceeds \eqn{\theta_{NULL}} is computed
+#' in the same way as the operating characteristics with
+#' \code{approach = "exact"} (below): the criterion on the estimates is met
+#' on the same sets as a posterior criterion, with the posterior mean of the
+#' hazard in place of its quantile. This probability is tabulated on an
+#' adaptive grid of the log hazards, interpolated by cubic splines and
+#' integrated numerically over the posterior distributions of the hazards.
+#' Without a concurrent control group, the control hazard of the future
+#' study is fixed or has a fixed posterior distribution, and the predictive
+#' probability is one integral over the treatment hazard. With a concurrent
+#' control group, the two groups of the future study are independent given
+#' the hazards when it is analyzed at a calendar time, and the hazards are
+#' independent a posteriori, so the estimates of the two groups are
+#' independent under the posterior predictive distribution: their
+#' distribution functions are integrated over the posterior distributions,
+#' and the predictive probability is a one-dimensional integral of the two.
+#' The predictive probabilities are then exact up to a numerical error of
+#' about 1e-7, the limit of \code{nMC} going to infinity, and do not depend
+#' on \code{nMC} or the seed. With a control group in the future study
+#' (concurrent, external or hypothetical control), \code{method = "NI"}
+#' needs an analysis of the future study at a calendar time (\code{cut_time}
+#' of \code{conduct_future}): with an analysis at an event, the groups are
+#' not independent.
+#'
 #' The operating characteristics (\code{\link{qdm_oc}},
 #' \code{\link{qdm_compare}}, \code{\link{qdm_calibrate}} and
 #' \code{\link{qdm_find_n}}) are computed for studies conducted as
@@ -113,11 +139,16 @@
 #' times of the two groups through a curve (a line only when the threshold
 #' is 0), and the computation without simulation takes some seconds per
 #' scenario and pair of thresholds for 20 subjects per group, and much
-#' longer with an analysis at an event. A predictive criterion, whose
-#' predictive probabilities are Monte Carlo estimates, is always simulated:
-#' every simulated study requires \code{nMC} simulated future studies, so
-#' small values of \code{nsim} and \code{nMC} are advisable for
-#' exploration.
+#' longer with an analysis at an event. With a predictive criterion and
+#' \code{method = "MC"}, every simulated study requires \code{nMC}
+#' simulated future studies, so small values of \code{nsim} and \code{nMC}
+#' are advisable for exploration; with \code{method = "NI"}, the predictive
+#' probabilities of the simulated studies are computed without simulation.
+#' A predictive criterion with \code{method = "NI"} and a fixed, external
+#' or hypothetical control can also be used with \code{approach = "exact"}:
+#' the predictive probability is then a function of the data of the
+#' treatment group, monotone in its total observed time given its number of
+#' events, and the bound of each criterion is found by root finding.
 #'
 #' @param n_t Number of subjects in the treatment group (a whole number of at
 #'   least 1).
@@ -158,12 +189,17 @@
 #'   \code{conduct}. Required for a predictive criterion. With an analysis
 #'   at an event, the number of events must not exceed the number of future
 #'   subjects.
+#' @param method Computation of the posterior predictive probabilities of
+#'   a predictive criterion: \code{"MC"} (the default, as in version 1.1.0;
+#'   simulation of \code{nMC} future studies) or \code{"NI"} (numerical
+#'   integration, without simulation). Not used for a posterior criterion.
 #' @param nMC Number of simulated future studies for posterior predictive
-#'   probabilities.
+#'   probabilities with \code{method = "MC"}.
 #' @param approach Computation of the operating characteristics:
 #'   \code{"simulation"} (the default, as in version 1.1.0) or
-#'   \code{"exact"} (without simulation). \code{"exact"} cannot be used
-#'   with a predictive criterion.
+#'   \code{"exact"} (without simulation). With a predictive criterion,
+#'   \code{"exact"} needs \code{method = "NI"} and a fixed, external or
+#'   hypothetical control.
 #'
 #' @return An object of class \code{c("qdm_design_tte", "qdm_design")}, a
 #'   list with the arguments and the element \code{control}
@@ -216,13 +252,27 @@
 #'   conduct = conduct_tte(accrual_time = c(0, 13), dropout_hazard = 0.003,
 #'                         cut_events = 127)
 #' )
+#'
+#' # Predictive criterion computed without simulation
+#' des_ni <- design_tte(
+#'   n_t = 30, n_c = 0, prior_t = prior_gamma(0.1, 1),
+#'   criterion = criterion_predictive(theta_null = 0.05, m_t = 60,
+#'                                    gamma_go = 0.8, gamma_nogo = 0.3),
+#'   milestone = 3,
+#'   conduct = conduct_tte(accrual_time = c(0, 5, 10, 15),
+#'                         accrual_rate = c(0.4, 2, 4.5),
+#'                         dropout_hazard = 0.00226, cut_time = 15.44),
+#'   fixed_c = 0.72, method = "NI"
+#' )
+#' qdm_decide(des_ni, data_t = data_tte(events = 6, exposure = 150))
 #' @export
 design_tte <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
                        milestone = NULL,
                        effect = c("milestone", "hazard_ratio"),
                        conduct = NULL, external_t = NULL, external_c = NULL,
                        hypothetical_c = NULL, fixed_c = NULL,
-                       conduct_future = conduct, nMC = 10000L,
+                       conduct_future = conduct, method = c("MC", "NI"),
+                       nMC = 10000L,
                        approach = c("simulation", "exact")) {
   check_numeric(n_t, "n_t", lower = 1, integer = TRUE)
   check_numeric(n_c, "n_c", lower = 0, integer = TRUE)
@@ -286,11 +336,30 @@ design_tte <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
   }
   check_numeric(nMC, "nMC", lower = 1, upper = .Machine$integer.max,
                 integer = TRUE)
+  method <- match.arg(method)
+  if (method == "NI" && criterion$type == "predictive" &&
+      control != "fixed" && !is.null(conduct_future$cut_events)) {
+    stop(paste("method = \"NI\" needs an analysis of the future study at a",
+               "calendar time ('cut_time' of 'conduct_future') when the",
+               "future study has a control group (concurrent, external or",
+               "hypothetical control); use method = \"MC\"."), call. = FALSE)
+  }
   approach <- match.arg(approach)
   if (approach == "exact" && criterion$type == "predictive") {
-    stop(paste("approach = \"exact\" cannot be used with a predictive",
-               "criterion, whose probabilities are Monte Carlo estimates;",
-               "use approach = \"simulation\"."), call. = FALSE)
+    if (method != "NI") {
+      stop(paste("approach = \"exact\" with a predictive criterion needs",
+                 "method = \"NI\"; with method = \"MC\", the predictive",
+                 "probabilities are Monte Carlo estimates and the operating",
+                 "characteristics are simulated (approach =",
+                 "\"simulation\")."), call. = FALSE)
+    }
+    if (control == "concurrent") {
+      stop(paste("approach = \"exact\" with a predictive criterion cannot",
+                 "be used with a concurrent control group; use approach =",
+                 "\"simulation\", in which method = \"NI\" computes the",
+                 "predictive probabilities of the simulated studies without",
+                 "simulation."), call. = FALSE)
+    }
   }
   structure(list(endpoint = "tte", n_t = n_t, n_c = n_c, prior_t = prior_t,
                  prior_c = prior_c, criterion = criterion,
@@ -298,6 +367,7 @@ design_tte <- function(n_t, n_c, prior_t, prior_c = NULL, criterion,
                  external_t = external_t, external_c = external_c,
                  hypothetical_c = hypothetical_c, fixed_c = fixed_c,
                  control = control, conduct_future = conduct_future,
-                 nMC = as.integer(round(nMC)), approach = approach),
+                 method = method, nMC = as.integer(round(nMC)),
+                 approach = approach),
             class = c("qdm_design_tte", "qdm_design"))
 }

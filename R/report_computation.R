@@ -77,8 +77,14 @@ report_computation <- function(design) {
     ))
   }
   if (design$endpoint == "tte" && !posterior) {
+    future <- if (identical(design$method, "NI")) {
+      paste("The outcomes of the future studies are integrated over without",
+            "simulation, for future studies conducted with:")
+    } else {
+      "The future studies are simulated with:"
+    }
     out <- c(out, list(
-      report_block("par", text = "The future studies are simulated with:"),
+      report_block("par", text = future),
       report_block("list", items = report_conduct(design$conduct_future))
     ))
   }

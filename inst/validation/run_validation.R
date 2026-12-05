@@ -21,7 +21,8 @@ local({
               "validate_kang2026_table4.R", "validate_yamaguchi_binary2.R",
               "validate_yamaguchi_continuous2.R",
               "validate_huang2019_table1.R",
-              "validate_exact_continuous.R", "validate_exact_tte.R")) {
+              "validate_exact_continuous.R", "validate_exact_tte.R",
+              "validate_pred_tte.R")) {
     sys.source(file.path(val_dir, f), envir = env)
   }
   count <- function(x, v) sum(x == v)
@@ -157,6 +158,28 @@ local({
   utils::write.csv(res_et, file.path(out_dir, "exact_tte.csv"),
                    row.names = FALSE)
   self_et <- exact_tte_self_check(res_et)
+  # One time-to-event endpoint: predictive probabilities computed by
+  # numerical integration and by simulation, and operating characteristics
+  # of a predictive criterion computed without simulation and by simulation
+  res_pt <- validate_pred_tte()
+  utils::write.csv(res_pt, file.path(out_dir, "pred_tte.csv"),
+                   row.names = FALSE)
+  res_po <- validate_pred_tte_oc()
+  utils::write.csv(res_po, file.path(out_dir, "pred_tte_oc.csv"),
+                   row.names = FALSE)
+  self_pt <- pred_tte_self_check(res_pt, res_po)
+  by_design <- function(r, diff) {
+    do.call(rbind, lapply(split(r, factor(r$design, unique(r$design))),
+                          function(d) {
+      data.frame(design = d$design[1], checks = nrow(d),
+                 PASS = count(d$verdict, "PASS"),
+                 FAIL = count(d$verdict, "FAIL"),
+                 max_abs_diff = max(d[[diff[1]]]),
+                 max_diff_tol = max(d[[diff[2]]]))
+    }))
+  }
+  tab_pt <- by_design(res_pt, c("abs_diff", "diff_tol"))
+  tab_po <- by_design(res_po, c("max_abs_diff", "max_diff_tol"))
   tab_et <- do.call(rbind, lapply(
     split(res_et, factor(res_et$design, unique(res_et$design))),
     function(d) {
@@ -170,7 +193,7 @@ local({
 
   verdicts <- c(res$verdict, res_cmp$verdict, res2$verdict, res3$verdict,
                 num$verdict, num_tte$verdict, res_ex$verdict,
-                res_et$verdict)
+                res_et$verdict, res_pt$verdict, res_po$verdict)
   fmt_diff <- function(x) ifelse(is.finite(x), sprintf("%.4f", x), "-")
   lines <- c(
     "# Validation of BayesianQDM against published results",
@@ -326,6 +349,38 @@ local({
                   "p is the exact probability."),
             max(res_et$nsim)),
     "",
+    paste("## One time-to-event endpoint: predictive probabilities computed",
+          "by numerical integration and by simulation"),
+    "",
+    paste("| Design | Posterior distributions | PASS | FAIL |",
+          "Largest difference | Largest difference / tolerance |"),
+    "|---|---|---|---|---|---|",
+    sprintf("| %s | %d | %d | %d | %.5f | %.2f |", tab_pt$design,
+            tab_pt$checks, tab_pt$PASS, tab_pt$FAIL, tab_pt$max_abs_diff,
+            tab_pt$max_diff_tol),
+    "",
+    sprintf(paste("Numerical integration: method = \"NI\"; simulated:",
+                  "method = \"MC\" with nMC = %d (three posterior",
+                  "distributions per design). A posterior distribution is",
+                  "PASS if the two probabilities differ by at most",
+                  "4 sqrt(p (1 - p) / nMC) + 1e-4, where p is the",
+                  "probability computed by numerical integration."),
+            max(res_pt$n_mc)),
+    "",
+    paste("| Design | Scenarios | PASS | FAIL | Largest difference |",
+          "Largest difference / tolerance |"),
+    "|---|---|---|---|---|---|",
+    sprintf("| %s | %d | %d | %d | %.4f | %.2f |", tab_po$design,
+            tab_po$checks, tab_po$PASS, tab_po$FAIL, tab_po$max_abs_diff,
+            tab_po$max_diff_tol),
+    "",
+    sprintf(paste("Operating characteristics of the predictive criterion",
+                  "(method = \"NI\"): approach = \"exact\" against",
+                  "approach = \"simulation\" with %d studies per scenario",
+                  "(three scenarios per design without a concurrent",
+                  "control group), with the tolerance above."),
+            max(res_po$nsim)),
+    "",
     sprintf(paste("Total: %d checks, %d PASS, %d EXPLAINED, %d FAIL,",
                   "%d INFO."), length(verdicts), count(verdicts, "PASS"),
             count(verdicts, "EXPLAINED"), count(verdicts, "FAIL"),
@@ -430,6 +485,11 @@ local({
                   "one time-to-event endpoint by 0.05 gives FAIL in %d of",
                   "%d scenarios (%s)."), self_et$n_fail, self_et$n_checked,
             if (self_et$ok) "PASS" else "FAIL"),
+    sprintf(paste("Self-check: shifting the predictive probabilities",
+                  "computed by numerical integration by 0.01 and the exact",
+                  "probabilities of Go of the predictive criterion by 0.05",
+                  "gives FAIL in %d of %d checks (%s)."), self_pt$n_fail,
+            self_pt$n_checked, if (self_pt$ok) "PASS" else "FAIL"),
     "",
     paste("Details: `inst/validation/results/kang2026_binary.csv`,",
           "`inst/validation/results/kang2026_compare.csv`,",
@@ -437,8 +497,10 @@ local({
           "`inst/validation/results/yamaguchi_continuous2.csv`,",
           "`inst/validation/results/continuous.csv`,",
           "`inst/validation/results/huang2019_table1.csv`,",
-          "`inst/validation/results/exact_continuous.csv` and",
-          "`inst/validation/results/exact_tte.csv`.")
+          "`inst/validation/results/exact_continuous.csv`,",
+          "`inst/validation/results/exact_tte.csv`,",
+          "`inst/validation/results/pred_tte.csv` and",
+          "`inst/validation/results/pred_tte_oc.csv`.")
   )
   writeLines(lines, file.path(out_dir, "summary.md"))
   message(sprintf(paste("Validation: %d checks, %d PASS, %d EXPLAINED,",
@@ -448,7 +510,7 @@ local({
                   count(verdicts, "INFO"),
                   if (self$ok && self_cmp$ok && self2$ok && self3$ok &&
                       self_num$ok && self_tte$ok && self_ex$ok &&
-                      self_et$ok) {
+                      self_et$ok && self_pt$ok) {
                     "PASS"
                   } else {
                     "FAIL"

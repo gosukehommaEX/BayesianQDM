@@ -13,8 +13,40 @@ cpp_oc_exact_tte <- function(n_t, n_c, control, effect, less, t0, fixed, a_t0, b
     .Call(`_BayesianQDM_cpp_oc_exact_tte`, n_t, n_c, control, effect, less, t0, fixed, a_t0, b_t0, a_c0, b_c0, q_go, q_nogo, gamma_go, gamma_nogo, lam_t, lam_c, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, need, tol_s)
 }
 
+cpp_oc_exact_tte_bounds <- function(n_t, control, b_t0, v_go, v_nogo, upper_go, upper_nogo, lam_t, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, need, tol_s) {
+    .Call(`_BayesianQDM_cpp_oc_exact_tte_bounds`, n_t, control, b_t0, v_go, v_nogo, upper_go, upper_nogo, lam_t, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, need, tol_s)
+}
+
+cpp_pred_tte_h <- function(m, effect, t0, fixed, a, b, q, lam, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, tol_s) {
+    .Call(`_BayesianQDM_cpp_pred_tte_h`, m, effect, t0, fixed, a, b, q, lam, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, tol_s)
+}
+
+cpp_pred_tte_table <- function(m, a, b, lam, u, acc_time, acc_cum, drop_start, drop_hazard, cut_time) {
+    .Call(`_BayesianQDM_cpp_pred_tte_table`, m, a, b, lam, u, acc_time, acc_cum, drop_start, drop_hazard, cut_time)
+}
+
 cpp_pbetadiff_upper <- function(q, a_t, b_t, a_c, b_c) {
     .Call(`_BayesianQDM_cpp_pbetadiff_upper`, q, a_t, b_t, a_c, b_c)
+}
+
+cpp_spline_rows <- function(x, y, xout) {
+    .Call(`_BayesianQDM_cpp_spline_rows`, x, y, xout)
+}
+
+cpp_pred_ni_grid <- function(w, h, shape, rate) {
+    .Call(`_BayesianQDM_cpp_pred_ni_grid`, w, h, shape, rate)
+}
+
+cpp_pred_ni_bounds <- function(w, h, a0, b0, n, target, increasing) {
+    .Call(`_BayesianQDM_cpp_pred_ni_bounds`, w, h, a0, b0, n, target, increasing)
+}
+
+cpp_pred_ni_hbar <- function(w_t, f_t, u_t, atom_t, w_c, f_c, u_c, atom_c, prior_t, prior_c, shape_c, rate_c, effect, q, t0) {
+    .Call(`_BayesianQDM_cpp_pred_ni_hbar`, w_t, f_t, u_t, atom_t, w_c, f_c, u_c, atom_c, prior_t, prior_c, shape_c, rate_c, effect, q, t0)
+}
+
+cpp_pred_ni_two <- function(w_t, f_t, u_t, atom_t, w_c, f_c, u_c, atom_c, prior_t, prior_c, shape_t, rate_t, shape_c, rate_c, effect, q, t0) {
+    .Call(`_BayesianQDM_cpp_pred_ni_two`, w_t, f_t, u_t, atom_t, w_c, f_c, u_c, atom_c, prior_t, prior_c, shape_t, rate_t, shape_c, rate_c, effect, q, t0)
 }
 
 cpp_psurvdiff_upper <- function(q, t0, a_t, b_t, a_c, b_c) {

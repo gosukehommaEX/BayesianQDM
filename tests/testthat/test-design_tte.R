@@ -70,13 +70,54 @@ test_that("design_tte() stores and checks the approach", {
                           fixed_c = 0.5, approach = c("exact", "simulation")),
                "'arg' must be of length 1")
   expect_error(ref_design_tte("T3", nMC = 50L, approach = "exact"),
-               paste("approach = \"exact\" cannot be used with a predictive",
-                     "criterion, whose probabilities are Monte Carlo",
-                     "estimates; use approach = \"simulation\"."),
+               paste("approach = \"exact\" with a predictive criterion needs",
+                     "method = \"NI\"; with method = \"MC\", the predictive",
+                     "probabilities are Monte Carlo estimates and the",
+                     "operating characteristics are simulated (approach =",
+                     "\"simulation\")."),
+               fixed = TRUE)
+  expect_identical(ref_design_tte("T3", approach = "exact",
+                                  method = "NI")$approach, "exact")
+  expect_error(ref_design_tte("T4", approach = "exact", method = "NI"),
+               paste("approach = \"exact\" with a predictive criterion",
+                     "cannot be used with a concurrent control group"),
                fixed = TRUE)
   # The milestone survival with a concurrent control group
   expect_identical(ref_design_tte("T2", approach = "exact")$approach,
                    "exact")
+})
+
+test_that("design_tte() keeps the method of the predictive probabilities", {
+  # The default is the simulation of version 1.1.0
+  expect_identical(ref_design_tte("T3")$method, "MC")
+  expect_identical(ref_design_tte("T3", method = "NI")$method, "NI")
+  expect_identical(ref_design_tte("T1")$method, "MC")
+  g <- prior_gamma(0.1, 1)
+  expect_error(design_tte(10, 0, g, criterion = crit_tte(), milestone = 3,
+                          fixed_c = 0.5, method = "exact"),
+               "'arg' should be one of")
+  # With a control group in the future study, an analysis at an event
+  # couples the two groups
+  cr <- criterion_predictive(0, m_t = 10, m_c = 8, gamma_go = 0.8,
+                             gamma_nogo = 0.3)
+  co <- conduct_tte(c(0, 5), cut_events = 9)
+  msg <- paste("method = \"NI\" needs an analysis of the future study at a",
+               "calendar time ('cut_time' of 'conduct_future') when the",
+               "future study has a control group (concurrent, external or",
+               "hypothetical control); use method = \"MC\".")
+  expect_error(design_tte(10, 10, g, g, cr, 3, conduct_future = co,
+                          method = "NI"), msg, fixed = TRUE)
+  expect_error(design_tte(10, 0, g, g, cr, 3, conduct_future = co,
+                          hypothetical_c = hypothetical(data_tte(8, 60)),
+                          method = "NI"), msg, fixed = TRUE)
+  expect_identical(design_tte(10, 10, g, g, cr, 3, conduct_future = co,
+                              method = "MC")$method, "MC")
+  # Without a control group in the future study, any analysis
+  cf <- criterion_predictive(0, m_t = 10, gamma_go = 0.8, gamma_nogo = 0.3)
+  expect_identical(design_tte(10, 0, g, criterion = cf, milestone = 3,
+                              conduct_future = conduct_tte(c(0, 5),
+                                                           cut_events = 9),
+                              fixed_c = 0.5, method = "NI")$method, "NI")
 })
 
 test_that("design_tte() checks the conduct of the future study", {

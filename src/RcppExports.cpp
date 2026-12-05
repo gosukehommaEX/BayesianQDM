@@ -91,6 +91,77 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// cpp_oc_exact_tte_bounds
+Rcpp::NumericMatrix cpp_oc_exact_tte_bounds(int n_t, int control, double b_t0, Rcpp::NumericMatrix v_go, Rcpp::NumericMatrix v_nogo, bool upper_go, bool upper_nogo, Rcpp::NumericVector lam_t, Rcpp::NumericVector acc_time, Rcpp::NumericVector acc_cum, Rcpp::NumericVector drop_start, Rcpp::NumericVector drop_hazard, double cut_time, int cut_events, Rcpp::IntegerVector need, double tol_s);
+RcppExport SEXP _BayesianQDM_cpp_oc_exact_tte_bounds(SEXP n_tSEXP, SEXP controlSEXP, SEXP b_t0SEXP, SEXP v_goSEXP, SEXP v_nogoSEXP, SEXP upper_goSEXP, SEXP upper_nogoSEXP, SEXP lam_tSEXP, SEXP acc_timeSEXP, SEXP acc_cumSEXP, SEXP drop_startSEXP, SEXP drop_hazardSEXP, SEXP cut_timeSEXP, SEXP cut_eventsSEXP, SEXP needSEXP, SEXP tol_sSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n_t(n_tSEXP);
+    Rcpp::traits::input_parameter< int >::type control(controlSEXP);
+    Rcpp::traits::input_parameter< double >::type b_t0(b_t0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type v_go(v_goSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type v_nogo(v_nogoSEXP);
+    Rcpp::traits::input_parameter< bool >::type upper_go(upper_goSEXP);
+    Rcpp::traits::input_parameter< bool >::type upper_nogo(upper_nogoSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_t(lam_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type acc_time(acc_timeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type acc_cum(acc_cumSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type drop_start(drop_startSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type drop_hazard(drop_hazardSEXP);
+    Rcpp::traits::input_parameter< double >::type cut_time(cut_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type cut_events(cut_eventsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type need(needSEXP);
+    Rcpp::traits::input_parameter< double >::type tol_s(tol_sSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_oc_exact_tte_bounds(n_t, control, b_t0, v_go, v_nogo, upper_go, upper_nogo, lam_t, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, need, tol_s));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_pred_tte_h
+Rcpp::NumericVector cpp_pred_tte_h(int m, int effect, double t0, double fixed, double a, double b, double q, Rcpp::NumericVector lam, Rcpp::NumericVector acc_time, Rcpp::NumericVector acc_cum, Rcpp::NumericVector drop_start, Rcpp::NumericVector drop_hazard, double cut_time, int cut_events, double tol_s);
+RcppExport SEXP _BayesianQDM_cpp_pred_tte_h(SEXP mSEXP, SEXP effectSEXP, SEXP t0SEXP, SEXP fixedSEXP, SEXP aSEXP, SEXP bSEXP, SEXP qSEXP, SEXP lamSEXP, SEXP acc_timeSEXP, SEXP acc_cumSEXP, SEXP drop_startSEXP, SEXP drop_hazardSEXP, SEXP cut_timeSEXP, SEXP cut_eventsSEXP, SEXP tol_sSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type m(mSEXP);
+    Rcpp::traits::input_parameter< int >::type effect(effectSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< double >::type fixed(fixedSEXP);
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type b(bSEXP);
+    Rcpp::traits::input_parameter< double >::type q(qSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam(lamSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type acc_time(acc_timeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type acc_cum(acc_cumSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type drop_start(drop_startSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type drop_hazard(drop_hazardSEXP);
+    Rcpp::traits::input_parameter< double >::type cut_time(cut_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type cut_events(cut_eventsSEXP);
+    Rcpp::traits::input_parameter< double >::type tol_s(tol_sSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_pred_tte_h(m, effect, t0, fixed, a, b, q, lam, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events, tol_s));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_pred_tte_table
+Rcpp::NumericMatrix cpp_pred_tte_table(int m, double a, double b, Rcpp::NumericVector lam, Rcpp::NumericVector u, Rcpp::NumericVector acc_time, Rcpp::NumericVector acc_cum, Rcpp::NumericVector drop_start, Rcpp::NumericVector drop_hazard, double cut_time);
+RcppExport SEXP _BayesianQDM_cpp_pred_tte_table(SEXP mSEXP, SEXP aSEXP, SEXP bSEXP, SEXP lamSEXP, SEXP uSEXP, SEXP acc_timeSEXP, SEXP acc_cumSEXP, SEXP drop_startSEXP, SEXP drop_hazardSEXP, SEXP cut_timeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type m(mSEXP);
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type b(bSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam(lamSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type u(uSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type acc_time(acc_timeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type acc_cum(acc_cumSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type drop_start(drop_startSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type drop_hazard(drop_hazardSEXP);
+    Rcpp::traits::input_parameter< double >::type cut_time(cut_timeSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_pred_tte_table(m, a, b, lam, u, acc_time, acc_cum, drop_start, drop_hazard, cut_time));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_pbetadiff_upper
 Rcpp::NumericVector cpp_pbetadiff_upper(Rcpp::NumericVector q, Rcpp::NumericVector a_t, Rcpp::NumericVector b_t, Rcpp::NumericVector a_c, Rcpp::NumericVector b_c);
 RcppExport SEXP _BayesianQDM_cpp_pbetadiff_upper(SEXP qSEXP, SEXP a_tSEXP, SEXP b_tSEXP, SEXP a_cSEXP, SEXP b_cSEXP) {
@@ -103,6 +174,102 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type a_c(a_cSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type b_c(b_cSEXP);
     rcpp_result_gen = Rcpp::wrap(cpp_pbetadiff_upper(q, a_t, b_t, a_c, b_c));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_spline_rows
+Rcpp::NumericMatrix cpp_spline_rows(Rcpp::NumericVector x, Rcpp::NumericMatrix y, Rcpp::NumericVector xout);
+RcppExport SEXP _BayesianQDM_cpp_spline_rows(SEXP xSEXP, SEXP ySEXP, SEXP xoutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type xout(xoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_spline_rows(x, y, xout));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_pred_ni_grid
+Rcpp::NumericVector cpp_pred_ni_grid(Rcpp::NumericVector w, Rcpp::NumericVector h, Rcpp::NumericVector shape, Rcpp::NumericVector rate);
+RcppExport SEXP _BayesianQDM_cpp_pred_ni_grid(SEXP wSEXP, SEXP hSEXP, SEXP shapeSEXP, SEXP rateSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w(wSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type h(hSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type shape(shapeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rate(rateSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_pred_ni_grid(w, h, shape, rate));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_pred_ni_bounds
+Rcpp::NumericMatrix cpp_pred_ni_bounds(Rcpp::NumericVector w, Rcpp::NumericVector h, double a0, double b0, int n, Rcpp::NumericVector target, bool increasing);
+RcppExport SEXP _BayesianQDM_cpp_pred_ni_bounds(SEXP wSEXP, SEXP hSEXP, SEXP a0SEXP, SEXP b0SEXP, SEXP nSEXP, SEXP targetSEXP, SEXP increasingSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w(wSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type h(hSEXP);
+    Rcpp::traits::input_parameter< double >::type a0(a0SEXP);
+    Rcpp::traits::input_parameter< double >::type b0(b0SEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type target(targetSEXP);
+    Rcpp::traits::input_parameter< bool >::type increasing(increasingSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_pred_ni_bounds(w, h, a0, b0, n, target, increasing));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_pred_ni_hbar
+Rcpp::NumericVector cpp_pred_ni_hbar(Rcpp::NumericVector w_t, Rcpp::NumericMatrix f_t, Rcpp::NumericVector u_t, double atom_t, Rcpp::NumericVector w_c, Rcpp::NumericMatrix f_c, Rcpp::NumericVector u_c, double atom_c, Rcpp::NumericVector prior_t, Rcpp::NumericVector prior_c, double shape_c, double rate_c, int effect, double q, double t0);
+RcppExport SEXP _BayesianQDM_cpp_pred_ni_hbar(SEXP w_tSEXP, SEXP f_tSEXP, SEXP u_tSEXP, SEXP atom_tSEXP, SEXP w_cSEXP, SEXP f_cSEXP, SEXP u_cSEXP, SEXP atom_cSEXP, SEXP prior_tSEXP, SEXP prior_cSEXP, SEXP shape_cSEXP, SEXP rate_cSEXP, SEXP effectSEXP, SEXP qSEXP, SEXP t0SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_t(w_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type f_t(f_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type u_t(u_tSEXP);
+    Rcpp::traits::input_parameter< double >::type atom_t(atom_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_c(w_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type f_c(f_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type u_c(u_cSEXP);
+    Rcpp::traits::input_parameter< double >::type atom_c(atom_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prior_t(prior_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prior_c(prior_cSEXP);
+    Rcpp::traits::input_parameter< double >::type shape_c(shape_cSEXP);
+    Rcpp::traits::input_parameter< double >::type rate_c(rate_cSEXP);
+    Rcpp::traits::input_parameter< int >::type effect(effectSEXP);
+    Rcpp::traits::input_parameter< double >::type q(qSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_pred_ni_hbar(w_t, f_t, u_t, atom_t, w_c, f_c, u_c, atom_c, prior_t, prior_c, shape_c, rate_c, effect, q, t0));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_pred_ni_two
+Rcpp::NumericVector cpp_pred_ni_two(Rcpp::NumericVector w_t, Rcpp::NumericMatrix f_t, Rcpp::NumericVector u_t, double atom_t, Rcpp::NumericVector w_c, Rcpp::NumericMatrix f_c, Rcpp::NumericVector u_c, double atom_c, Rcpp::NumericVector prior_t, Rcpp::NumericVector prior_c, Rcpp::NumericVector shape_t, Rcpp::NumericVector rate_t, Rcpp::NumericVector shape_c, Rcpp::NumericVector rate_c, int effect, double q, double t0);
+RcppExport SEXP _BayesianQDM_cpp_pred_ni_two(SEXP w_tSEXP, SEXP f_tSEXP, SEXP u_tSEXP, SEXP atom_tSEXP, SEXP w_cSEXP, SEXP f_cSEXP, SEXP u_cSEXP, SEXP atom_cSEXP, SEXP prior_tSEXP, SEXP prior_cSEXP, SEXP shape_tSEXP, SEXP rate_tSEXP, SEXP shape_cSEXP, SEXP rate_cSEXP, SEXP effectSEXP, SEXP qSEXP, SEXP t0SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_t(w_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type f_t(f_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type u_t(u_tSEXP);
+    Rcpp::traits::input_parameter< double >::type atom_t(atom_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type w_c(w_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type f_c(f_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type u_c(u_cSEXP);
+    Rcpp::traits::input_parameter< double >::type atom_c(atom_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prior_t(prior_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prior_c(prior_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type shape_t(shape_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rate_t(rate_tSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type shape_c(shape_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rate_c(rate_cSEXP);
+    Rcpp::traits::input_parameter< int >::type effect(effectSEXP);
+    Rcpp::traits::input_parameter< double >::type q(qSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_pred_ni_two(w_t, f_t, u_t, atom_t, w_c, f_c, u_c, atom_c, prior_t, prior_c, shape_t, rate_t, shape_c, rate_c, effect, q, t0));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -325,7 +492,15 @@ static const R_CallMethodDef CallEntries[] = {
     {"_BayesianQDM_cpp_cv_prob_continuous2", (DL_FUNC) &_BayesianQDM_cpp_cv_prob_continuous2, 8},
     {"_BayesianQDM_cpp_oc_exact_continuous", (DL_FUNC) &_BayesianQDM_cpp_oc_exact_continuous, 18},
     {"_BayesianQDM_cpp_oc_exact_tte", (DL_FUNC) &_BayesianQDM_cpp_oc_exact_tte, 25},
+    {"_BayesianQDM_cpp_oc_exact_tte_bounds", (DL_FUNC) &_BayesianQDM_cpp_oc_exact_tte_bounds, 16},
+    {"_BayesianQDM_cpp_pred_tte_h", (DL_FUNC) &_BayesianQDM_cpp_pred_tte_h, 15},
+    {"_BayesianQDM_cpp_pred_tte_table", (DL_FUNC) &_BayesianQDM_cpp_pred_tte_table, 10},
     {"_BayesianQDM_cpp_pbetadiff_upper", (DL_FUNC) &_BayesianQDM_cpp_pbetadiff_upper, 5},
+    {"_BayesianQDM_cpp_spline_rows", (DL_FUNC) &_BayesianQDM_cpp_spline_rows, 3},
+    {"_BayesianQDM_cpp_pred_ni_grid", (DL_FUNC) &_BayesianQDM_cpp_pred_ni_grid, 4},
+    {"_BayesianQDM_cpp_pred_ni_bounds", (DL_FUNC) &_BayesianQDM_cpp_pred_ni_bounds, 7},
+    {"_BayesianQDM_cpp_pred_ni_hbar", (DL_FUNC) &_BayesianQDM_cpp_pred_ni_hbar, 15},
+    {"_BayesianQDM_cpp_pred_ni_two", (DL_FUNC) &_BayesianQDM_cpp_pred_ni_two, 17},
     {"_BayesianQDM_cpp_psurvdiff_upper", (DL_FUNC) &_BayesianQDM_cpp_psurvdiff_upper, 6},
     {"_BayesianQDM_cpp_ptdiff_mc_upper", (DL_FUNC) &_BayesianQDM_cpp_ptdiff_mc_upper, 8},
     {"_BayesianQDM_cpp_ptdiff_mc_regions", (DL_FUNC) &_BayesianQDM_cpp_ptdiff_mc_regions, 9},

@@ -32,7 +32,9 @@
   functions of the total observed times by numerical inversion (in C++),
   with an analysis at an event integrated over the time of that event. All
   forms of the control group, both effect measures and analyses at a time or
-  at an event are covered. Predictive criteria are always simulated.
+  at an event are covered. Predictive criteria are simulated unless their
+  predictive probabilities are computed by numerical integration (see
+  below).
 * `format()`, `print()` and `show_report()` of a time-to-event design with
   a conduct state how the operating characteristics are computed.
 * For the milestone survival with a concurrent control group,
@@ -124,6 +126,45 @@
   computed without simulation for one continuous endpoint or a
   time-to-event endpoint (`approach = "exact"`), which change continuously
   with the threshold; `curve` stays on the grid.
+* The posterior predictive probabilities of a time-to-event design can be
+  computed without simulation: `design_tte()` and `qdm_computation()` have
+  a new argument `method`, `"MC"` (the default, as in version 1.1.0;
+  simulation of `nMC` future studies) or `"NI"` (numerical integration).
+  Given the hazards, the probability that the estimate of the effect in the
+  future study exceeds `theta_null` is computed by the engine of
+  `approach = "exact"` (the criterion on the plug-in estimates is a
+  posterior criterion with the posterior mean in place of the quantile),
+  tabulated on an adaptive grid of the log hazards, interpolated by cubic
+  splines and integrated over the posterior distributions of the hazards
+  (in C++). With a concurrent control group, the estimates of the two
+  groups of the future study are independent under the posterior
+  predictive distribution when it is analyzed at a calendar time, so the
+  predictive probability is a one-dimensional integral of their
+  distribution functions. The probabilities agree with closed forms
+  (complete follow-up) to about 1e-8 and with an independent computation
+  to about 3e-7, are the limit of the Monte Carlo estimates as `nMC` goes
+  to infinity, and are computed for all simulated studies at once. With a
+  control group in the future study (concurrent, external or hypothetical
+  control), `method = "NI"` needs an analysis of the future study at a
+  calendar time.
+* With `method = "NI"` and a fixed, external or hypothetical control, the
+  operating characteristics of a predictive criterion can also be computed
+  without simulation (`approach = "exact"`): given the number of events of
+  the treatment group, the predictive probability is monotone in its total
+  observed time, so each criterion is met beyond a bound found by root
+  finding, and the probabilities are computed as for a posterior criterion.
+  For the example of the time-to-event vignette (30 subjects and 60 future
+  subjects), six scenarios take a few seconds.
+* `format()`, `print()` and `show_report()` of a time-to-event design with
+  a predictive criterion state `method`, and `show_code()` writes it when it
+  is not the default.
+* The engine of `approach = "exact"` for a time-to-event endpoint is more
+  robust at small hazards: with dropout, the observed time of a subject is
+  followed until the dropout hazard of the last piece makes the rest
+  negligible (an analysis at an event with a small event hazard could stop
+  the series too early), and the support of each subject starts where its
+  sub-densities start. The results of the tests and of the independent
+  references are unchanged.
 
 # BayesianQDM 1.1.0
 

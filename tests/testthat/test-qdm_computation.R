@@ -7,6 +7,11 @@ test_that("qdm_computation() sets the computation of the probabilities", {
     qdm_computation(nMC = 1000L, enumerate = FALSE)
   expect_identical(spec2$args[["nMC"]], 1000L)
   expect_identical(spec2$args[["enumerate"]], FALSE)
+  # The predictive probabilities of a time-to-event endpoint
+  des <- design_spec(ref_design_tte("T3")) |>
+    qdm_computation(method = "NI") |>
+    qdm_build()
+  expect_identical(des, ref_design_tte("T3", method = "NI"))
 })
 
 test_that("qdm_computation() replaces the arguments that it set before", {
@@ -24,8 +29,8 @@ test_that("qdm_computation() rejects arguments that the endpoint does not use", 
                fixed = TRUE)
   expect_error(qdm_endpoint("tte") |>
                  qdm_computation(method = "MC", enumerate = TRUE),
-               paste("qdm_computation() cannot set 'method', 'enumerate',",
-                     "which design_tte() does not have."),
+               paste("qdm_computation() cannot set 'enumerate', which",
+                     "design_tte() does not have."),
                fixed = TRUE)
   expect_error(qdm_endpoint("continuous2") |>
                  qdm_computation(enumerate = TRUE),

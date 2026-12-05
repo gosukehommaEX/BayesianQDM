@@ -9,8 +9,20 @@
 #' are computed by \code{oc_exact_eval()} for given thresholds
 #' \eqn{\gamma}.
 #'
+#' For a predictive criterion (computed by numerical integration, without a
+#' concurrent control group), the predictive probability is a function of
+#' the number of events and the posterior rate \eqn{\beta_t} of the
+#' treatment hazard, increasing in \eqn{\beta_t} for the milestone survival
+#' and decreasing for the hazard ratio. The element \code{pred} of
+#' \code{exact} holds the probability of the future criterion given the
+#' treatment hazard on a grid of its log (\code{pred_tte_grid()}), over the
+#' range of the posterior distributions of all numbers of events and total
+#' observed times, from which \code{oc_exact_eval()} finds the bounds of the
+#' criteria (\code{pred_tte_bounds()}).
+#'
 #' @param design An object of class \code{"qdm_design_tte"} with a posterior
-#'   criterion.
+#'   criterion, or a predictive criterion with \code{method = "NI"} and a
+#'   fixed, external or hypothetical control.
 #' @param scenarios Data frame of scenarios (checked).
 #' @param tol_s Tolerance of the adaptive quadrature over the calendar time
 #'   of the analysis (analysis at an event): the sum of the error estimates
@@ -63,6 +75,15 @@ oc_exact_tte <- function(design, scenarios, tol_s = 1e-10) {
     cut_time = ca$cut_time, cut_events = ca$cut_events,
     tol_s = tol_s
   )
+  if (crit$type == "predictive") {
+    # All numbers of events and total observed times: shapes up to
+    # a_t0 + n_t, rates from b_t0 to infinity (down to the floor)
+    w_range <- pred_tte_range(post_t$shape + design$n_t, post_t$rate,
+                              crit$m_t, design$conduct_future,
+                              to_floor = TRUE)
+    g <- pred_tte_grid(design, w_range)
+    exact$pred <- list(w = g$w, h = g$h, increasing = !hr)
+  }
   list(exact = exact, per_scenario = TRUE,
        method = sprintf(paste("numerical integration over the numbers of",
                               "events and the total observed times;",

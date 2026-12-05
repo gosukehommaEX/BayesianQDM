@@ -57,6 +57,15 @@ test_that("report_computation() describes the conduct of a time-to-event study",
   expect_identical(res[[5L]][["text"]],
                    "The future studies are simulated with:")
   expect_identical(res[[6L]][["items"]], report_conduct(conduct_complete))
+  res_ni <- report_computation(ref_design_tte("T4", method = "NI"))
+  expect_identical(res_ni[[2L]][["text"]],
+                   computed_by(paste("numerical integration over the",
+                                     "hazards and the future studies")))
+  expect_identical(res_ni[[5L]][["text"]],
+                   paste("The outcomes of the future studies are integrated",
+                         "over without simulation, for future studies",
+                         "conducted with:"))
+  expect_identical(res_ni[[6L]], res[[6L]])
   g <- prior_gamma(0.1, 1)
   expect_length(report_computation(design_tte(20, 20, g, g, crit_tte(),
                                               milestone = 3)), 2L)

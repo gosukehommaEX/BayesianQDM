@@ -35,7 +35,8 @@ conduct_example <- conduct_tte(accrual_time = c(0, 5, 10, 15),
                                accrual_rate = c(0.4, 2, 4.5),
                                dropout_hazard = 0.00226, cut_time = 15.44)
 
-ref_design_tte <- function(name, nMC = 10000L, approach = NULL) {
+ref_design_tte <- function(name, nMC = 10000L, approach = NULL,
+                           method = "MC") {
   g <- prior_gamma(0.1, 1)
   # design_tte() with the approach of the reference design
   tte_design <- function(...) tte_approach(approach, ...)
@@ -54,12 +55,13 @@ ref_design_tte <- function(name, nMC = 10000L, approach = NULL) {
                                                      gamma_go = 0.8,
                                                      gamma_nogo = 0.3),
                     milestone = 3, conduct = conduct_complete,
-                    fixed_c = 0.55, nMC = nMC),
+                    fixed_c = 0.55, nMC = nMC, method = method),
     # Concurrent control, predictive criterion
     T4 = tte_design(20, 20, g, g,
                     criterion_predictive(0.05, m_t = 10, m_c = 8,
                                          gamma_go = 0.8, gamma_nogo = 0.3),
-                    milestone = 3, conduct = conduct_complete, nMC = nMC),
+                    milestone = 3, conduct = conduct_complete, nMC = nMC,
+                    method = method),
     # Hypothetical control
     T5 = tte_design(30, 0, g, g, crit_tte(), milestone = 3,
                     conduct = conduct_example,
@@ -101,7 +103,8 @@ crit_hr <- function(gamma_go = 0.6, gamma_nogo = 0.7, tv = 0.7, mav = 1) {
                       gamma_nogo = gamma_nogo, direction = "less")
 }
 
-ref_design_hr <- function(name, nMC = 10000L, approach = NULL) {
+ref_design_hr <- function(name, nMC = 10000L, approach = NULL,
+                          method = "MC") {
   g <- prior_gamma(0.1, 1)
   # design_tte() with the approach of the reference design
   tte_design <- function(...) tte_approach(approach, ...)
@@ -129,10 +132,11 @@ ref_design_hr <- function(name, nMC = 10000L, approach = NULL) {
     # Predictive criterion, fixed control, complete follow-up of the future
     # study
     P1 = tte_design(30, 0, g, criterion = pred(), effect = "hazard_ratio",
-                    conduct = conduct_complete, fixed_c = 6, nMC = nMC),
+                    conduct = conduct_complete, fixed_c = 6, nMC = nMC,
+                    method = method),
     # Predictive criterion, concurrent control
     P2 = tte_design(30, 30, g, g, pred(8L), effect = "hazard_ratio",
-                    conduct = conduct_complete, nMC = nMC)
+                    conduct = conduct_complete, nMC = nMC, method = method)
   )
 }
 

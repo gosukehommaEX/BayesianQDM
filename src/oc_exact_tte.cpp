@@ -55,6 +55,22 @@
 // with k - 1 events among them. If fewer than k events can occur
 // (dropout), the subjects are followed until their event or dropout
 // (tau = infinity).
+//
+// The same computations serve a predictive criterion computed by numerical
+// integration (method = "NI" of design_tte(); see pred_tte_ni.cpp). The
+// future study estimates the hazard of a group by (a + d) / (b + E), with
+// the prior (a, b) of the group, and its criterion "the estimate of the
+// effect exceeds q" is met on the half-line of the posterior criterion with
+// the posterior mean a_t / beta_t in place of the posterior quantile.
+// cpp_pred_tte_h() gives the probability of this criterion given the
+// hazard for a future study without a control group (fixed control), and
+// cpp_pred_tte_table() the distribution function of the log of the
+// estimate of one group analyzed at a calendar time. For the operating
+// characteristics of a predictive criterion without a concurrent control
+// group, the predictive probability is monotone in the total observed time
+// of the treatment group given its number of events, and the ends of the
+// half-lines, found by root finding (cpp_pred_ni_bounds()), are given in
+// tables (cpp_oc_exact_tte_bounds()).
 #include <Rcpp.h>
 
 #include <algorithm>
@@ -77,6 +93,13 @@ const double kTol = 1e-10;
 // Configurations of the numbers of events with smaller probabilities are
 // skipped
 const double kMassMin = 1e-17;
+// The series of a configuration stop when 24 consecutive terms of its
+// characteristic function are below 1e-15 in absolute value; for the
+// probabilities of a future study given the hazards (plug-in estimates,
+// cpp_pred_tte_h() and cpp_pred_tte_table()), below kStopPred, which gives
+// distribution functions within about 1e-10 (the predictive probabilities
+// are interpolated to within 1e-8) and series many times shorter
+const double kStopPred = 1e-9;
 
 double lchoose(int n, int k) {
   return R::lgammafn(n + 1.0) - R::lgammafn(k + 1.0) -
@@ -225,10 +248,11 @@ struct Piece {
 };
 
 // A component: one subject's observed time restricted to an event type,
-// with total mass and support [0, hi].
+// with total mass and support [lo, hi] (lo = 0 without pieces).
 struct Comp {
   std::vector<Piece> p;
   double mass;
+  double lo;
   double hi;
 };
 
@@ -393,15 +417,23 @@ void build_subject(const Conduct &c, double lam, double tau, Comp &ev,
     }
   }
   atom = finite ? 1.0 - acc_cdf(c, tau) : 0.0;
-  // The observed time is at most tau and at most the event time, whose
-  // upper tail beyond this bound is negligible
-  const double hi = std::min(finite ? tau : kInf, 45.0 / lam);
+  // The observed time is at most tau and at most the event and dropout
+  // times, whose joint upper tail beyond this bound is below exp(-45): the
+  // dropout hazard is at least that of the last piece after its start
+  const double h_last = c.drop_hazard.back();
+  const double hi = std::min(finite ? tau : kInf,
+                             h_last > 0.0 ?
+                             c.drop_start.back() + 45.0 / (lam + h_last) :
+                             45.0 / lam);
   ev.mass = comp_transform(ev, 0.0).real();
+  ev.lo = ev.p.empty() ? 0.0 : ev.p[0].a;
   ev.hi = hi;
   ce.mass = comp_transform(ce, 0.0).real();
+  ce.lo = ce.p.empty() ? 0.0 : ce.p[0].a;
   ce.hi = hi;
   if (sp != NULL) {
     sp->mass = comp_transform(*sp, 0.0).real();
+    sp->lo = sp->p.empty() ? 0.0 : sp->p[0].a;
     sp->hi = hi;
   }
 }
@@ -457,16 +489,20 @@ void config_support(const Config &cf, double &ymin, double &ymax) {
   ymin = 0.0;
   ymax = 0.0;
   for (std::size_t i = 0; i < cf.slots.size(); ++i) {
-    const double v = cf.slots[i].coef * cf.slots[i].count *
-      cf.slots[i].comp->hi;
-    ymin += std::min(v, 0.0);
-    ymax += std::max(v, 0.0);
+    const double c = cf.slots[i].coef * cf.slots[i].count;
+    const double v1 = c * cf.slots[i].comp->lo;
+    const double v2 = c * cf.slots[i].comp->hi;
+    ymin += std::min(v1, v2);
+    ymax += std::max(v1, v2);
   }
   for (std::size_t i = 0; i < cf.cens.size(); ++i) {
-    const double v = cf.cens[i].coef * cf.cens[i].count *
-      cf.cens[i].comp->hi;
-    ymin += std::min(v, 0.0);
-    ymax += std::max(v, 0.0);
+    // A subject without an event has the point mass at 0 or the component
+    const double c = cf.cens[i].coef * cf.cens[i].count;
+    const double lo = cf.cens[i].atom > 0.0 ? 0.0 : cf.cens[i].comp->lo;
+    const double v1 = c * lo;
+    const double v2 = c * cf.cens[i].comp->hi;
+    ymin += std::min(v1, v2);
+    ymax += std::max(v1, v2);
   }
 }
 
@@ -828,7 +864,7 @@ void remainder_loop(const Config &cf, const std::vector<LowTerm> &lt,
 // sum_k Im phi_rem(u_k) exp(-i u_k y) / (k + 1/2).
 void remainder_series(const Config &cf, const std::vector<LowTerm> &lt,
                       double delta, const std::vector<double> &y,
-                      std::vector<double> &sum, Diag &dg) {
+                      std::vector<double> &sum, Diag &dg, double stop) {
   const std::size_t ny = y.size();
   sum.assign(ny, 0.0);
   std::vector<cplx> rot(ny);
@@ -849,12 +885,14 @@ void remainder_series(const Config &cf, const std::vector<LowTerm> &lt,
       sum[i] += v.imag() / kh;
     }
   };
-  remainder_loop(cf, lt, delta, sink, dg);
+  remainder_loop(cf, lt, delta, sink, dg, stop);
 }
 
-// P(Y <= y; configuration) for several y, and the mass of the configuration
+// P(Y <= y; configuration) for several y, and the mass of the configuration;
+// the series stops when 24 consecutive terms are below stop
 void config_cdf(const Config &cf, const std::vector<double> &y,
-                std::vector<double> &out, double &mass, Diag &dg) {
+                std::vector<double> &out, double &mass, Diag &dg,
+                double stop = 1e-15) {
   const std::size_t ny = y.size();
   out.assign(ny, 0.0);
   mass = config_mass(cf);
@@ -864,33 +902,46 @@ void config_cdf(const Config &cf, const std::vector<double> &y,
   double ymin;
   double ymax;
   config_support(cf, ymin, ymax);
-  std::vector<LowTerm> lt;
-  bool rest;
-  low_terms(cf, lt, rest);
-  double low_m = 0.0;
-  for (std::size_t t = 0; t < lt.size(); ++t) {
-    low_m += low_mass(lt[t]);
-    for (std::size_t i = 0; i < ny; ++i) {
-      out[i] += low_cdf(lt[t], y[i]);
-    }
-  }
-  const double rem_m = mass - low_m;
-  if (rest && rem_m > 0.0 && ymax > ymin) {
-    const double delta = 2.0 * kPi / (1.0001 * (ymax - ymin));
-    std::vector<double> sum;
-    remainder_series(cf, lt, delta, y, sum, dg);
-    for (std::size_t i = 0; i < ny; ++i) {
-      out[i] += 0.5 * rem_m - sum[i] / kPi;
-    }
-  }
+  // Outside the support the values are 0 or the mass; the series are
+  // computed only for the y within it
+  std::vector<std::size_t> idx;
+  std::vector<double> yin;
   for (std::size_t i = 0; i < ny; ++i) {
     if (y[i] < ymin) {
       out[i] = 0.0;
     } else if (y[i] >= ymax) {
       out[i] = mass;
     } else {
-      out[i] = std::min(std::max(out[i], 0.0), mass);
+      idx.push_back(i);
+      yin.push_back(y[i]);
     }
+  }
+  const std::size_t nin = yin.size();
+  if (nin == 0) {
+    return;
+  }
+  std::vector<double> v(nin, 0.0);
+  std::vector<LowTerm> lt;
+  bool rest;
+  low_terms(cf, lt, rest);
+  double low_m = 0.0;
+  for (std::size_t t = 0; t < lt.size(); ++t) {
+    low_m += low_mass(lt[t]);
+    for (std::size_t i = 0; i < nin; ++i) {
+      v[i] += low_cdf(lt[t], yin[i]);
+    }
+  }
+  const double rem_m = mass - low_m;
+  if (rest && rem_m > 0.0 && ymax > ymin) {
+    const double delta = 2.0 * kPi / (1.0001 * (ymax - ymin));
+    std::vector<double> sum;
+    remainder_series(cf, lt, delta, yin, sum, dg, stop);
+    for (std::size_t i = 0; i < nin; ++i) {
+      v[i] += 0.5 * rem_m - sum[i] / kPi;
+    }
+  }
+  for (std::size_t i = 0; i < nin; ++i) {
+    out[idx[i]] = std::min(std::max(v[i], 0.0), mass);
   }
 }
 
@@ -910,6 +961,9 @@ struct Model {
   double fixed;     // fixed control hazard (ratio) or milestone survival
   double q_go;
   double q_nogo;
+  // Criteria of the plug-in estimates of a future study (fixed control
+  // only): the posterior mean of the hazard in place of its quantile
+  bool plugin;
 };
 
 // Ends of the half-lines (kappa) of the hazard ratio with a concurrent
@@ -934,7 +988,8 @@ Half half_line(const Model &md, double q, int tail, double p, double a_t,
     if (md.control == 2) {
       const double lam0 = md.fixed;
       h.upper = tail == 0;
-      h.v = R::qgamma(p, a_t, 1.0, tail == 0 ? 1 : 0, 0) / (q * lam0);
+      h.v = (md.plugin ? a_t : R::qgamma(p, a_t, 1.0, tail == 0 ? 1 : 0, 0)) /
+        (q * lam0);
     } else {
       h.upper = tail == 0;
       h.v = R::qf(p, 2.0 * a_t, 2.0 * a_c, tail == 0 ? 1 : 0, 0) * a_t *
@@ -954,7 +1009,8 @@ Half half_line(const Model &md, double q, int tail, double p, double a_t,
       return h;
     }
     const double c = -std::log(x) / md.t0;
-    h.v = R::qgamma(p, a_t, 1.0, tail == 1 ? 1 : 0, 0) / c;
+    h.v = (md.plugin ? a_t : R::qgamma(p, a_t, 1.0, tail == 1 ? 1 : 0, 0)) /
+      c;
     return h;
   }
   // Control with known posterior: root finding with psurvdiff in log
@@ -2674,17 +2730,22 @@ void ms_concurrent(const Model &md, const Config &cf, int d_t, int d_c,
   }
 }
 
-}  // namespace
+// Half-lines of beta_t given in tables by the number of events d_t (rows)
+// and the pair of thresholds (columns): {beta_t >= v} if upper, {beta_t <=
+// v} otherwise (v = 0 or infinite for always or never met)
+struct BoundTab {
+  const Rcpp::NumericMatrix *v_go;
+  const Rcpp::NumericMatrix *v_nogo;
+  bool upper_go;
+  bool upper_nogo;
+};
 
-// Operating characteristics for scenarios with treatment hazards lam_t and
-// control hazards lam_c (concurrent control) and thresholds gamma_go[k],
-// gamma_nogo[k]. Returns a matrix with one row per scenario and columns
-// P(Go criterion met), P(NoGo criterion met) and P(both met) for each k.
-// tol_s: tolerance of the quadrature over the time of an analysis at an
-// event; the tolerances of the milestone survival with a concurrent control
-// group are scaled by tol_s / 1e-10.
-// [[Rcpp::export]]
-Rcpp::NumericMatrix cpp_oc_exact_tte(
+// Operating characteristics (see cpp_oc_exact_tte()). With plugin, the
+// criteria are those of the plug-in estimates of a future study (fixed
+// control), and the series stop at kStopPred; with tab (not NULL; no
+// concurrent control), the half-lines of the criteria are those of the
+// tables.
+Rcpp::NumericMatrix oc_exact_tte_core(
     int n_t, int n_c, int control, int effect, bool less, double t0,
     double fixed, double a_t0, double b_t0, double a_c0, double b_c0,
     double q_go, double q_nogo, Rcpp::NumericVector gamma_go,
@@ -2692,13 +2753,15 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
     Rcpp::NumericVector lam_c, Rcpp::NumericVector acc_time,
     Rcpp::NumericVector acc_cum, Rcpp::NumericVector drop_start,
     Rcpp::NumericVector drop_hazard, double cut_time, int cut_events,
-    Rcpp::IntegerVector need, double tol_s) {
+    Rcpp::IntegerVector need, double tol_s, bool plugin,
+    const BoundTab *tab) {
   Conduct cd;
   cd.acc_time.assign(acc_time.begin(), acc_time.end());
   cd.acc_cum.assign(acc_cum.begin(), acc_cum.end());
   cd.drop_start.assign(drop_start.begin(), drop_start.end());
   cd.drop_hazard.assign(drop_hazard.begin(), drop_hazard.end());
-  Model md = {effect, control, less, t0, fixed, q_go, q_nogo};
+  Model md = {effect, control, less, t0, fixed, q_go, q_nogo, plugin};
+  const double stop = plugin ? kStopPred : 1e-15;
   const int kg = gamma_go.size();
   const int n_scen = lam_t.size();
   Rcpp::NumericMatrix out(n_scen, 3 * kg);
@@ -2753,6 +2816,13 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
         std::vector<double> ys(2 * kg);
         std::vector<Half> hs(2 * kg);
         for (int k = 0; k < kg; ++k) {
+          if (tab != NULL) {
+            hs[k].v = (*tab->v_go)(d_t, k);
+            hs[k].upper = tab->upper_go;
+            hs[kg + k].v = (*tab->v_nogo)(d_t, k);
+            hs[kg + k].upper = tab->upper_nogo;
+            continue;
+          }
           hs[k] = half_line(md, q_go, tail_go, gamma_go[k] - kTol, a_t, a_c,
                             b_c0, dg);
           hs[kg + k] = half_line(md, q_nogo, tail_nogo, gamma_nogo[k] - kTol,
@@ -2763,7 +2833,7 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
         }
         std::vector<double> cdf;
         double mass;
-        config_cdf(cf, ys, cdf, mass, dg);
+        config_cdf(cf, ys, cdf, mass, dg, stop);
         if (mass <= 0.0) {
           return;
         }
@@ -2810,7 +2880,7 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
           }
           std::vector<double> ys(1, h.v * b_c0 - b_t0);
           std::vector<double> cdf;
-          config_cdf(cw, ys, cdf, mass, dg);
+          config_cdf(cw, ys, cdf, mass, dg, stop);
           if (!std::isfinite(h.v)) {
             pr[w] = h.upper ? 0.0 : mass;
           } else {
@@ -2901,6 +2971,164 @@ Rcpp::NumericMatrix cpp_oc_exact_tte(
   if (dg.s_unconverged) {
     Rcpp::warning("The integral over the time of the analysis did not "  // # nocov
                   "reach its tolerance.");  // # nocov
+  }
+  return out;
+}
+
+}  // namespace
+
+// Operating characteristics for scenarios with treatment hazards lam_t and
+// control hazards lam_c (concurrent control) and thresholds gamma_go[k],
+// gamma_nogo[k]. Returns a matrix with one row per scenario and columns
+// P(Go criterion met), P(NoGo criterion met) and P(both met) for each k.
+// tol_s: tolerance of the quadrature over the time of an analysis at an
+// event; the tolerances of the milestone survival with a concurrent control
+// group are scaled by tol_s / 1e-10.
+// [[Rcpp::export]]
+Rcpp::NumericMatrix cpp_oc_exact_tte(
+    int n_t, int n_c, int control, int effect, bool less, double t0,
+    double fixed, double a_t0, double b_t0, double a_c0, double b_c0,
+    double q_go, double q_nogo, Rcpp::NumericVector gamma_go,
+    Rcpp::NumericVector gamma_nogo, Rcpp::NumericVector lam_t,
+    Rcpp::NumericVector lam_c, Rcpp::NumericVector acc_time,
+    Rcpp::NumericVector acc_cum, Rcpp::NumericVector drop_start,
+    Rcpp::NumericVector drop_hazard, double cut_time, int cut_events,
+    Rcpp::IntegerVector need, double tol_s) {
+  return oc_exact_tte_core(n_t, n_c, control, effect, less, t0, fixed, a_t0,
+                           b_t0, a_c0, b_c0, q_go, q_nogo, gamma_go,
+                           gamma_nogo, lam_t, lam_c, acc_time, acc_cum,
+                           drop_start, drop_hazard, cut_time, cut_events,
+                           need, tol_s, false, NULL);
+}
+
+// Operating characteristics of a design without a concurrent control group
+// (control 1, external or hypothetical, or 2, fixed) whose criteria are met
+// on half-lines of beta_t = b_t0 + E_t given by tables: v_go and v_nogo
+// have one row per number of events d_t = 0, ..., n_t and one column per
+// pair of thresholds, and the half-lines are {beta_t >= v} if upper_go
+// (upper_nogo) and {beta_t <= v} otherwise. Used for a predictive
+// criterion (pred_tte_bounds()). Returns the matrix of
+// cpp_oc_exact_tte().
+// [[Rcpp::export]]
+Rcpp::NumericMatrix cpp_oc_exact_tte_bounds(
+    int n_t, int control, double b_t0, Rcpp::NumericMatrix v_go,
+    Rcpp::NumericMatrix v_nogo, bool upper_go, bool upper_nogo,
+    Rcpp::NumericVector lam_t, Rcpp::NumericVector acc_time,
+    Rcpp::NumericVector acc_cum, Rcpp::NumericVector drop_start,
+    Rcpp::NumericVector drop_hazard, double cut_time, int cut_events,
+    Rcpp::IntegerVector need, double tol_s) {
+  const BoundTab tab = {&v_go, &v_nogo, upper_go, upper_nogo};
+  const int kg = v_go.ncol();
+  const int n_scen = lam_t.size();
+  // The thresholds, effect and control posterior are not used with tables
+  Rcpp::NumericVector g(kg);
+  Rcpp::NumericVector lam_c(n_scen);
+  for (int s = 0; s < n_scen; ++s) {
+    lam_c[s] = 1.0;
+  }
+  return oc_exact_tte_core(n_t, 0, control, 1, false, 1.0, 1.0, 0.0, b_t0,
+                           0.0, 0.0, 1.0, 1.0, g, g, lam_t, lam_c, acc_time,
+                           acc_cum, drop_start, drop_hazard, cut_time,
+                           cut_events, need, tol_s, false, &tab);
+}
+
+// P(future effect > q | lambda) for a future study of m subjects without a
+// control group (fixed control: the milestone survival probability, or the
+// hazard for the hazard ratio, is fixed) analyzed as specified by the
+// conduct, for each hazard lam[i] of the group. The hazard is estimated by
+// (a + d) / (b + E) with the prior (a, b) of the group; effect, t0 and
+// fixed are as in cpp_oc_exact_tte().
+// [[Rcpp::export]]
+Rcpp::NumericVector cpp_pred_tte_h(
+    int m, int effect, double t0, double fixed, double a, double b,
+    double q, Rcpp::NumericVector lam, Rcpp::NumericVector acc_time,
+    Rcpp::NumericVector acc_cum, Rcpp::NumericVector drop_start,
+    Rcpp::NumericVector drop_hazard, double cut_time, int cut_events,
+    double tol_s) {
+  const int n = lam.size();
+  Rcpp::NumericVector g(1);
+  g[0] = 0.5;
+  Rcpp::NumericVector lam_c(n);
+  Rcpp::IntegerVector need(n);
+  for (int i = 0; i < n; ++i) {
+    lam_c[i] = 1.0;
+    need[i] = 1;
+  }
+  // P(estimate > q): the Go criterion with direction "greater"
+  Rcpp::NumericMatrix res = oc_exact_tte_core(
+    m, 0, 2, effect, false, t0, fixed, a, b, 0.0, 0.0, q, q, g, g, lam,
+    lam_c, acc_time, acc_cum, drop_start, drop_hazard, cut_time, cut_events,
+    need, tol_s, true, NULL);
+  Rcpp::NumericVector out(n);
+  for (int i = 0; i < n; ++i) {
+    out[i] = res(i, 0);
+  }
+  return out;
+}
+
+// Distribution function of U = log((a + d) / (b + E)), the log of the
+// plug-in estimate of the hazard of a group of m subjects of a future study
+// analyzed at the calendar time cut_time, for each hazard lam[i] (rows) and
+// each u[j] (columns), without the point mass atom^m at log(a / b) of a
+// group with no subject enrolled at the analysis (atom = 1 - F_A(cut_time)
+// for one subject, the same for all hazards):
+// P(U <= u) = sum over d of P(d events, E >= (a + d) exp(-u) - b).
+// [[Rcpp::export]]
+Rcpp::NumericMatrix cpp_pred_tte_table(
+    int m, double a, double b, Rcpp::NumericVector lam, Rcpp::NumericVector u,
+    Rcpp::NumericVector acc_time, Rcpp::NumericVector acc_cum,
+    Rcpp::NumericVector drop_start, Rcpp::NumericVector drop_hazard,
+    double cut_time) {
+  Conduct cd;
+  cd.acc_time.assign(acc_time.begin(), acc_time.end());
+  cd.acc_cum.assign(acc_cum.begin(), acc_cum.end());
+  cd.drop_start.assign(drop_start.begin(), drop_start.end());
+  cd.drop_hazard.assign(drop_hazard.begin(), drop_hazard.end());
+  Diag dg = {0, false, 0.0, 0, false};
+  const int nl = lam.size();
+  const int nu = u.size();
+  const double u0 = std::log(a / b);
+  Rcpp::NumericMatrix out(nl, nu);
+  std::vector<double> f(nu);
+  std::vector<double> ys(nu);
+  for (int i = 0; i < nl; ++i) {
+    Comp ev;
+    Comp ce;
+    double at;
+    build_subject(cd, lam[i], cut_time, ev, ce, NULL, at);
+    std::fill(f.begin(), f.end(), 0.0);
+    for (int d = 0; d <= m; ++d) {
+      Config cf;
+      cf.logw = lchoose(m, d);
+      cf.slots.push_back(Slot{&ev, 1.0, d});
+      cf.cens.push_back(CensSlot{&ce, at, 1.0, m - d});
+      if (config_mass(cf) < kMassMin) {
+        continue;
+      }
+      for (int j = 0; j < nu; ++j) {
+        ys[j] = (a + d) * std::exp(-u[j]) - b;
+      }
+      std::vector<double> cdf;
+      double mass;
+      config_cdf(cf, ys, cdf, mass, dg, kStopPred);
+      if (mass <= 0.0) {
+        continue;
+      }
+      // P(E >= y): all of the mass for y <= 0 (with the point mass at
+      // E = 0), and the mass above y otherwise (E is continuous on y > 0)
+      for (int j = 0; j < nu; ++j) {
+        f[j] += mass - (ys[j] > 0.0 ? cdf[j] : 0.0);
+      }
+    }
+    const double atom = std::pow(at, m);
+    for (int j = 0; j < nu; ++j) {
+      const double v = f[j] - (u[j] >= u0 ? atom : 0.0);
+      out(i, j) = std::min(1.0, std::max(0.0, v));
+    }
+    Rcpp::checkUserInterrupt();
+  }
+  if (dg.truncated) {
+    Rcpp::warning("The series of the exact computation was truncated.");  // # nocov
   }
   return out;
 }

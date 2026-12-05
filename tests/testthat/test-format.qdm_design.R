@@ -148,6 +148,14 @@ test_that("format.qdm_design() describes time-to-event designs", {
   f4 <- format(ref_design_tte("T4", nMC = 500L))
   expect_identical(f4[length(f4) - 3L], "Conduct of the future study:")
   expect_identical(f4[7], "Probabilities: simulation of future studies (nMC = 500)")
+  f4n <- format(ref_design_tte("T4", method = "NI"))
+  expect_identical(f4n[7], paste("Probabilities: numerical integration over",
+                                 "the hazards and the future studies"))
+  # Exact operating characteristics of a predictive criterion
+  fx <- format(ref_design_tte("T3", approach = "exact", method = "NI"))
+  expect_true(paste("Operating characteristics: numerical integration over",
+                    "the numbers of events and the total observed times") %in%
+                fx)
   f6 <- format(ref_design_tte("T6"))
   expect_identical(f6[3], "    External data: time-to-event, events = 4, exposure = 30, a0 = 0.5")
   # Simulated operating characteristics (milestone survival with a

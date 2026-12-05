@@ -149,6 +149,21 @@ des_pred <- design_tte(
 qdm_decide(des_pred, data_t = data_tte(6, 150), seed = 1)
 ```
 
+With `method = "NI"`, the predictive probabilities are computed without
+simulation: given the hazards, the probability that the estimate of the
+effect in the future study exceeds $\theta_{NULL}$ is computed in the same
+way as the operating characteristics below, and it is integrated
+numerically over the posterior distributions of the hazards. The result is
+the limit of the Monte Carlo estimate as `nMC` goes to infinity (up to a
+numerical error of about $10^{-7}$) and does not depend on the seed. With a
+control group in the future study, the future study must be analyzed at a
+calendar time (`cut_time`).
+
+```{r predictive-ni}
+des_pred_ni <- des_pred |> qdm_computation(method = "NI")
+qdm_decide(des_pred_ni, data_t = data_tte(6, 150))
+```
+
 ## Operating characteristics
 
 A scenario gives the median survival time of each group (`median_t` and,
@@ -198,10 +213,20 @@ oc_c <- qdm_oc(des_c, data.frame(median_t = c(med0, 10, 15, 20),
 oc_c
 ```
 
-With a predictive criterion, the operating characteristics are always
-simulated, and every simulated study requires `nMC` simulated future
-studies, so small values of `nsim` and `nMC` are advisable for
-exploration.
+With a predictive criterion and `method = "MC"`, every simulated study
+requires `nMC` simulated future studies, so small values of `nsim` and
+`nMC` are advisable for exploration. With `method = "NI"`, the predictive
+probabilities of the simulated studies are computed without simulation,
+and with a fixed, external or hypothetical control the operating
+characteristics can be computed without simulation as well
+(`approach = "exact"`): given its number of events, the predictive
+probability is monotone in the total observed time of the treatment group,
+so each criterion is met beyond a bound found by root finding.
+
+```{r oc-predictive}
+oc_pred <- qdm_oc(des_pred_ni |> qdm_computation(approach = "exact"), scen)
+oc_pred
+```
 
 ## Decision boundary
 

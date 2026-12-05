@@ -120,6 +120,12 @@ test_that("show_code() leaves out the arguments equal to their defaults", {
   code_t4 <- paste(show_code(ref_design_tte("T4")), collapse = "\n")
   expect_false(grepl("conduct_future", code_t4))
   expect_true(grepl("cut_time = 1000000", code_t4, fixed = TRUE))
+  # The default method ("MC") is not written; "NI" is
+  expect_false(grepl("method", code_t4))
+  des_ni <- ref_design_tte("T3", method = "NI", approach = "exact")
+  code_ni <- show_code(des_ni, name = NULL)
+  expect_true(any(grepl("method = \"NI\"", code_ni, fixed = TRUE)))
+  expect_identical(eval(parse(text = code_ni)), des_ni)
 })
 
 test_that("show_code() writes specifications and the designs of results", {

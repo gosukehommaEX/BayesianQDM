@@ -5,6 +5,9 @@ test_that("tte_method_label() describes the computation", {
                    "numerical integration")
   expect_identical(tte_method_label(ref_design_tte("T3", nMC = 400L)),
                    "simulation of future studies (nMC = 400)")
+  expect_identical(tte_method_label(ref_design_tte("T3", method = "NI")),
+                   paste("numerical integration over the hazards and the",
+                         "future studies"))
 })
 
 test_that("tte_method_label() describes the hazard ratio", {

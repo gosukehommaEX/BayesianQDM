@@ -13,7 +13,10 @@
 #'   criterion), 2 (meeting the NoGo criterion) and 4 (meeting both), or
 #'   \code{NULL} (the default) for all. With a concurrent control group,
 #'   the probabilities that are not needed are not computed and are 0.
-#'   Not used for a continuous design.
+#'   Not used for a continuous design. For a predictive criterion of a
+#'   time-to-event design, the bounds of the criteria are found for the
+#'   thresholds (\code{pred_tte_bounds()}) and their probabilities computed
+#'   by \code{cpp_oc_exact_tte_bounds()}.
 #'
 #' @return A list of three matrices with one row per scenario and one column
 #'   per pair of thresholds: \code{go} and \code{nogo}, the probabilities of
@@ -25,14 +28,24 @@ oc_exact_eval <- function(exact, gamma_go, gamma_nogo, need = NULL) {
   if (identical(exact$type, "tte")) {
     n_scen <- length(exact$lam_t)
     need <- if (is.null(need)) rep(7L, n_scen) else as.integer(need)
-    m <- cpp_oc_exact_tte(
-      exact$n_t, exact$n_c, exact$control, exact$effect, exact$less,
-      exact$t0, exact$fixed, exact$a_t0, exact$b_t0, exact$a_c0, exact$b_c0,
-      exact$q_go, exact$q_nogo, as.numeric(gamma_go),
-      as.numeric(gamma_nogo), exact$lam_t, exact$lam_c, exact$acc_time,
-      exact$acc_cum, exact$drop_start, exact$drop_hazard, exact$cut_time,
-      exact$cut_events, need, exact$tol_s
-    )
+    m <- if (is.null(exact$pred)) {
+      cpp_oc_exact_tte(
+        exact$n_t, exact$n_c, exact$control, exact$effect, exact$less,
+        exact$t0, exact$fixed, exact$a_t0, exact$b_t0, exact$a_c0,
+        exact$b_c0, exact$q_go, exact$q_nogo, as.numeric(gamma_go),
+        as.numeric(gamma_nogo), exact$lam_t, exact$lam_c, exact$acc_time,
+        exact$acc_cum, exact$drop_start, exact$drop_hazard, exact$cut_time,
+        exact$cut_events, need, exact$tol_s
+      )
+    } else {
+      b <- pred_tte_bounds(exact, gamma_go, gamma_nogo)
+      cpp_oc_exact_tte_bounds(
+        exact$n_t, exact$control, exact$b_t0, b$v_go, b$v_nogo, b$upper_go,
+        b$upper_nogo, exact$lam_t, exact$acc_time, exact$acc_cum,
+        exact$drop_start, exact$drop_hazard, exact$cut_time,
+        exact$cut_events, need, exact$tol_s
+      )
+    }
     return(list(go = m[, seq_len(k), drop = FALSE],
                 nogo = m[, k + seq_len(k), drop = FALSE],
                 both = m[, 2L * k + seq_len(k), drop = FALSE]))

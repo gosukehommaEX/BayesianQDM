@@ -8,8 +8,9 @@
 #' \eqn{\log(2)} divided by the fixed median survival time) and by
 #' \code{phazardratio()} otherwise. Posterior predictive probabilities are
 #' estimated by simulating \code{design$nMC} future studies for each
-#' posterior distribution (\code{cpp_pred_tte()}); the Go and NoGo
-#' probabilities are estimated from the same simulations and add up to 1.
+#' posterior distribution (\code{cpp_pred_tte()}), or computed by numerical
+#' integration with \code{method = "NI"} (\code{pred_tte_ni()}); the Go and
+#' NoGo probabilities are complementary (they add up to 1).
 #'
 #' With \code{direction = "less"}, the Go region is
 #' \eqn{\theta < \theta_{TV}} (\eqn{\tilde\theta < \theta_{NULL}}) and the
@@ -57,25 +58,31 @@ region_prob_tte <- function(design, post_t, post_c) {
     return(list(go = cdf(crit$theta_tv, lower.tail = less),
                 nogo = cdf(crit$theta_mav, lower.tail = !less)))
   }
-  n <- length(post_t$shape)
-  ca <- conduct_args(design$conduct_future)
-  prior_c <- if (is.null(fixed)) {
-    c(design$prior_c$shape, design$prior_c$rate)
+  if (identical(design$method, "NI")) {
+    above <- pred_tte_ni(design, post_t, post_c)
   } else {
-    c(1, 1)
+    n <- length(post_t$shape)
+    ca <- conduct_args(design$conduct_future)
+    prior_c <- if (is.null(fixed)) {
+      c(design$prior_c$shape, design$prior_c$rate)
+    } else {
+      c(1, 1)
+    }
+    # Fixed control: milestone survival probability, or hazard for the
+    # hazard ratio
+    value_c <- if (is.null(fixed)) 0 else if (hr) log(2) / fixed else fixed
+    above <- cpp_pred_tte(
+      as.numeric(post_t$shape), as.numeric(post_t$rate),
+      if (is.null(fixed)) rep_len(as.numeric(post_c$shape), n) else
+        numeric(0),
+      if (is.null(fixed)) rep_len(as.numeric(post_c$rate), n) else
+        numeric(0),
+      value_c, c(design$prior_t$shape, design$prior_t$rate), prior_c,
+      crit$m_t, crit$m_c, ca$acc_time, ca$acc_cum, ca$drop_start,
+      ca$drop_hazard, ca$cut_time, ca$cut_events, if (hr) 1 else t0,
+      crit$theta_null, design$nMC, if (hr) 1L else 0L
+    )
   }
-  # Fixed control: milestone survival probability, or hazard for the hazard
-  # ratio
-  value_c <- if (is.null(fixed)) 0 else if (hr) log(2) / fixed else fixed
-  above <- cpp_pred_tte(
-    as.numeric(post_t$shape), as.numeric(post_t$rate),
-    if (is.null(fixed)) rep_len(as.numeric(post_c$shape), n) else numeric(0),
-    if (is.null(fixed)) rep_len(as.numeric(post_c$rate), n) else numeric(0),
-    value_c, c(design$prior_t$shape, design$prior_t$rate), prior_c,
-    crit$m_t, crit$m_c, ca$acc_time, ca$acc_cum, ca$drop_start,
-    ca$drop_hazard, ca$cut_time, ca$cut_events, if (hr) 1 else t0,
-    crit$theta_null, design$nMC, if (hr) 1L else 0L
-  )
   # P(future effect > NULL); its complement is P(future effect <= NULL)
   if (less) {
     list(go = 1 - above, nogo = above)
