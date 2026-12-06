@@ -49,9 +49,16 @@ created by a `design_*()` function, or step by step with the native pipe
 |----|----|----|----|
 | One binary | `design_binary()` | Beta-binomial | Numerical integration (posterior), exact sum (predictive) |
 | One continuous | `design_continuous()` | Normal-Inverse-chi-squared or vague | Numerical integration, moment matching or Monte Carlo |
-| Two binary | `design_binary2()` | Dirichlet-multinomial | Monte Carlo (posterior), exact sum (predictive) |
+| Two binary | `design_binary2()` | Dirichlet-multinomial | Monte Carlo, or raked to the exact marginal probabilities (posterior), exact sum (predictive) |
 | Two continuous | `design_continuous2()` | Normal-Inverse-Wishart or vague | Moment matching or Monte Carlo |
-| One time-to-event | `design_tte()` | Exponential with Gamma prior (milestone survival or hazard ratio) | Numerical integration or F distribution (posterior), simulation (predictive) |
+| One time-to-event | `design_tte()` | Exponential with Gamma prior (milestone survival or hazard ratio) | Numerical integration or F distribution (posterior), simulation or numerical integration (predictive) |
+
+The operating characteristics are simulated by default. For one
+continuous endpoint and a time-to-event endpoint they can also be
+computed without simulation (`approach = "exact"`; see
+`design_continuous()` and `design_tte()` for the settings), and for two
+continuous endpoints the simulation can use a control variate
+(`approach = "control_variate"`).
 
 The control group can be a concurrent control group, external control
 data only, a hypothetical control, or a fixed value of the control
@@ -220,6 +227,38 @@ to change them further.
 plain text, with the formulas of the decision criteria, as a draft of
 the corresponding sections of a study protocol.
 
+## Functions
+
+- Designs: `design_binary()`, `design_continuous()`, `design_binary2()`,
+  `design_continuous2()` and `design_tte()` create a design in one call.
+  With the pipe, `qdm_endpoint()` starts a design specification,
+  `qdm_sample_size()`, `qdm_prior()`, `qdm_external()`, `qdm_control()`,
+  `qdm_criterion()`, `qdm_tte()` and `qdm_computation()` set its parts,
+  and `qdm_build()` creates the design.
+- Specifications: the priors `prior_beta()`, `prior_nix()`,
+  `prior_vague()`, `prior_dirichlet()`, `prior_niw()` and
+  `prior_gamma()`; the observed data `data_binary()`,
+  `data_continuous()`, `data_binary2()`, `data_continuous2()` and
+  `data_tte()`; external data borrowed through a power prior,
+  `borrow()`; a hypothetical control, `hypothetical()`; the enrollment,
+  dropout and analysis time of a study with a time-to-event endpoint,
+  `conduct_tte()`; and the decision criteria `criterion_posterior()` and
+  `criterion_predictive()`.
+- Results: `qdm_decide()`, `qdm_oc()`, `qdm_compare()`,
+  `qdm_calibrate()`, `qdm_find_n()` and `qdm_boundary()` (see above).
+  `qdm_scenarios()` creates the data frame of scenarios for the
+  operating characteristics, `qdm_regions()` shows how the regions of
+  the criteria for two endpoints are numbered, `show_report()` writes a
+  report and `show_code()` writes the R code that creates a design.
+- Distributions: `pbetadiff()`, `pbetabinomdiff()`, `ptdiff()`,
+  `psurvdiff()` and `phazardratio()` are the distribution functions of
+  the differences of two Beta variables, two Beta-binomial proportions,
+  two t variables and two milestone survival probabilities, and of the
+  ratio of two hazards. `cellprob_binary2()` converts the response rates
+  of two binary endpoints and their correlation into the probabilities
+  of the four joint response patterns, and `rdirichlet()` draws from the
+  Dirichlet distribution.
+
 ## Documentation
 
 The vignettes describe the models and the functions with examples:
@@ -270,7 +309,7 @@ and for the package
 
 > Homma, G. and Yamaguchi, Y. (2026). BayesianQDM: Bayesian Quantitative
 > Decision-Making Framework for Binary, Continuous and Time-to-Event
-> Endpoints. R package version 1.1.0.
+> Endpoints. R package version 1.1.0.9000.
 
 ## License
 

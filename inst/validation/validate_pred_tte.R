@@ -109,9 +109,7 @@ validate_pred_tte <- function(n_mc = 200000L, seed = 2026L) {
       p <- region_prob_tte(des, post_t, post_c)
       if (des$criterion$direction == "less") p$nogo else p$go
     }
-    t0 <- proc.time()[["elapsed"]]
     ni <- above(des_ni)
-    t_ni <- proc.time()[["elapsed"]] - t0
     set.seed(seed)
     mc <- above(des_mc)
     tol <- 4 * sqrt(ni * (1 - ni) / n_mc) + 1e-4
@@ -121,8 +119,7 @@ validate_pred_tte <- function(n_mc = 200000L, seed = 2026L) {
       shape_c = if (is.null(post_c)) NA_real_ else post_c$shape,
       rate_c = if (is.null(post_c)) NA_real_ else post_c$rate,
       ni = ni, mc = mc, abs_diff = abs(ni - mc),
-      diff_tol = abs(ni - mc) / tol, seconds_ni = t_ni,
-      stringsAsFactors = FALSE
+      diff_tol = abs(ni - mc) / tol, stringsAsFactors = FALSE
     )))
   }
   res <- do.call(rbind, rows)
@@ -143,9 +140,7 @@ validate_pred_tte_oc <- function(nsim = 20000L, seed = 2026L) {
     args_ex$approach <- "exact"
     args_sim <- args_ex
     args_sim$approach <- "simulation"
-    t0 <- proc.time()[["elapsed"]]
     ex <- qdm_oc(do.call(design_tte, args_ex), scen)
-    t_ex <- proc.time()[["elapsed"]] - t0
     sim <- qdm_oc(do.call(design_tte, args_sim), scen, nsim = nsim,
                   seed = seed)
     p_ex <- as.matrix(ex[, cols])
@@ -160,7 +155,7 @@ validate_pred_tte_oc <- function(nsim = 20000L, seed = 2026L) {
         sim_Gray = p_sim[i, 3], sim_Miss = p_sim[i, 4],
         max_abs_diff = max(abs(p_ex[i, ] - p_sim[i, ])),
         max_diff_tol = max(abs(p_ex[i, ] - p_sim[i, ]) / tol[i, ]),
-        seconds_exact = t_ex, stringsAsFactors = FALSE
+        stringsAsFactors = FALSE
       )))
     }
   }

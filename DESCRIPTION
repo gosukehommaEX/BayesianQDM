@@ -3,13 +3,14 @@ Type: Package
 Title: Bayesian Quantitative Decision-Making Framework for Binary, Continuous and Time-to-Event Endpoints
 Version: 1.1.0.9000
 Authors@R: c(
-    person(given  = "Gosuke",
-           family = "Homma",
-           role   = c("aut", "cre"),
-           email  = "my.name.is.gosuke@gmail.com"),
-    person(given  = "Yusuke",
-           family = "Yamaguchi",
-           role   = c("aut")))
+    person(given   = "Gosuke",
+           family  = "Homma",
+           role    = c("aut", "cre"),
+           email   = "my.name.is.gosuke@gmail.com",
+           comment = c(ORCID = "0000-0002-6854-5627")),
+    person(given   = "Yusuke",
+           family  = "Yamaguchi",
+           role    = c("aut")))
 Description: Bayesian quantitative decision-making for proof-of-concept
     clinical trials with Go, NoGo and Gray decisions. A study is specified by
     its sample sizes, conjugate prior distributions, external data borrowed

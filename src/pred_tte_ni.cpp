@@ -119,6 +119,20 @@ int spline_find(const Spline &s, double x) {
                           s.x.begin()) - 1;
 }
 
+// Values of all columns at x in the interval i (0 <= i <= n - 2)
+void spline_row_in(const Spline &s, int i, double x, double *out) {
+  const int nc = s.ncol;
+  const double h = s.x[i + 1] - s.x[i];
+  const double a = (s.x[i + 1] - x) / h;
+  const double b = 1.0 - a;
+  const double ca = (a * a * a - a) * h * h / 6.0;
+  const double cb = (b * b * b - b) * h * h / 6.0;
+  for (int j = 0; j < nc; ++j) {
+    out[j] = a * s.y[i * nc + j] + b * s.y[(i + 1) * nc + j] +
+      ca * s.m[i * nc + j] + cb * s.m[(i + 1) * nc + j];
+  }
+}
+
 // Values of all columns at x (out has ncol elements)
 void spline_row(const Spline &s, double x, double *out) {
   const int n = static_cast<int>(s.x.size());
@@ -131,15 +145,7 @@ void spline_row(const Spline &s, double x, double *out) {
     }
     return;
   }
-  const double h = s.x[i + 1] - s.x[i];
-  const double a = (s.x[i + 1] - x) / h;
-  const double b = 1.0 - a;
-  const double ca = (a * a * a - a) * h * h / 6.0;
-  const double cb = (b * b * b - b) * h * h / 6.0;
-  for (int j = 0; j < nc; ++j) {
-    out[j] = a * s.y[i * nc + j] + b * s.y[(i + 1) * nc + j] +
-      ca * s.m[i * nc + j] + cb * s.m[(i + 1) * nc + j];
-  }
+  spline_row_in(s, i, x, out);
 }
 
 double spline_value(const Spline &s, double x) {
@@ -202,8 +208,8 @@ const double kW4[4] = {0.347854845137453857373063949221999,
 
 // ------------------------------------- integrals over the posterior of w
 // Posterior Gamma(shape, rate) of lambda: density of w = log(lambda)
-double post_density(double w, double shape, double rate, double lgam) {
-  const double lr = w + std::log(rate);
+double post_density(double w, double shape, double log_rate, double lgam) {
+  const double lr = w + log_rate;
   return std::exp(shape * lr - std::exp(lr) - lgam);
 }
 
@@ -269,7 +275,11 @@ void gamma_range(double shape, double &x_lo, double &x_hi) {
 // and at steps of at most 0.25 / sqrt(max(rate exp(w), shape)) (a quarter
 // of the local scale of the density of w, whose log has second derivative
 // -rate exp(w), taken at the right end of a piece where it is smallest),
-// and each piece is integrated by the 8-point Gauss-Legendre rule.
+// and each piece is integrated by the 8-point Gauss-Legendre rule. An
+// interval between knots of at most half that step (the knots of the grid
+// of h are often much closer than the scale of the density) is one piece
+// integrated by the 4-point rule, which is exact for the cubic times a
+// polynomial of degree 4 in place of the density.
 void post_integral(const Spline &s, double shape, double rate,
                    std::vector<double> &out) {
   const int n = static_cast<int>(s.x.size());
@@ -295,33 +305,47 @@ void post_integral(const Spline &s, double shape, double rate,
     return;
   }
   const double lgam = R::lgammafn(shape);
-  // Ends of the pieces: the knots within (a, b)
+  const double log_rate = std::log(rate);
+  // Ends of the pieces: the knots within (a, b), with the interval of the
+  // spline that starts at each end
+  const int i_a = spline_find(s, a);
   std::vector<double> cut(1, a);
-  for (int i = 0; i < n; ++i) {
-    if (s.x[i] > a && s.x[i] < b) {
-      cut.push_back(s.x[i]);
-    }
+  std::vector<int> knot(1, i_a);
+  for (int i = i_a + 1; i < n && s.x[i] < b; ++i) {
+    cut.push_back(s.x[i]);
+    knot.push_back(i);
   }
   cut.push_back(b);
   std::vector<double> row(nc);
+  auto add = [&](int i, double x, double w) {
+    const double wgt = w * post_density(x, shape, log_rate, lgam);
+    spline_row_in(s, i, x, row.data());
+    for (int j = 0; j < nc; ++j) {
+      out[j] += wgt * row[j];
+    }
+  };
   for (std::size_t k = 0; k + 1 < cut.size(); ++k) {
+    const int i = knot[k];
     const double len = cut[k + 1] - cut[k];
     const double scale_w = 0.25 /
       std::sqrt(std::max(rate * std::exp(cut[k + 1]), shape));
-    const int np = std::max(1, static_cast<int>(std::ceil(len / scale_w)));
+    if (len <= 0.5 * scale_w) {
+      const double c = 0.5 * (cut[k] + cut[k + 1]);
+      const double h = 0.5 * len;
+      for (int g = 0; g < 4; ++g) {
+        add(i, c + h * kX4[g], h * kW4[g]);
+      }
+      continue;
+    }
+    const int np = static_cast<int>(std::ceil(len / scale_w));
     for (int p = 0; p < np; ++p) {
       const double lo = cut[k] + len * p / np;
       const double hi = cut[k] + len * (p + 1) / np;
       const double c = 0.5 * (lo + hi);
       const double h = 0.5 * (hi - lo);
       for (int g = 0; g < 8; ++g) {
-        const double x = g < 4 ? c - h * kX8[g] : c + h * kX8[g - 4];
-        const double wgt = h * kW8[g < 4 ? g : g - 4] *
-          post_density(x, shape, rate, lgam);
-        spline_row(s, x, row.data());
-        for (int j = 0; j < nc; ++j) {
-          out[j] += wgt * row[j];
-        }
+        add(i, g < 4 ? c - h * kX8[g] : c + h * kX8[g - 4],
+            h * kW8[g < 4 ? g : g - 4]);
       }
     }
   }
@@ -576,21 +600,43 @@ Rcpp::NumericMatrix cpp_pred_ni_bounds(Rcpp::NumericVector w,
     auto g = [&](double sl) {
       return post_integral1(s, shape, std::exp(sl));
     };
-    // g on a grid of s, to bracket the crossings of all targets
+    // g on a grid of s, to bracket the crossings of all targets. The
+    // intervals of the grid in which some target is crossed are divided
+    // into nf parts, so that Brent's method starts from a bracket of 1/nf
+    // of the step of the grid.
     const int ng = 64;
+    const int nf = 16;
     std::vector<double> sg(ng + 1);
     std::vector<double> gg(ng + 1);
     for (int k = 0; k <= ng; ++k) {
       sg[k] = s_lo + (s_max - s_lo) * k / ng;
       gg[k] = g(sg[k]);
     }
+    std::vector<double> sf(1, sg[0]);
+    std::vector<double> gf(1, gg[0]);
+    for (int k = 1; k <= ng; ++k) {
+      bool cross = false;
+      for (int t = 0; t < nt && !cross; ++t) {
+        cross = (gg[k - 1] >= target[t]) != (gg[k] >= target[t]);
+      }
+      if (cross) {
+        for (int j = 1; j < nf; ++j) {
+          const double x = sg[k - 1] + (sg[k] - sg[k - 1]) * j / nf;
+          sf.push_back(x);
+          gf.push_back(g(x));
+        }
+      }
+      sf.push_back(sg[k]);
+      gf.push_back(gg[k]);
+    }
+    const int nfg = static_cast<int>(sf.size());
     for (int t = 0; t < nt; ++t) {
       const double c = target[t];
       // Above the target at the lower end of the range?
-      const bool above0 = gg[0] >= c;
+      const bool above0 = gf[0] >= c;
       int kc = -1;
-      for (int k = 1; k <= ng; ++k) {
-        if ((gg[k] >= c) != above0) {
+      for (int k = 1; k < nfg; ++k) {
+        if ((gf[k] >= c) != above0) {
           kc = k;
           break;
         }
@@ -602,8 +648,8 @@ Rcpp::NumericMatrix cpp_pred_ni_bounds(Rcpp::NumericVector w,
         v = (all == increasing) ? 0.0 : kInfP;
       } else {
         const double r = brent([&](double sl) { return g(sl) - c; },
-                               sg[kc - 1], sg[kc], gg[kc - 1] - c,
-                               gg[kc] - c, 1e-12);
+                               sf[kc - 1], sf[kc], gf[kc - 1] - c,
+                               gf[kc] - c, 1e-12);
         v = std::exp(r);
       }
       out(d, t) = v;

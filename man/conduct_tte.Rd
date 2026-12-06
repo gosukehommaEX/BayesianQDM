@@ -43,9 +43,11 @@ at the ends of the intervals.
 \description{
 Specifies how subjects are enrolled, how they drop out and when the
 analysis takes place. The operating characteristics of a design with a
-time-to-event endpoint (\code{\link{design_tte}}) are computed by
-simulating studies conducted in this way, and the posterior predictive
-probabilities by simulating future studies.
+time-to-event endpoint (\code{\link{design_tte}}) are computed for
+studies conducted in this way, by simulation or without simulation
+(argument \code{approach} of \code{\link{design_tte}}), and the posterior
+predictive probabilities for a future study conducted as specified, by
+simulation or by numerical integration (argument \code{method}).
 }
 \details{
 The subjects of all groups are enrolled at independent times with a
