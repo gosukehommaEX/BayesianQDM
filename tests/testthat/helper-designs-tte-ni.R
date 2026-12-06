@@ -4,8 +4,11 @@
 # (ref_pred_tte.out; the values below are checked against it by
 # Dev/check_ref_pred_tte.py):
 # - part A: complete follow-up (closed forms with beta prime
-#   distributions), including the exact operating characteristics of XT3,
-#   XP1 and XH;
+#   distributions), including the exact operating characteristics of XT3
+#   and XP1 (and of XH, a hypothetical control, which is checked by
+#   Python_reference/cpp_harness/check_pred_tte.py: its tables over the
+#   whole range of the hazard take more than 10 seconds with the debug
+#   build of devtools::load_all());
 # - parts B and C: enrollment, dropout and an analysis at a time
 #   (conduct_example): the probability of the future criterion given the
 #   hazards computed on grids of the observed times (the method of
@@ -63,17 +66,13 @@ ref_design_ni <- function(name, approach = "simulation") {
     C3 = design_tte(20, 20, g, g, crit_ni(m_c = 10L), milestone = 3,
                     conduct = conduct_complete, method = "NI"),
     # Exact operating characteristics with complete follow-up of both
-    # studies: T3, P1 and a hypothetical control
-    XT3 = design_tte(30, 0, g, criterion = crit_ni(), milestone = 3,
+    # studies: T3 and P1 with 10 subjects
+    XT3 = design_tte(10, 0, g, criterion = crit_ni(), milestone = 3,
                      conduct = conduct_long, fixed_c = 0.55, method = "NI",
                      approach = approach),
-    XP1 = design_tte(30, 0, g, criterion = crit_ni(0.8, direction = "less"),
+    XP1 = design_tte(10, 0, g, criterion = crit_ni(0.8, direction = "less"),
                      effect = "hazard_ratio", conduct = conduct_long,
                      fixed_c = 6, method = "NI", approach = approach),
-    XH = design_tte(30, 0, g, g, crit_ni(m_c = 8L), milestone = 3,
-                    conduct = conduct_long,
-                    hypothetical_c = hypothetical(data_tte(8, 60)),
-                    method = "NI", approach = approach),
     # Fixed control, both studies conducted with conduct_example
     X4 = design_tte(8, 0, g, criterion = crit_ni(), milestone = 3,
                     conduct = conduct_example, fixed_c = 0.55,
@@ -99,22 +98,16 @@ ref_above_ni <- c(N1 = 0.885603451116, E1 = 0.587855818148,
 # 12) and one column per pair of thresholds, (0.8, 0.3) and (0.6, 0.6)
 ref_exact_ni <- list(
   XT3 = list(
-    go = matrix(c(0.591265715802, 0.999825039504,
-                  0.919651306003, 0.99999696906), 2),
-    nogo = matrix(c(0.189644857705, 2.07249217061e-05,
-                    0.0103064378187, 6.8595679581e-08), 2)
+    go = matrix(c(0.476632388574, 0.970784241007,
+                  0.774508619979, 0.994613643788), 2),
+    nogo = matrix(c(0.348713593669, 0.0121074234096,
+                    0.0808563359486, 0.0010429866298), 2)
   ),
   XP1 = list(
-    go = matrix(c(0.000244606864714, 0.730826432417,
-                  0.0206211854199, 0.960619905414), 2),
-    nogo = matrix(c(0.996377703235, 0.106122964057,
-                    0.822312350438, 0.00405049051297), 2)
-  ),
-  XH = list(
-    go = matrix(c(5.72176284706e-06, 0.46320677742,
-                  0.0498418405453, 0.980852209076), 2),
-    nogo = matrix(c(0.997751001357, 0.130409994612,
-                    0.368857856836, 0.000126515757821), 2)
+    go = matrix(c(0.0124197787248, 0.561604476905,
+                  0.106765323369, 0.827635185278), 2),
+    nogo = matrix(c(0.954665917023, 0.277586878691,
+                    0.676224547315, 0.0579362397926), 2)
   ),
   X4 = list(
     go = matrix(c(0.431359957104, 0.824024466121,

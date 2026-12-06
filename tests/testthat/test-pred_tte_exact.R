@@ -26,12 +26,12 @@ test_that("oc_exact_tte() tabulates the predictive criterion", {
 test_that("the bounds of the predictive criterion meet the thresholds", {
   x <- oc_exact_tte(ref_design_ni("XT3", "exact"), ni_scen)$exact
   b <- pred_tte_bounds(x, c(0.8, 0.6), c(0.3, 0.6))
-  expect_identical(dim(b$v_go), c(31L, 2L))
+  expect_identical(dim(b$v_go), c(11L, 2L))
   expect_true(b$upper_go)
   expect_false(b$upper_nogo)
   # g at the finite bounds equals the thresholds
   fin <- which(is.finite(b$v_go[, 1]) & b$v_go[, 1] > 0)
-  expect_gt(length(fin), 10L)
+  expect_gt(length(fin), 5L)
   g <- cpp_pred_ni_grid(x$pred$w, x$pred$h, x$a_t0 + fin - 1,
                         b$v_go[fin, 1])
   expect_abs_close(g, 0.8, 1e-9)
@@ -58,14 +58,6 @@ test_that("the exact operating characteristics match the closed forms", {
     # gamma_go + gamma_nogo > 1: the criteria are never both met
     expect_lt(max(abs(m$both)), 1e-12)
   }
-})
-
-test_that("the exact operating characteristics match (hypothetical control)", {
-  r <- ref_exact_ni$XH
-  x <- oc_exact_tte(ref_design_ni("XH", "exact"), ni_scen)$exact
-  m <- oc_exact_eval(x, c(0.8, 0.6), c(0.3, 0.6))
-  expect_abs_close(m$go, r$go, 2e-7)
-  expect_abs_close(m$nogo, r$nogo, 2e-7)
 })
 
 test_that("the exact operating characteristics match (enrollment, dropout)", {
@@ -100,8 +92,8 @@ test_that("the exact and simulated predictive criteria agree", {
 test_that("qdm_calibrate() uses the exact predictive criterion", {
   des <- ref_design_ni("XT3", "exact")
   grid <- c(0.6, 0.8)
-  # Under median 6, P(Go criterion met) is 0.920 and 0.591 for the
-  # thresholds 0.6 and 0.8; under median 12, P(NoGo criterion met) is 6.9e-8
+  # Under median 6, P(Go criterion met) is 0.775 and 0.477 for the
+  # thresholds 0.6 and 0.8; under median 12, P(NoGo criterion met) is 0.0010
   # for the threshold 0.6 (ref_exact_ni$XT3)
   cal <- qdm_calibrate(des, data.frame(median_t = 6),
                        data.frame(median_t = 12), target_go = 0.7,

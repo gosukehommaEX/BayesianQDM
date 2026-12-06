@@ -220,10 +220,51 @@ const double kW8[4] = {0.362683783378361982965150449277196,
                        0.222381034453374470544355994426241,
                        0.101228536290376259152531354309962};
 
+// Range [x_lo, x_hi] of X ~ Gamma(shape, 1) outside which both tail
+// probabilities are below kEps, from bounds that need no quantile function
+// (R's qgamma() is slow at such small probabilities): the Chernoff bounds
+// P(X <= x) <= exp(c(x)) for x < shape and P(X >= x) <= exp(c(x)) for
+// x > shape, c(x) = shape - x + shape log(x / shape), and
+// P(X < x) <= x^shape / Gamma(shape + 1). The roots of c(x) = log(kEps)
+// are found by Newton's method (c is concave, increasing below shape and
+// decreasing above it, so the iterates move monotonically to the roots
+// from the outside). The range contains that of the quantiles.
+void gamma_range(double shape, double &x_lo, double &x_hi) {
+  const double le = std::log(kEps);
+  auto f = [&](double x) {
+    return shape - x + shape * std::log(x / shape) - le;
+  };
+  auto newton = [&](double x) {
+    for (int it = 0; it < 100; ++it) {
+      const double step = f(x) / (shape / x - 1.0);
+      x -= step;
+      if (std::fabs(step) <= 1e-12 * x) {
+        break;
+      }
+    }
+    return x;
+  };
+  double x = shape - 2.0 * le + 4.0 * std::sqrt(-le * shape) + 10.0;
+  while (f(x) > 0.0) {
+    x *= 2.0;
+  }
+  x_hi = newton(x);
+  // Lower end: the larger of the two bounds
+  x_lo = std::exp((le + R::lgammafn(shape + 1.0)) / shape);
+  x = 0.5 * shape;
+  while (f(x) > 0.0 && x > 1e-300) {
+    x *= 0.5;
+  }
+  if (x > 1e-300) {
+    x_lo = std::max(x_lo, newton(x));
+  }
+}
+
 // Integral of the spline (all columns) against the posterior density of w:
 // the tail probabilities beyond the knots times the end values, plus the
 // integral over the knots within the range of the posterior distribution
-// (its tails beyond the range, below kEps, are omitted). The range is cut
+// (gamma_range(); its tails beyond the range, below kEps, are omitted).
+// The range is cut
 // at the knots, within which the integrand is a cubic times the density,
 // and at steps of at most 0.25 / sqrt(max(rate exp(w), shape)) (a quarter
 // of the local scale of the density of w, whose log has second derivative
@@ -242,8 +283,11 @@ void post_integral(const Spline &s, double shape, double rate,
   for (int j = 0; j < nc; ++j) {
     out[j] = p_lo * s.y[j] + p_hi * s.y[(n - 1) * nc + j];
   }
-  const double q_lo = R::qgamma(kEps, shape, scale, 1, 0);
-  const double q_hi = R::qgamma(kEps, shape, scale, 0, 0);
+  double x_lo;
+  double x_hi;
+  gamma_range(shape, x_lo, x_hi);
+  const double q_lo = x_lo * scale;
+  const double q_hi = x_hi * scale;
   const double a = q_lo > 0.0 ? std::max(w_lo, std::log(q_lo)) : w_lo;
   const double b = std::isfinite(q_hi) ? std::min(w_hi, std::log(q_hi)) :
     w_hi;
@@ -524,7 +568,9 @@ Rcpp::NumericMatrix cpp_pred_ni_bounds(Rcpp::NumericVector w,
     const double shape = a0 + d;
     // g in s = log(beta); beyond s_max the posterior distribution is below
     // the grid (with probability 1 - 1e-14), where g is constant
-    const double x_hi = R::qgamma(kEps, shape, 1.0, 0, 0);
+    double x_lo;
+    double x_hi;
+    gamma_range(shape, x_lo, x_hi);
     const double s_lo = std::log(b0);
     const double s_max = std::max(s_lo + 1.0, std::log(x_hi) - w_lo + 1.0);
     auto g = [&](double sl) {

@@ -25,8 +25,17 @@
 #' @noRd
 pred_tte_range <- function(shape, rate, m, conduct, to_floor = FALSE) {
   eps <- 1e-14
-  lo <- min(stats::qgamma(eps, shape, rate))
-  hi <- max(stats::qgamma(eps, shape, rate, lower.tail = FALSE))
+  # The quantiles of Gamma(shape, rate) are those of Gamma(shape, 1) divided
+  # by the rate: qgamma(), which is slow at such small probabilities, is
+  # computed once per distinct shape (the shapes of the posterior
+  # distributions of simulated studies take few values)
+  n <- max(length(shape), length(rate))
+  shape <- rep_len(shape, n)
+  rate <- rep_len(rate, n)
+  us <- unique(shape)
+  k <- match(shape, us)
+  lo <- min(stats::qgamma(eps, us)[k] / rate)
+  hi <- max(stats::qgamma(eps, us, lower.tail = FALSE)[k] / rate)
   ca <- conduct_args(conduct)
   n_drop <- length(ca$drop_hazard)
   floor <- if (ca$cut_events <= 0L) {

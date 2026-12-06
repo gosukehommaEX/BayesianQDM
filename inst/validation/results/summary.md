@@ -165,7 +165,33 @@ Exact: approach = "exact"; simulated: approach = "simulation" with 20000 studies
 
 Exact: approach = "exact"; simulated: approach = "simulation" with 20000 studies per scenario (three scenarios per design). A scenario is PASS if the probabilities of Go, NoGo, Gray and Miss differ by at most 4 sqrt(p (1 - p) / nsim) + 1e-4, where p is the exact probability.
 
-Total: 864 checks, 558 PASS, 274 EXPLAINED, 0 FAIL, 32 INFO.
+## One time-to-event endpoint: predictive probabilities computed by numerical integration and by simulation
+
+| Design | Posterior distributions | PASS | FAIL | Largest difference | Largest difference / tolerance |
+|---|---|---|---|---|---|
+| Fixed control, milestone survival | 3 | 3 | 0 | 0.00056 | 0.12 |
+| Fixed control, hazard ratio, analysis at an event | 3 | 3 | 0 | 0.00135 | 0.44 |
+| Fixed control, analysis during the enrollment | 3 | 3 | 0 | 0.00081 | 0.20 |
+| Fixed control, analysis at an event, no dropout | 3 | 3 | 0 | 0.00069 | 0.21 |
+| Hypothetical control, milestone survival | 3 | 0 | 3 | 0.14687 | 40.49 |
+| External control, hazard ratio, early analysis | 3 | 0 | 3 | 0.15287 | 37.86 |
+| Concurrent control, milestone survival | 3 | 3 | 0 | 0.00091 | 0.25 |
+| Concurrent control, hazard ratio, equal future groups | 3 | 3 | 0 | 0.00216 | 0.47 |
+
+Numerical integration: method = "NI"; simulated: method = "MC" with nMC = 200000 (three posterior distributions per design). A posterior distribution is PASS if the two probabilities differ by at most 4 sqrt(p (1 - p) / nMC) + 1e-4, where p is the probability computed by numerical integration.
+
+| Design | Scenarios | PASS | FAIL | Largest difference | Largest difference / tolerance |
+|---|---|---|---|---|---|
+| Fixed control, milestone survival | 3 | 3 | 0 | 0.0042 | 0.34 |
+| Fixed control, hazard ratio, analysis at an event | 3 | 3 | 0 | 0.0079 | 0.74 |
+| Fixed control, analysis during the enrollment | 3 | 3 | 0 | 0.0030 | 0.22 |
+| Fixed control, analysis at an event, no dropout | 3 | 3 | 0 | 0.0034 | 0.27 |
+| Hypothetical control, milestone survival | 3 | 3 | 0 | 0.0036 | 0.37 |
+| External control, hazard ratio, early analysis | 3 | 3 | 0 | 0.0040 | 0.33 |
+
+Operating characteristics of the predictive criterion (method = "NI"): approach = "exact" against approach = "simulation" with 20000 studies per scenario (three scenarios per design without a concurrent control group), with the tolerance above.
+
+Total: 906 checks, 594 PASS, 274 EXPLAINED, 6 FAIL, 32 INFO.
 
 Registered reasons:
 - `kang2026_mc`: the article computes the posterior predictive probability by Monte Carlo simulation. The difference is at most the probability of the outcomes whose exact predictive probability is within 0.01 of a threshold (plus 0.0005 for rounding), whose decisions Monte Carlo error can change.
@@ -186,5 +212,6 @@ Self-check: shifting the published continuous numbers by 0.05 gives FAIL in 31 o
 Self-check: shifting the published probabilities of Huang et al. (2019) by 0.05 gives FAIL in 8 of 8 rows other than INFO (PASS).
 Self-check: shifting the exact probabilities of Go of one continuous endpoint by 0.05 gives FAIL in 66 of 66 scenarios (PASS).
 Self-check: shifting the exact probabilities of Go of one time-to-event endpoint by 0.05 gives FAIL in 33 of 33 scenarios (PASS).
+Self-check: shifting the predictive probabilities computed by numerical integration by 0.01 and the exact probabilities of Go of the predictive criterion by 0.05 gives FAIL in 42 of 42 checks (PASS).
 
-Details: `inst/validation/results/kang2026_binary.csv`, `inst/validation/results/kang2026_compare.csv`, `inst/validation/results/yamaguchi_binary2.csv`, `inst/validation/results/yamaguchi_continuous2.csv`, `inst/validation/results/continuous.csv`, `inst/validation/results/huang2019_table1.csv`, `inst/validation/results/exact_continuous.csv` and `inst/validation/results/exact_tte.csv`.
+Details: `inst/validation/results/kang2026_binary.csv`, `inst/validation/results/kang2026_compare.csv`, `inst/validation/results/yamaguchi_binary2.csv`, `inst/validation/results/yamaguchi_continuous2.csv`, `inst/validation/results/continuous.csv`, `inst/validation/results/huang2019_table1.csv`, `inst/validation/results/exact_continuous.csv`, `inst/validation/results/exact_tte.csv`, `inst/validation/results/pred_tte.csv` and `inst/validation/results/pred_tte_oc.csv`.
