@@ -17,7 +17,11 @@
 #   to about 1e-8);
 # - part D: the exact operating characteristics of X4 (conduct_example in
 #   both studies), with the predictive probability computed from the same
-#   grids (coarser: the package agrees to about 3e-7).
+#   grids (coarser: the package agrees to about 3e-7);
+# - part E: a simulation of 1e8 future studies of C4, whose future study is
+#   analyzed during the enrollment (conduct_early; standard error 5e-5, the
+#   package agrees to about 2e-5; the method of part C is about 1e-3 off
+#   for this design).
 # The other references are the closed forms of helper-designs-tte.R (T3,
 # T4, P1, P2) and the simulation of future studies of the package
 # (method = "MC"), which is independent of the numerical integration.
@@ -28,6 +32,12 @@
 # the small hazards of the exact operating characteristics, whose grid of
 # the hazard goes down to 1e-10 / (m * cut_time)
 conduct_long <- conduct_tte(accrual_time = c(0, 1), cut_time = 1000)
+
+# Analysis at time 4, during the enrollment (12 time units): no subject of a
+# group of the future study is enrolled with probability (5 / 6)^m, where
+# the estimate of the hazard is the prior mean (a point mass)
+conduct_early <- conduct_tte(accrual_time = c(0, 6, 12), accrual_rate = c(1, 3),
+                             cut_time = 4)
 
 # m_c is not used with a fixed control
 crit_ni <- function(theta = 0.05, m_c = 10L, direction = "greater") {
@@ -62,6 +72,10 @@ ref_design_ni <- function(name, approach = "simulation") {
     C2 = design_tte(30, 30, g, g, crit_ni(0.8, 8L, "less"),
                     effect = "hazard_ratio", conduct = conduct_example,
                     method = "NI"),
+    # C1 with the future study analyzed during the enrollment
+    C4 = design_tte(20, 20, g, g, crit_ni(m_c = 8L), milestone = 3,
+                    conduct = conduct_example, conduct_future = conduct_early,
+                    method = "NI"),
     # T4 with 10 future control subjects: one table for both groups
     C3 = design_tte(20, 20, g, g, crit_ni(m_c = 10L), milestone = 3,
                     conduct = conduct_complete, method = "NI"),
@@ -89,10 +103,10 @@ post_ni <- list(t = list(shape = 6.1, rate = 71),
                 h = list(shape = 8.1, rate = 61))
 
 # P(future effect > NULL) of the designs with the posterior distributions
-# t and c (N1, E1, C1, C3) or t_hr and c_hr (C2)
+# t and c (N1, E1, C1, C3, C4) or t_hr and c_hr (C2)
 ref_above_ni <- c(N1 = 0.885603451116, E1 = 0.587855818148,
                   C1 = 0.64308784777, C2 = 0.333276694069,
-                  C3 = 0.693707545837)
+                  C3 = 0.693707545837, C4 = 0.46283693)
 
 # Exact operating characteristics: one row per scenario (median_t 6 and
 # 12) and one column per pair of thresholds, (0.8, 0.3) and (0.6, 0.6)

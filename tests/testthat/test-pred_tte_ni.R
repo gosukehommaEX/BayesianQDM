@@ -61,6 +61,12 @@ test_that("method = \"NI\" matches the independent computation (concurrent)", {
   expect_abs_close(c2$go + c2$nogo, c(1, 1), 1e-12)
   # More treatment events: a larger hazard ratio
   expect_lt(c2$go[2], c2$go[1])
+  # Future study analyzed during the enrollment: the estimates of both
+  # groups have point masses (no subject enrolled). The reference is a
+  # simulation (standard error 5e-5); without the point mass of the control
+  # group, the probability would be 0.32
+  c4 <- region_prob_tte(ref_design_ni("C4"), post_ni$t, post_ni$c)
+  expect_abs_close(c4$go, ref_above_ni[["C4"]], 3e-4)
 })
 
 test_that("the future criterion agrees with the simulation (event)", {
