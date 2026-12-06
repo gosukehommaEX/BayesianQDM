@@ -222,9 +222,13 @@ characteristics can be computed without simulation as well
 (`approach = "exact"`): given its number of events, the predictive
 probability is monotone in the total observed time of the treatment group,
 so each criterion is met beyond a bound found by root finding.
+`qdm_computation()` sets all of its arguments (those not given return to
+their defaults), so `method = "NI"` is given again with
+`approach = "exact"`:
 
 ```{r oc-predictive}
-oc_pred <- qdm_oc(des_pred_ni |> qdm_computation(approach = "exact"), scen)
+des_pred_ex <- des_pred |> qdm_computation(method = "NI", approach = "exact")
+oc_pred <- qdm_oc(des_pred_ex, scen)
 oc_pred
 ```
 

@@ -173,8 +173,8 @@ Exact: approach = "exact"; simulated: approach = "simulation" with 20000 studies
 | Fixed control, hazard ratio, analysis at an event | 3 | 3 | 0 | 0.00135 | 0.44 |
 | Fixed control, analysis during the enrollment | 3 | 3 | 0 | 0.00081 | 0.20 |
 | Fixed control, analysis at an event, no dropout | 3 | 3 | 0 | 0.00069 | 0.21 |
-| Hypothetical control, milestone survival | 3 | 0 | 3 | 0.14687 | 40.49 |
-| External control, hazard ratio, early analysis | 3 | 0 | 3 | 0.15287 | 37.86 |
+| Hypothetical control, milestone survival | 3 | 3 | 0 | 0.00093 | 0.26 |
+| External control, hazard ratio, early analysis | 3 | 3 | 0 | 0.00219 | 0.49 |
 | Concurrent control, milestone survival | 3 | 3 | 0 | 0.00091 | 0.25 |
 | Concurrent control, hazard ratio, equal future groups | 3 | 3 | 0 | 0.00216 | 0.47 |
 
@@ -191,7 +191,7 @@ Numerical integration: method = "NI"; simulated: method = "MC" with nMC = 200000
 
 Operating characteristics of the predictive criterion (method = "NI"): approach = "exact" against approach = "simulation" with 20000 studies per scenario (three scenarios per design without a concurrent control group), with the tolerance above.
 
-Total: 906 checks, 594 PASS, 274 EXPLAINED, 6 FAIL, 32 INFO.
+Total: 906 checks, 600 PASS, 274 EXPLAINED, 0 FAIL, 32 INFO.
 
 Registered reasons:
 - `kang2026_mc`: the article computes the posterior predictive probability by Monte Carlo simulation. The difference is at most the probability of the outcomes whose exact predictive probability is within 0.01 of a threshold (plus 0.0005 for rounding), whose decisions Monte Carlo error can change.

@@ -82,7 +82,7 @@ pred_tte_designs <- function() {
 
 validate_pred_tte <- function(n_mc = 200000L, seed = 2026L) {
   post_t <- list(shape = c(6.1, 15.1, 3.1), rate = c(71, 120, 60))
-  post_c <- list(shape = c(9.1, 12.1, 20.1), rate = c(61, 80, 100))
+  post_conc <- list(shape = c(9.1, 12.1, 20.1), rate = c(61, 80, 100))
   rows <- list()
   for (d in pred_tte_designs()) {
     args_ni <- d$args
@@ -92,6 +92,17 @@ validate_pred_tte <- function(n_mc = 200000L, seed = 2026L) {
     args_mc$nMC <- n_mc
     des_ni <- do.call(design_tte, args_ni)
     des_mc <- do.call(design_tte, args_mc)
+    # Posterior distribution of the control hazard as the package computes
+    # it (oc_sample_tte(), decide_tte()): from the data of a concurrent
+    # control, and from the prior and the external or hypothetical data
+    # otherwise (method = "MC" simulates from the distribution it is given)
+    post_c <- switch(
+      des_ni$control,
+      concurrent = post_conc,
+      fixed = NULL,
+      posterior_tte(des_ni$prior_c, 0, 0, external = des_ni$external_c,
+                    hypothetical = des_ni$hypothetical_c)
+    )
     # P(future effect > NULL) is the probability of NoGo with
     # direction = "less" and of Go otherwise
     above <- function(des, ...) {
@@ -104,12 +115,11 @@ validate_pred_tte <- function(n_mc = 200000L, seed = 2026L) {
     set.seed(seed)
     mc <- above(des_mc)
     tol <- 4 * sqrt(ni * (1 - ni) / n_mc) + 1e-4
-    concurrent <- des_ni$control == "concurrent"
     rows <- c(rows, list(data.frame(
       design = d$label, n_mc = n_mc, shape_t = post_t$shape,
       rate_t = post_t$rate,
-      shape_c = if (concurrent) post_c$shape else NA_real_,
-      rate_c = if (concurrent) post_c$rate else NA_real_,
+      shape_c = if (is.null(post_c)) NA_real_ else post_c$shape,
+      rate_c = if (is.null(post_c)) NA_real_ else post_c$rate,
       ni = ni, mc = mc, abs_diff = abs(ni - mc),
       diff_tol = abs(ni - mc) / tol, seconds_ni = t_ni,
       stringsAsFactors = FALSE
