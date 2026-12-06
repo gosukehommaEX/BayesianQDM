@@ -846,9 +846,16 @@ test_that("qdm_oc() uses a control variate for two continuous endpoints", {
   check_oc_cont2_cv("K6")
 })
 
-test_that("qdm_oc() uses a control variate for designs K2 to K5", {
+test_that("qdm_oc() uses a control variate for designs K2 and K3", {
   skip_on_cran()
-  for (name in c("K2", "K3", "K4", "K5")) {
+  for (name in c("K2", "K3")) {
+    check_oc_cont2_cv(name)
+  }
+})
+
+test_that("qdm_oc() uses a control variate for designs K4 and K5", {
+  skip_on_cran()
+  for (name in c("K4", "K5")) {
     check_oc_cont2_cv(name)
   }
 })
