@@ -175,6 +175,7 @@ test_that("qdm_calibrate() matches the exact curves of a continuous design", {
 })
 
 test_that("qdm_calibrate() computes continuous curves without simulation", {
+  skip_on_cran()
   # Python_reference/ref_continuous_qdm.py, section 4 (design C3)
   ex <- list(
     NI = list(go = c(0.644464772946, 0.370838263257, 0.195620949107,
@@ -265,6 +266,7 @@ test_that("qdm_calibrate() requires feasible scenarios for two binary endpoints"
 })
 
 test_that("qdm_calibrate() matches the reference curves of design K1", {
+  skip_on_cran()
   # Python_reference/ref_continuous2_qdm.py, section D2 (simulation of 1e5
   # studies per scenario)
   grid <- seq(0.05, 0.95, by = 0.05)
@@ -484,6 +486,7 @@ test_that("qdm_calibrate(refine = TRUE) needs probabilities without simulation",
 })
 
 test_that("qdm_calibrate() works with the control variate", {
+  skip_on_cran()
   des <- cv_design_cont2("K1")
   sc <- scen_cont2("K1")
   cal <- suppressWarnings(

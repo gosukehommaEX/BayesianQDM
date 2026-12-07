@@ -1,4 +1,5 @@
 test_that("show_code() gives code that recreates every design", {
+  skip_on_cran()
   designs <- all_ref_designs()
   for (nm in names(designs)) {
     des <- designs[[nm]]

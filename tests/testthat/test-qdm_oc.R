@@ -488,6 +488,7 @@ check_oc_cont2 <- function(name, nsim = 2000L) {
 }
 
 test_that("qdm_oc() matches the references for two continuous endpoints", {
+  skip_on_cran()
   check_oc_cont2("K1")
   check_oc_cont2("K6")
 })
@@ -728,16 +729,19 @@ expect_exact_cont <- function(rows, tol) {
 }
 
 test_that("qdm_oc() matches the references without a concurrent control", {
+  skip_on_cran()
   expect_exact_cont(ref_exact_cont[ref_exact_cont$dim == 1L, ], 1e-8)
 })
 
 test_that("qdm_oc() matches the references with vague priors", {
+  skip_on_cran()
   # Design C10 has gamma_go + gamma_nogo < 1, so that both criteria can be
   # met (Miss)
   expect_exact_cont(ref_exact_cont[ref_exact_cont$dim == 2L, ], 1e-8)
 })
 
 test_that("qdm_oc() matches the references with prior information", {
+  skip_on_cran()
   expect_exact_cont(ref_exact_cont[ref_exact_cont$dim == 3L, ], 1e-6)
 })
 
@@ -778,6 +782,7 @@ test_that("qdm_oc() gives the same probabilities with both approaches", {
 })
 
 test_that("qdm_oc() reflects continuous designs (smaller is better)", {
+  skip_on_cran()
   # Design C2 with all means changed in sign
   mirror <- design_continuous(
     10, 8, prior_nix(-5, 2, 4, 20), prior_nix(5, 1, 3, 25),
@@ -842,6 +847,7 @@ check_oc_cont2_cv <- function(name, nsim = 2000L) {
 }
 
 test_that("qdm_oc() uses a control variate for two continuous endpoints", {
+  skip_on_cran()
   check_oc_cont2_cv("K1")
   check_oc_cont2_cv("K6")
 })
@@ -861,6 +867,7 @@ test_that("qdm_oc() uses a control variate for designs K4 and K5", {
 })
 
 test_that("qdm_oc() uses a control variate with few degrees of freedom", {
+  skip_on_cran()
   # 5 subjects per group: the grid is computed by Monte Carlo simulation
   v <- prior_vague()
   args <- list(5, 5, v, v, crit_cont2(), method = "MC", nMC = 1000L)

@@ -30,6 +30,7 @@ test_that("plot_decision_density() draws the density with the regions", {
 })
 
 test_that("plot_decision_density() agrees with independent references", {
+  skip_on_cran()
   # References: Python_reference/ref_plot_decision.out (numerical
   # integration of the convolutions with scipy)
   cases <- list(

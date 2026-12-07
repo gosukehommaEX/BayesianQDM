@@ -24,6 +24,7 @@ test_that("oc_exact_tte() tabulates the predictive criterion", {
 })
 
 test_that("the bounds of the predictive criterion meet the thresholds", {
+  skip_on_cran()
   x <- oc_exact_tte(ref_design_ni("XT3", "exact"), ni_scen)$exact
   b <- pred_tte_bounds(x, c(0.8, 0.6), c(0.3, 0.6))
   expect_identical(dim(b$v_go), c(11L, 2L))
@@ -49,6 +50,7 @@ test_that("the bounds of the predictive criterion meet the thresholds", {
 })
 
 test_that("the exact operating characteristics match the closed forms", {
+  skip_on_cran()
   for (name in c("XT3", "XP1")) {
     r <- ref_exact_ni[[name]]
     x <- oc_exact_tte(ref_design_ni(name, "exact"), ni_scen)$exact
@@ -78,6 +80,7 @@ test_that("qdm_oc() computes the predictive criterion without simulation", {
 })
 
 test_that("the exact and simulated predictive criteria agree", {
+  skip_on_cran()
   # The simulation with method = "NI" computes the predictive probabilities
   # of the simulated studies without simulating future studies
   nsim <- 2000L
@@ -90,6 +93,7 @@ test_that("the exact and simulated predictive criteria agree", {
 })
 
 test_that("qdm_calibrate() uses the exact predictive criterion", {
+  skip_on_cran()
   des <- ref_design_ni("XT3", "exact")
   grid <- c(0.6, 0.8)
   # Under median 6, P(Go criterion met) is 0.775 and 0.477 for the

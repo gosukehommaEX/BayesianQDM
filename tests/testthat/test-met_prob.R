@@ -9,6 +9,7 @@ test_that("met_prob() gives the proportions of the simulated studies", {
 })
 
 test_that("met_prob() adds the mean differences to the control variate", {
+  skip_on_cran()
   # The probabilities minus the mean differences are the references of the
   # control variate
   set.seed(2)

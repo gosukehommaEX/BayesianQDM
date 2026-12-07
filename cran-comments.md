@@ -31,5 +31,7 @@ There are no reverse dependencies on CRAN.
   characteristic functions and Monte Carlo loops) are written in C++ with
   Rcpp.
 * The examples, tests and vignettes use small numbers of simulated studies
-  and Monte Carlo draws; the tests take about three and a half minutes in
-  R CMD check on win-builder.
+  and Monte Carlo draws; the tests take about one and a half minutes in
+  R CMD check on win-builder. Slower tests that compare the results with
+  independent references are skipped on CRAN (skip_on_cran()) and run in
+  the checks on GitHub Actions.

@@ -48,6 +48,7 @@ test_that("qdm_find_n() agrees with qdm_oc() and qdm_calibrate()", {
 })
 
 test_that("qdm_find_n() gives the decision probabilities of the choice", {
+  skip_on_cran()
   res <- find_n_d1(n_t = seq(6, 20, by = 2))
   a <- cal_args$D1
   oc <- qdm_oc(res$design, rbind(a$scenario_go, a$scenario_nogo))
@@ -215,6 +216,7 @@ test_that("qdm_find_n() gives the standard errors of simulated candidates", {
 })
 
 test_that("qdm_find_n() works with the control variate", {
+  skip_on_cran()
   des <- cv_design_cont2("K1")
   sc <- scen_cont2("K1")
   res <- suppressWarnings(

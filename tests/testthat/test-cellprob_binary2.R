@@ -26,6 +26,7 @@ test_that("cellprob_binary2() rejects infeasible correlations", {
 })
 
 test_that("cellprob_binary2() recovers the margins and the correlation", {
+  skip_on_cran()
   for (pi1 in c(0.05, 0.3, 0.5, 0.8)) {
     for (pi2 in c(0.1, 0.45, 0.9)) {
       sd_prod <- sqrt(pi1 * (1 - pi1) * pi2 * (1 - pi2))

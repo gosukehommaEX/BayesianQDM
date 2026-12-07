@@ -1,6 +1,7 @@
 # References: ref_grid_cont2 (helper-designs-continuous2.R)
 
 test_that("cv_grid_continuous2() matches the references", {
+  skip_on_cran()
   idx <- cbind(c(33, 20, 50), c(33, 45, 10))
   for (name in names(ref_grid_cont2)) {
     ref <- ref_grid_cont2[[name]]

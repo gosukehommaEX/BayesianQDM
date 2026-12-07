@@ -29,6 +29,7 @@ test_that("cv_sample_continuous2() interpolates at the location differences", {
 })
 
 test_that("cv_sample_continuous2() agrees with the integral of its grid", {
+  skip_on_cran()
   # The proportions of the simulated studies whose control variate meets
   # the criteria estimate the probabilities of cv_prob_continuous2()
   for (name in c("K2", "K5", "KF1")) {

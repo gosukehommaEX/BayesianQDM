@@ -62,13 +62,16 @@ check_e0_cont2 <- function(names) {
 }
 
 test_that("cv_prob_continuous2() matches the references of K1 to K3", {
+  skip_on_cran()
   check_e0_cont2(c("K1", "K2", "K3"))
 })
 
 test_that("cv_prob_continuous2() matches the references of K4 to K5or", {
+  skip_on_cran()
   check_e0_cont2(c("K4", "K5", "K5or"))
 })
 
 test_that("cv_prob_continuous2() matches the references of K6 to KF2", {
+  skip_on_cran()
   check_e0_cont2(c("K6", "KF1", "KF2"))
 })

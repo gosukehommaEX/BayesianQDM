@@ -39,6 +39,7 @@ test_that("method = \"NI\" uses one table for two equal groups", {
 })
 
 test_that("method = \"NI\" matches the independent computation (time)", {
+  skip_on_cran()
   n1 <- region_prob_tte(ref_design_ni("N1"), post_ni$t, NULL)
   expect_abs_close(n1$go, ref_above_ni[["N1"]], 5e-7)
   # External or hypothetical control: the future study has a control group
@@ -50,6 +51,7 @@ test_that("method = \"NI\" matches the independent computation (time)", {
 })
 
 test_that("method = \"NI\" matches the independent computation (concurrent)", {
+  skip_on_cran()
   c1 <- region_prob_tte(ref_design_ni("C1"), post_ni$t, post_ni$c)
   expect_abs_close(c1$go, ref_above_ni[["C1"]], 5e-7)
   # Hazard ratio, direction = "less": Go is P(future HR < 0.8); the control

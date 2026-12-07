@@ -7,6 +7,7 @@ test_that("oc_se() gives binomial standard errors without a control variate", {
 })
 
 test_that("oc_se() gives the standard errors of the mean differences", {
+  skip_on_cran()
   set.seed(5)
   s <- oc_sample_continuous2(cv_design_cont2("K2"), scen_cont2("K2"), 1000L)
   probs <- oc_from_sample(s, 0.296, 0.244, "joint")

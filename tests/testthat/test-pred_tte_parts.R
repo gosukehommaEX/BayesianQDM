@@ -101,6 +101,7 @@ test_that("cpp_pred_tte_table() matches the complete follow-up", {
 })
 
 test_that("pred_tte_table() keeps the point mass of no enrolled subject", {
+  skip_on_cran()
   # Analysis at time 9 during the enrollment: 15 / 24 of the subjects are
   # enrolled
   tab <- pred_tte_table(4L, prior_gamma(0.1, 1), conduct_r2, c(-4, 0))

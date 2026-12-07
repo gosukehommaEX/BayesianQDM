@@ -69,6 +69,7 @@ test_that("oc_sample_continuous2() handles a fixed control", {
 })
 
 test_that("oc_sample_continuous2() adds the control variate", {
+  skip_on_cran()
   sc <- scen_cont2("K1")
   set.seed(8)
   s0 <- oc_sample_continuous2(ref_design_cont2("K1"), sc, 30L)

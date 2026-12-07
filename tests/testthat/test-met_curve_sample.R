@@ -9,6 +9,7 @@ test_that("met_curve_sample() gives met_curve() without a control variate", {
 })
 
 test_that("met_curve_sample() agrees with met_prob() with a control variate", {
+  skip_on_cran()
   set.seed(4)
   for (name in c("K1", "K5")) {
     s <- oc_sample_continuous2(cv_design_cont2(name), scen_cont2(name), 300L)

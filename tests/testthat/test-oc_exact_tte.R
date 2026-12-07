@@ -106,6 +106,7 @@ test_that("the probabilities with complete follow-up are Gamma probabilities", {
 })
 
 test_that("the probabilities agree with the independent computation (time)", {
+  skip_on_cran()
   for (name in c("R1", "R2", "R3", "R6")) {
     r <- ref_exact_tte[[name]]
     x <- oc_exact_tte(ref_design_exact_tte(name), r$scenarios)$exact
@@ -117,6 +118,7 @@ test_that("the probabilities agree with the independent computation (time)", {
 })
 
 test_that("the probabilities agree with the independent computation (event)", {
+  skip_on_cran()
   for (name in c("R4", "R5")) {
     r <- ref_exact_tte[[name]]
     x <- oc_exact_tte(ref_design_exact_tte(name), r$scenarios)$exact
@@ -140,6 +142,7 @@ test_that("the milestone survival with a concurrent control agrees (R7)", {
 })
 
 test_that("the milestone survival with a concurrent control agrees (R8)", {
+  skip_on_cran()
   # Analysis during the enrollment: subjects not yet enrolled, piecewise
   # dropout
   r <- ref_exact_tte$R8
@@ -247,6 +250,7 @@ test_that("the exact and simulated probabilities agree (cut at a time)", {
 })
 
 test_that("the exact and simulated probabilities agree (cut at an event)", {
+  skip_on_cran()
   nsim <- 10000L
   tol <- function(p) 4.5 * sqrt(p * (1 - p) / nsim) + 0.002
   for (name in c("R4", "R5")) {
