@@ -23,6 +23,17 @@ the changes in the results. The code for version 0.1.0 is shown but not run.
 Version 1.1.0 adds the design steps used with the pipe (see
 `vignette("pipe")`), `qdm_compare()` and `qdm_find_n()` (see
 `vignette("planning")`).
+Version 1.2.0 adds the argument `approach` of `design_continuous()`,
+`design_tte()` and `design_continuous2()`: the operating characteristics
+of one continuous endpoint and of a time-to-event endpoint can be computed
+without simulation (`"exact"`), and those of two continuous endpoints
+can be simulated with a control variate (`"control_variate"`). The new
+argument `method` of `design_binary2()` and `design_tte()` rakes the Monte
+Carlo estimates of two binary endpoints to the exact probabilities of the
+events on each endpoint (`"raking"`) and computes the predictive
+probabilities of a time-to-event endpoint by numerical integration
+(`"NI"`). With the default arguments, the results are those of version
+1.1.0.
 
 ## Correspondence of the functions
 

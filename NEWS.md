@@ -1,4 +1,4 @@
-# BayesianQDM 1.1.0.9000
+# BayesianQDM 1.2.0
 
 * With the default arguments, the results are those of version 1.1.0; the
   new computations below are chosen with the arguments `approach` and

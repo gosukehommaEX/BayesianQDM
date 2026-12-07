@@ -309,7 +309,7 @@ and for the package
 
 > Homma, G. and Yamaguchi, Y. (2026). BayesianQDM: Bayesian Quantitative
 > Decision-Making Framework for Binary, Continuous and Time-to-Event
-> Endpoints. R package version 1.1.0.9000.
+> Endpoints. R package version 1.2.0.
 
 ## License
 

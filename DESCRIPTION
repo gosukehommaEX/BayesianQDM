@@ -1,7 +1,7 @@
 Package: BayesianQDM
 Type: Package
 Title: Bayesian Quantitative Decision-Making Framework for Binary, Continuous and Time-to-Event Endpoints
-Version: 1.1.0.9000
+Version: 1.2.0
 Authors@R: c(
     person(given   = "Gosuke",
            family  = "Homma",

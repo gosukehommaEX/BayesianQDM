@@ -1,16 +1,14 @@
 ## Submission
 
-This is a minor release, version 1.1.0. It adds functions that build a
-design step by step with the native pipe, reports of a design and its
-results, the R code of a design, the comparison of designs, the search for
-the smallest sample size and two vignettes, and the package now depends on
-R (>= 4.1.0) for the native pipe. Apart from the default grid of
-qdm_calibrate() and the legends of the plots of its results, the functions
-of version 1.0.1 give the same results. The changes are listed in NEWS.md.
-
-Version 1.0.1 (2026-10-31) came one day after version 1.0.0 because the
-CRAN team asked us to fix a compiler warning with GCC 16; this is the first
-planned update after version 1.0.0.
+This is a minor release, version 1.2.0. It adds the computation of the
+operating characteristics without simulation for one continuous endpoint
+and a time-to-event endpoint, a control variate for the simulation of two
+continuous endpoints, exact marginal probabilities and raking for two
+binary endpoints, the computation of the predictive probabilities of a
+time-to-event endpoint by numerical integration, and the Monte Carlo
+standard errors of simulated probabilities. The new computations are
+chosen with new arguments; with the default arguments, the functions of
+version 1.1.0 give the same results. The changes are listed in NEWS.md.
 
 ## Test environments
 
@@ -29,7 +27,9 @@ There are no reverse dependencies on CRAN.
 
 ## Notes
 
-* The heavy computations (numerical integration and Monte Carlo loops) are
-  written in C++ with Rcpp.
+* The heavy computations (numerical integration, the numerical inversion of
+  characteristic functions and Monte Carlo loops) are written in C++ with
+  Rcpp.
 * The examples, tests and vignettes use small numbers of simulated studies
-  and Monte Carlo draws; the tests take less than two minutes in R CMD check.
+  and Monte Carlo draws; the tests take about three and a half minutes in
+  R CMD check on win-builder.
