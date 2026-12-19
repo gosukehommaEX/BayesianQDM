@@ -113,6 +113,14 @@ computed under both scenarios. If \eqn{\gamma_{go} + \gamma_{nogo} \le 1}
 (and, for two endpoints with the marginal rule \code{"or"}, for any
 thresholds), Miss decisions (both criteria met) can occur, and a warning is
 given when they have positive probability.
+
+For a criterion stated by intervals (argument \code{interval} of
+\code{\link{criterion_posterior}} and \code{\link{criterion_predictive}}),
+the thresholds are the equivalent probability thresholds, which are also
+the levels of one-sided intervals. A two-sided interval of level
+\eqn{L} has the threshold \eqn{(1 + L) / 2}, so a chosen threshold of at
+most 0.5 has no two-sided interval: the criterion of the returned design
+is then stated by one-sided intervals, with a warning.
 }
 \examples{
 des <- design_binary(

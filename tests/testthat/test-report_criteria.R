@@ -153,3 +153,60 @@ test_that("report_criteria() says for which endpoints smaller effects are favora
                paste("of the study. Smaller effects are favorable for both",
                      "endpoints. The target values"), fixed = TRUE)
 })
+
+test_that("report_criteria() states criteria by intervals", {
+  res <- report_criteria(with_interval(ref_design("D1")))
+  expect_identical(
+    res[[2L]][["text"]],
+    paste("The decision will be based on the posterior probability of the",
+          "treatment effect $\\theta$ given the data $D$ of the study, with",
+          "the target value $\\theta_{TV} = 0.2$ and the minimum acceptable",
+          "value $\\theta_{MAV} = 0.1$. The criteria are stated by one-sided",
+          "credible intervals of the treatment effect; each is equivalent to",
+          "a threshold for a posterior probability.")
+  )
+  expect_identical(
+    res[[3L]][["items"]],
+    c(paste("Go criterion: the lower limit of the one-sided 50% credible",
+            "interval of $\\theta$ is at least $0.2$, that is, $\\Pr(\\theta",
+            "> 0.2 \\mid D) \\ge 0.5$"),
+      paste("NoGo criterion: the upper limit of the one-sided 80% credible",
+            "interval of $\\theta$ is at most $0.1$, that is, $\\Pr(\\theta",
+            "\\le 0.1 \\mid D) \\ge 0.8$"))
+  )
+  expect_identical(res[[4L]][["text"]],
+                   paste(rule_text, "Because the two probability thresholds",
+                         "add up to more than 1, the two criteria cannot",
+                         "both be met."))
+  # Two-sided prediction intervals: levels 2 * 0.9 - 1 and 2 * 0.7 - 1
+  res <- report_criteria(with_interval(ref_design("D5"), "two-sided"))
+  expect_match(res[[2L]][["text"]],
+               paste("The criteria are stated by two-sided equal-tailed",
+                     "prediction intervals of the treatment effect; each is",
+                     "equivalent to a threshold for a posterior predictive",
+                     "probability."), fixed = TRUE)
+  expect_match(res[[3L]][["items"]][1L],
+               paste("the lower limit of the two-sided 80% prediction",
+                     "interval of $\\tilde\\theta$ is at least $0.05$"),
+               fixed = TRUE)
+  # Smaller effects are favorable
+  expect_match(report_criteria(with_interval(ref_design_hr("H1")))[[3L]][[
+    "items"]][2L],
+    "the lower limit of the one-sided 70% credible interval of $\\theta$ is",
+    fixed = TRUE)
+})
+
+test_that("report_criteria() states marginal criteria by intervals", {
+  res <- report_criteria(with_interval(ref_design_cont2("K5")))
+  expect_match(res[[2L]][["text"]],
+               paste("The criteria are stated by one-sided credible intervals",
+                     "of the treatment effects;"), fixed = TRUE)
+  expect_identical(
+    res[[3L]][["items"]][1L],
+    paste("Go criterion: the lower limit of the one-sided 60% credible",
+          "interval of $\\theta_1$ is at least $10$ and the lower limit of",
+          "the one-sided 50% credible interval of $\\theta_2$ is at least",
+          "$2$, that is, $\\Pr(\\theta_1 > 10 \\mid D) \\ge 0.6$ and",
+          "$\\Pr(\\theta_2 > 2 \\mid D) \\ge 0.5$")
+  )
+})

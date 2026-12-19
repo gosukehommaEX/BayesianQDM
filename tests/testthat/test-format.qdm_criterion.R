@@ -76,3 +76,55 @@ test_that("format.qdm_criterion() reverses the inequalities for one endpoint", {
                    c("  Go:   P(theta < -0.1 | data) >= 0.6",
                      "  NoGo: P(theta >= 0 | data) >= 0.7"))
 })
+
+test_that("format.qdm_criterion() states criteria by intervals", {
+  cr <- criterion_posterior(0.2, 0.1, 0.5, 0.8, interval = "one-sided")
+  expect_identical(format(cr), c(
+    "Posterior probability criterion, stated by one-sided credible intervals",
+    paste("  Go:   lower limit of the one-sided 50% credible interval of",
+          "theta >= 0.2"),
+    "        that is, P(theta > 0.2 | data) >= 0.5",
+    paste("  NoGo: upper limit of the one-sided 80% credible interval of",
+          "theta <= 0.1"),
+    "        that is, P(theta <= 0.1 | data) >= 0.8"
+  ))
+  # A two-sided level L is the threshold (1 + L) / 2
+  two <- criterion_posterior(0.2, 0.1, 0.6, 0.9, interval = "two-sided")
+  expect_identical(format(two)[c(2L, 3L, 5L)], c(
+    paste("  Go:   lower limit of the two-sided 60% credible interval of",
+          "theta >= 0.2"),
+    "        that is, P(theta > 0.2 | data) >= 0.8",
+    "        that is, P(theta <= 0.1 | data) >= 0.95"
+  ))
+  # The other limits for direction = "less"
+  less <- criterion_posterior(-0.1, 0, 0.6, 0.7, direction = "less",
+                              interval = "one-sided")
+  expect_identical(format(less)[c(2L, 4L)], c(
+    paste("  Go:   upper limit of the one-sided 60% credible interval of",
+          "theta <= -0.1"),
+    paste("  NoGo: lower limit of the one-sided 70% credible interval of",
+          "theta >= 0")
+  ))
+})
+
+test_that("format.qdm_criterion() states other criteria by intervals", {
+  cp <- criterion_predictive(0, m_t = 50, m_c = 40, gamma_go = 0.9,
+                             gamma_nogo = 0.7, interval = "two-sided")
+  expect_identical(format(cp)[1:3], c(
+    paste("Posterior predictive probability criterion (m_t = 50, m_c = 40),",
+          "stated by two-sided prediction intervals"),
+    paste("  Go:   lower limit of the two-sided 90% prediction interval of",
+          "future theta >= 0"),
+    "        that is, P(future theta > 0 | data) >= 0.95"
+  ))
+  cm <- criterion_posterior(c(0.2, -0.15), c(0.1, 0), c(0.6, 0.5), 0.7,
+                            rule = "or", direction = c("greater", "less"),
+                            interval = "one-sided")
+  expect_identical(format(cm)[1:2], c(
+    paste("Posterior probability criterion, marginal rule \"or\", stated by",
+          "one-sided credible intervals"),
+    paste("  Go:   lower limit of the one-sided 60% credible interval of",
+          "theta1 >= 0.2 or upper limit of the one-sided 50% credible",
+          "interval of theta2 <= -0.15")
+  ))
+})

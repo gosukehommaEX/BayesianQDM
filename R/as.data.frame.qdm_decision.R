@@ -12,7 +12,12 @@
 #' marginal rule (\code{rule = "and"} or \code{"or"}), the probabilities and
 #' the thresholds have one column per endpoint (\code{prob_go1},
 #' \code{prob_go2}, \code{gamma_go1}, \code{gamma_go2}, and so on), and
-#' \code{met_go} and \code{met_nogo} combine the endpoints by the rule. For
+#' \code{met_go} and \code{met_nogo} combine the endpoints by the rule. For a
+#' criterion stated by intervals (see \code{\link{criterion_posterior}}),
+#' the limits of the intervals follow \code{met_go} and \code{met_nogo}, in
+#' the columns \code{limit_go} and \code{limit_nogo} (\code{limit_go1},
+#' \code{limit_go2} and so on for two endpoints), and \code{gamma_go} and
+#' \code{gamma_nogo} are the equivalent probability thresholds. For
 #' two endpoints, the probabilities of the regions follow, in the columns
 #' \code{R1} to \code{R9} (\code{R1} to \code{R4} for a predictive
 #' criterion; see \code{\link{qdm_regions}}).
@@ -46,8 +51,11 @@ as.data.frame.qdm_decision <- function(x, row.names = NULL, optional = FALSE,
                                        ..., posterior = FALSE) {
   check_flag(posterior, "posterior")
   crit <- x$design$criterion
-  # One column for a single value, or one per endpoint
+  # One column for a single value, or one per endpoint (none for NULL)
   columns <- function(name, v) {
+    if (is.null(v)) {
+      return(list())
+    }
     v <- unname(v)
     nms <- if (length(v) == 1L) name else paste0(name, seq_along(v))
     stats::setNames(as.list(v), nms)
@@ -55,9 +63,11 @@ as.data.frame.qdm_decision <- function(x, row.names = NULL, optional = FALSE,
   cols <- c(list(decision = unname(x$decision)),
             columns("prob_go", x$prob_go), columns("gamma_go", crit$gamma_go),
             list(met_go = unname(x$met_go)),
+            columns("limit_go", x$limit_go),
             columns("prob_nogo", x$prob_nogo),
             columns("gamma_nogo", crit$gamma_nogo),
-            list(met_nogo = unname(x$met_nogo)))
+            list(met_nogo = unname(x$met_nogo)),
+            columns("limit_nogo", x$limit_nogo))
   if (!is.null(x$prob_regions)) {
     cols <- c(cols, as.list(x$prob_regions))
   }

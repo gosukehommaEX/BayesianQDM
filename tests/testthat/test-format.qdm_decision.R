@@ -99,3 +99,58 @@ test_that("format.qdm_decision() describes a time-to-event decision", {
       "  Control:   fixed value 0.72")
   )
 })
+
+test_that("format.qdm_decision() states the limits of the intervals", {
+  # Limits: Python_reference/ref_interval_limits.py (0.36497 and 0.50462)
+  res <- qdm_decide(with_interval(ref_design("D1")), data_binary(12, 9),
+                    data_binary(12, 4))
+  expect_identical(format(res), c(
+    "Decision: Go",
+    paste("  Go:   lower limit of the one-sided 50% credible interval of",
+          "theta = 0.365 (>= 0.2, met)"),
+    paste("  NoGo: upper limit of the one-sided 80% credible interval of",
+          "theta = 0.5046 (<= 0.1, not met)"),
+    "Equivalent probabilities",
+    "  Go:   P(theta > 0.2 | data) = 0.8207 (threshold 0.5, met)",
+    "  NoGo: P(theta <= 0.1 | data) = 0.07293 (threshold 0.8, not met)",
+    "Posterior distributions",
+    "  Treatment: Beta(a = 10, b = 4)",
+    "  Control:   Beta(a = 5, b = 9)"
+  ))
+  # Hazard ratio (direction = "less"): 0.58815 and 0.44147
+  res <- qdm_decide(with_interval(ref_design_hr("H1")), ref_data_hr$t,
+                    ref_data_hr$c)
+  expect_identical(format(res)[2:3], c(
+    paste("  Go:   upper limit of the one-sided 60% credible interval of",
+          "theta = 0.5882 (<= 0.7, met)"),
+    paste("  NoGo: lower limit of the one-sided 70% credible interval of",
+          "theta = 0.4415 (>= 1, not met)")
+  ))
+})
+
+test_that("format.qdm_decision() states the limits of each endpoint", {
+  dq <- prior_dirichlet(rep(0.25, 4))
+  des <- design_binary2(4, 4, dq, dq,
+                        criterion_posterior(c(0.15, 0.15), c(0.1, 0.1),
+                                            gamma_go = c(0.5, 0.4),
+                                            gamma_nogo = c(0.6, 0.5),
+                                            rule = "and",
+                                            interval = "two-sided"),
+                        method = "raking")
+  res <- qdm_decide(des, data_binary2(c(0, 1, 2, 1)),
+                    data_binary2(c(2, 1, 1, 0)), seed = 1)
+  out <- format(res)
+  expect_identical(out[1:4], c(
+    "Decision: Gray",
+    "  Go:   not met (rule \"and\")",
+    paste("    lower limit of the two-sided 50% credible interval of",
+          "theta1 = 0.2257 (>= 0.15, met)"),
+    paste("    lower limit of the two-sided 40% credible interval of",
+          "theta2 = 0.0563 (>= 0.15, not met)")
+  ))
+  expect_identical(out[8:10], c(
+    "Equivalent probabilities",
+    "  Go:   not met (rule \"and\")",
+    "    P(theta1 > 0.15 | data) = 0.8227 (threshold 0.75, met)"
+  ))
+})

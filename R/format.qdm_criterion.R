@@ -9,6 +9,9 @@
 #' @examples
 #' format(criterion_posterior(theta_tv = 0.2, theta_mav = 0.1,
 #'                            gamma_go = 0.5, gamma_nogo = 0.8))
+#' format(criterion_posterior(theta_tv = 0.2, theta_mav = 0.1,
+#'                            gamma_go = 0.5, gamma_nogo = 0.8,
+#'                            interval = "one-sided"))
 #' @export
 format.qdm_criterion <- function(x, digits = 4L, ...) {
   labels <- event_labels(x, digits)
@@ -44,6 +47,21 @@ format.qdm_criterion <- function(x, digits = 4L, ...) {
     extra <- c(extra, sprintf("  Favorable direction: theta1 %s, theta2 %s",
                               x$direction[1L], x$direction[2L]))
   }
-  c(header, paste0("  Go:   ", criteria(labels$go, x$gamma_go)),
-    paste0("  NoGo: ", criteria(labels$nogo, x$gamma_nogo)), extra)
+  go <- criteria(labels$go, x$gamma_go)
+  nogo <- criteria(labels$nogo, x$gamma_nogo)
+  if (!is.null(x$interval)) {
+    # The criteria stated by intervals, then the equivalent probabilities
+    il <- interval_labels(x, digits)
+    stated <- function(lab, bound) {
+      paste(sprintf("%s %s", lab, bound), collapse = join)
+    }
+    kind <- if (x$type == "posterior") "credible" else "prediction"
+    header <- sprintf("%s, stated by %s %s intervals", header, x$interval,
+                      kind)
+    return(c(header, paste0("  Go:   ", stated(il$go, il$go_bound)),
+             paste0("        that is, ", go),
+             paste0("  NoGo: ", stated(il$nogo, il$nogo_bound)),
+             paste0("        that is, ", nogo), extra))
+  }
+  c(header, paste0("  Go:   ", go), paste0("  NoGo: ", nogo), extra)
 }

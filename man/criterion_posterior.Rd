@@ -12,7 +12,8 @@ criterion_posterior(
   go_regions = 1L,
   nogo_regions = 9L,
   rule = c("joint", "and", "or"),
-  direction = "greater"
+  direction = "greater",
+  interval = NULL
 )
 }
 \arguments{
@@ -26,10 +27,13 @@ corresponding element of \code{theta_tv} (larger for
 
 \item{gamma_go}{Probability threshold for the Go criterion, strictly
 between 0 and 1. With \code{rule = "and"} or \code{"or"}, one threshold
-per endpoint (a single number is used for both).}
+per endpoint (a single number is used for both). With \code{interval},
+the level of the credible interval of the Go criterion.}
 
 \item{gamma_nogo}{Probability threshold for the NoGo criterion, strictly
-between 0 and 1, given in the same way as \code{gamma_go}.}
+between 0 and 1, given in the same way as \code{gamma_go}. With
+\code{interval}, the level of the credible interval of the NoGo
+criterion.}
 
 \item{go_regions}{Region numbers (from 1 to 9) forming the Go region for two
 endpoints with \code{rule = "joint"}. Ignored for one endpoint. The
@@ -49,10 +53,19 @@ endpoint.}
 \item{direction}{\code{"greater"} (the default) if larger treatment effects
 are favorable, or \code{"less"} if smaller effects are favorable. For
 two endpoints, a single value for both or one value per endpoint.}
+
+\item{interval}{\code{NULL} (the default) to state the criteria by
+posterior probabilities, or \code{"one-sided"} or \code{"two-sided"} to
+state them by credible intervals of the treatment effect (see Details):
+\code{gamma_go} and \code{gamma_nogo} are then the levels of the
+intervals. Not available for two endpoints with \code{rule = "joint"}.}
 }
 \value{
 An object of class
-\code{c("qdm_criterion_posterior", "qdm_criterion")}.
+\code{c("qdm_criterion_posterior", "qdm_criterion")}. With
+\code{interval}, its elements \code{gamma_go} and \code{gamma_nogo} are
+the equivalent probability thresholds, and the element \code{interval}
+is the kind of interval.
 }
 \description{
 Specifies a Go/NoGo decision criterion based on the posterior probability
@@ -103,6 +116,32 @@ the favorable direction (see \code{\link{qdm_regions}}).
 The decision is Go if only the Go criterion is met, NoGo if only the NoGo
 criterion is met, Gray if neither is met, and Miss if both are met. For one
 endpoint, Miss can occur only when \eqn{\gamma_{go} + \gamma_{nogo} \le 1}.
+
+With \code{interval = "one-sided"} or \code{"two-sided"}, the same
+criteria are stated by credible intervals of the treatment effect, and
+\code{gamma_go} and \code{gamma_nogo} are the levels of the intervals. The
+Go criterion is that the lower limit of the one-sided credible interval of
+level \eqn{\gamma_{go}} (the \eqn{1 - \gamma_{go}} quantile of the
+posterior distribution of \eqn{\theta}) is at least \eqn{\theta_{TV}},
+which holds if and only if
+\eqn{\Pr(\theta > \theta_{TV} \mid D) \ge \gamma_{go}}. The NoGo
+criterion is that the upper limit of the one-sided credible interval of
+level \eqn{\gamma_{nogo}} (the \eqn{\gamma_{nogo}} quantile) is at most
+\eqn{\theta_{MAV}}, which holds if and only if
+\eqn{\Pr(\theta \le \theta_{MAV} \mid D) \ge \gamma_{nogo}}. For
+\code{direction = "less"}, the upper limit is compared with
+\eqn{\theta_{TV}} and the lower limit with \eqn{\theta_{MAV}}. The
+equal-tailed two-sided interval of level \eqn{L} has the limits of the
+one-sided intervals of level \eqn{(1 + L) / 2}, so a two-sided level
+\eqn{L} is the probability threshold \eqn{(1 + L) / 2}. The criteria are
+evaluated through these probabilities, so the decisions and the operating
+characteristics are those of the equivalent probability thresholds;
+\code{\link{qdm_decide}} also gives the limits of the intervals. For two
+endpoints, the intervals are those of the marginal posterior distributions,
+so \code{interval} needs \code{rule = "and"} or \code{"or"}: the joint
+rule is based on probabilities of regions of the plane, which have no
+intervals. Highest posterior density intervals are not equivalent to
+probability thresholds and are not available.
 }
 \examples{
 # One endpoint
@@ -126,6 +165,19 @@ criterion_posterior(theta_tv = -0.1, theta_mav = 0, gamma_go = 0.6,
 criterion_posterior(theta_tv = c(0.2, -0.1), theta_mav = c(0.1, 0),
                     gamma_go = 0.5, gamma_nogo = 0.5,
                     direction = c("greater", "less"))
+
+# The same criterion as the first, stated by one-sided credible intervals:
+# Go if the lower limit of the one-sided interval of level 0.5 is at least
+# 0.2, NoGo if the upper limit of the one-sided interval of level 0.8 is at
+# most 0.1
+criterion_posterior(theta_tv = 0.2, theta_mav = 0.1,
+                    gamma_go = 0.5, gamma_nogo = 0.8,
+                    interval = "one-sided")
+
+# Two-sided intervals of level 0.6 (probability thresholds 0.8)
+criterion_posterior(theta_tv = 0.2, theta_mav = 0.1,
+                    gamma_go = 0.6, gamma_nogo = 0.6,
+                    interval = "two-sided")
 }
 \references{
 Kang, R., Yamaguchi, Y. and Han, C. (2026). Bayesian quantitative

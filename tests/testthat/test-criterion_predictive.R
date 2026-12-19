@@ -74,3 +74,25 @@ test_that("criterion_predictive() stores the favorable direction", {
                                     direction = c("less", "less")),
                "'direction' must be \"greater\" or \"less\".", fixed = TRUE)
 })
+
+test_that("criterion_predictive() stores criteria stated by intervals", {
+  cp <- criterion_predictive(0, m_t = 10, gamma_go = 0.9, gamma_nogo = 0.7)
+  expect_null(cp$interval)
+  one <- criterion_predictive(0, m_t = 10, gamma_go = 0.9, gamma_nogo = 0.7,
+                              interval = "one-sided")
+  expect_identical(one$interval, "one-sided")
+  expect_identical(one$gamma_go, 0.9)
+  two <- criterion_predictive(c(0, 0), m_t = 10, gamma_go = 0.8,
+                              gamma_nogo = c(0.4, 0.5), rule = "and",
+                              interval = "two-sided")
+  expect_identical(two$interval, "two-sided")
+  expect_abs_close(two$gamma_go, c(0.9, 0.9), 1e-15)
+  expect_abs_close(two$gamma_nogo, c(0.7, 0.75), 1e-15)
+  expect_error(criterion_predictive(0, m_t = 10, gamma_go = 0.9,
+                                    gamma_nogo = 0.7, interval = "lower"),
+               "'interval' must be NULL")
+  expect_error(criterion_predictive(c(0, 0), m_t = 10, gamma_go = 0.5,
+                                    gamma_nogo = 0.5, interval = "two-sided"),
+               "'interval' cannot be used with rule = \"joint\"",
+               fixed = TRUE)
+})

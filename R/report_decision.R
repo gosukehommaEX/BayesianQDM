@@ -5,8 +5,9 @@
 #'
 #' @return A list of blocks: the observed data, the posterior
 #'   distributions, the probabilities of the criteria compared with the
-#'   thresholds, the decision and the probabilities of the regions (two
-#'   endpoints).
+#'   thresholds (after the limits of the intervals compared with their
+#'   values, for a criterion stated by intervals), the decision and the
+#'   probabilities of the regions (two endpoints).
 #' @noRd
 report_decision <- function(x, digits) {
   design <- x$design
@@ -22,6 +23,29 @@ report_decision <- function(x, digits) {
                   vapply(gamma, report_num, character(1))), collapse = join)
   }
   met <- function(m) if (m) "met" else "not met"
+  items <- c(sprintf("Go criterion (%s): %s", met(x$met_go),
+                     compare(ev$go, x$prob_go, crit$gamma_go)),
+             sprintf("NoGo criterion (%s): %s", met(x$met_nogo),
+                     compare(ev$nogo, x$prob_nogo, crit$gamma_nogo)))
+  if (!is.null(crit$interval) && !is.null(x$limit_go)) {
+    rl <- report_limits(crit)
+    limits <- function(lab, limit, value, prob, gamma, op, not) {
+      op <- ifelse(meets_threshold(prob, rep_len(gamma, length(prob))), op,
+                   not)
+      paste(sprintf("%s is $%s %s %s$", lab,
+                    vapply(limit, report_num, character(1)), op, value),
+            collapse = join)
+    }
+    items <- c(sprintf("Go criterion (%s): %s (%s)", met(x$met_go),
+                       limits(rl$go, x$limit_go, rl$go_value, x$prob_go,
+                              crit$gamma_go, rl$go_op, rl$go_not),
+                       compare(ev$go, x$prob_go, crit$gamma_go)),
+               sprintf("NoGo criterion (%s): %s (%s)", met(x$met_nogo),
+                       limits(rl$nogo, x$limit_nogo, rl$nogo_value,
+                              x$prob_nogo, crit$gamma_nogo, rl$nogo_op,
+                              rl$nogo_not),
+                       compare(ev$nogo, x$prob_nogo, crit$gamma_nogo)))
+  }
   data <- if (is.null(x$data_c)) {
     sprintf("The observed data of the treatment group are %s.",
             report_data(x$data_t))
@@ -54,12 +78,7 @@ report_decision <- function(x, digits) {
     report_block("heading", text = "Decision for the observed data"),
     report_block("par", text = data),
     report_block("par", text = posterior),
-    report_block("list", items = c(
-      sprintf("Go criterion (%s): %s", met(x$met_go),
-              compare(ev$go, x$prob_go, crit$gamma_go)),
-      sprintf("NoGo criterion (%s): %s", met(x$met_nogo),
-              compare(ev$nogo, x$prob_nogo, crit$gamma_nogo))
-    )),
+    report_block("list", items = items),
     report_block("par", text = sprintf("The decision is %s.", x$decision))
   )
   if (!is.null(x$prob_regions)) {

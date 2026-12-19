@@ -50,3 +50,25 @@ test_that("code_criterion() gives code that recreates the criteria", {
   expect_match(code_flat(code_criterion(crits[[7]])),
                "gamma_go = 0.6, gamma_nogo = 0.6, rule = \"or\")", fixed = TRUE)
 })
+
+test_that("code_criterion() writes criteria stated by intervals", {
+  two <- criterion_posterior(0.2, 0.1, 0.6, 0.9, interval = "two-sided")
+  # The levels of the intervals, not the probability thresholds
+  expect_identical(code_flat(code_criterion(two)),
+                   paste("criterion_posterior(theta_tv = 0.2, theta_mav = 0.1,",
+                         "gamma_go = 0.6, gamma_nogo = 0.9, interval =",
+                         "\"two-sided\")"))
+  crits <- list(
+    two,
+    criterion_posterior(0.2, 0.1, 0.5, 0.8, interval = "one-sided"),
+    criterion_posterior(c(0.2, -0.1), c(0.1, 0), c(0.55, 0.7), 0.85,
+                        rule = "and", direction = c("greater", "less"),
+                        interval = "two-sided"),
+    criterion_predictive(0, m_t = 10, gamma_go = 0.9, gamma_nogo = 0.7,
+                         interval = "one-sided")
+  )
+  for (k in seq_along(crits)) {
+    code <- code_flat(code_criterion(crits[[k]]))
+    expect_identical(eval(parse(text = code)), crits[[k]], label = code)
+  }
+})

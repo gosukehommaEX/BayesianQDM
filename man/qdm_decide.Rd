@@ -28,7 +28,10 @@ probabilities for two binary endpoints, or posterior predictive
 probabilities for a time-to-event endpoint with \code{method = "MC"}),
 or \code{NULL} to use the
 current random number stream. If given, the previous state of the random
-number generator is restored on exit. Not used otherwise.}
+number generator is restored on exit. Not used otherwise. For a
+criterion stated by intervals, a seed drawn from the current stream is
+used when \code{seed} is \code{NULL}, so that the limits of the
+intervals are computed with the random numbers of the decision.}
 }
 \value{
 An object of class \code{"qdm_decision"}: a list with elements
@@ -61,6 +64,11 @@ distribution of the hazard. For a fixed control, \code{posterior_c}
 is the fixed value (named \code{value}, or \code{value1} and
 \code{value2} for two endpoints).}
 \item{design, data_t, data_c}{The arguments.}
+\item{limit_go, limit_nogo}{Only for a criterion stated by intervals:
+the limit of the interval of the Go criterion (the lower limit, or
+the upper limit for \code{direction = "less"}) and that of the NoGo
+criterion (the upper limit, or the lower limit), one per endpoint for
+two endpoints.}
 }
 }
 \description{
@@ -77,6 +85,15 @@ settings are not decided by rounding errors.
 
 The sample sizes of the observed data may differ from those of the design,
 which are used only by \code{\link{qdm_oc}} and \code{\link{qdm_calibrate}}.
+
+For a criterion stated by intervals (argument \code{interval} of
+\code{\link{criterion_posterior}} and \code{\link{criterion_predictive}}),
+the decision is the same, and the limits of the intervals that are
+compared with the thresholds are also given. Each limit is found by root
+finding on the probabilities of the criterion, computed in the same way
+as for the decision (with the same random numbers when they are Monte
+Carlo estimates), so that a criterion is met if and only if its limit is
+beyond its threshold.
 }
 \examples{
 des <- design_binary(
@@ -96,6 +113,16 @@ des2 <- design_continuous(
 )
 qdm_decide(des2, data_t = data_continuous(12, 18, 25),
            data_c = data_continuous(12, -12, 25))
+
+# The first design with the criterion stated by credible intervals
+des3 <- design_binary(
+  n_t = 12, n_c = 12,
+  prior_t = prior_beta(0.5, 0.5), prior_c = prior_beta(0.5, 0.5),
+  criterion = criterion_posterior(theta_tv = 0.2, theta_mav = 0.1,
+                                  gamma_go = 0.5, gamma_nogo = 0.8,
+                                  interval = "one-sided")
+)
+qdm_decide(des3, data_t = data_binary(12, 9), data_c = data_binary(12, 4))
 }
 \seealso{
 Other operations:

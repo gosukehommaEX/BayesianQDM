@@ -22,4 +22,7 @@ Format a decision criterion
 \examples{
 format(criterion_posterior(theta_tv = 0.2, theta_mav = 0.1,
                            gamma_go = 0.5, gamma_nogo = 0.8))
+format(criterion_posterior(theta_tv = 0.2, theta_mav = 0.1,
+                           gamma_go = 0.5, gamma_nogo = 0.8,
+                           interval = "one-sided"))
 }

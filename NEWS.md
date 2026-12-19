@@ -165,6 +165,35 @@
   the series too early), and the support of each subject starts where its
   sub-densities start. The results of the tests and of the independent
   references are unchanged.
+* `criterion_posterior()` and `criterion_predictive()` have a new argument
+  `interval` to state the criteria by credible intervals of the treatment
+  effect (prediction intervals of the future effect for a predictive
+  criterion): `NULL` (the default, the criteria stated by probabilities as
+  before), `"one-sided"` or `"two-sided"` (equal-tailed). `gamma_go` and
+  `gamma_nogo` are then the levels of the intervals of the Go and NoGo
+  criteria: Go if the lower limit of the interval of level `gamma_go` is at
+  least the target value, NoGo if the upper limit of the interval of level
+  `gamma_nogo` is at most the minimum acceptable value (the other limits for
+  `direction = "less"`). These criteria are the posterior (predictive)
+  probability criteria with the thresholds `gamma_go` and `gamma_nogo` for
+  one-sided intervals, and `(1 + gamma_go) / 2` and `(1 + gamma_nogo) / 2`
+  for two-sided intervals, so the levels are converted to these thresholds
+  and the decisions, the operating characteristics, `qdm_boundary()`,
+  `qdm_calibrate()` and `qdm_find_n()` are those of the equivalent
+  probability criteria. For two endpoints, the intervals are those of the
+  marginal distributions, so `interval` needs `rule = "and"` or `"or"`.
+  Highest posterior density intervals are not available, as they are not
+  equivalent to probability thresholds.
+* For a criterion stated by intervals, `qdm_decide()` also gives the limits
+  of the intervals (`limit_go` and `limit_nogo`), found by root finding on
+  the probabilities of the decision with its random numbers, so that a
+  criterion is met if and only if its limit is beyond its threshold.
+  `print()`, `format()`, `plot()`, `as.data.frame()`, `show_report()` and
+  `show_code()` state the criteria by the intervals and give the equivalent
+  probabilities. `qdm_calibrate()` chooses the thresholds as probability
+  thresholds (the levels of one-sided intervals); a chosen threshold of at
+  most 0.5 has no two-sided interval, so the calibrated design is then
+  stated by one-sided intervals, with a warning.
 
 # BayesianQDM 1.1.0
 

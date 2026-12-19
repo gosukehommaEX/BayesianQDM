@@ -39,3 +39,15 @@ test_that("decision_subtitle() gives each endpoint of a marginal rule", {
   ))
   expect_true(all(nchar(lines) <= 75L))
 })
+
+test_that("decision_subtitle() states the limits of the intervals", {
+  dec <- qdm_decide(with_interval(ref_design("D1")), data_binary(12, 9),
+                    data_binary(12, 4))
+  expect_identical(decision_subtitle(dec), paste(
+    paste("Go: lower limit of the one-sided 50% credible interval of theta =",
+          "0.365 (>= 0.2, met)"),
+    paste("NoGo: upper limit of the one-sided 80% credible interval of",
+          "theta = 0.505 (<= 0.1, not met)"),
+    sep = "\n"
+  ))
+})

@@ -38,3 +38,10 @@ ref_design <- function(name) {
 
 scen_c <- data.frame(pi_t = c(0.2, 0.4, 0.6, 0.8), pi_c = 0.4)
 scen_u <- data.frame(pi_t = c(0.2, 0.4, 0.6, 0.8))
+
+# A design whose criterion is stated by intervals (the thresholds are kept as
+# probability thresholds)
+with_interval <- function(design, interval = "one-sided") {
+  design$criterion$interval <- interval
+  design
+}

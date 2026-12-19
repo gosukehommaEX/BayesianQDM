@@ -511,3 +511,30 @@ test_that("qdm_calibrate() works with the control variate", {
   inner <- p > 0.05 & p < 0.95
   expect_true(all(se[inner, "prob_go"] < sqrt(p * (1 - p) / 1000)[inner]))
 })
+
+test_that("qdm_calibrate() keeps criteria stated by intervals", {
+  a <- cal_args$D1
+  cal <- qdm_calibrate(with_interval(ref_design("D1")), a$scenario_go,
+                       a$scenario_nogo, a$target_go, a$target_nogo)
+  ref <- run_cal("D1")
+  # The same thresholds, which are the levels of one-sided intervals
+  expect_identical(c(cal$gamma_go, cal$gamma_nogo),
+                   c(ref$gamma_go, ref$gamma_nogo))
+  expect_identical(cal$curve, ref$curve)
+  expect_identical(cal$design$criterion$interval, "one-sided")
+  # Two-sided intervals need thresholds above 0.5
+  two <- with_interval(ref_design("D1"), "two-sided")
+  expect_warning(
+    cal <- qdm_calibrate(two, a$scenario_go, a$scenario_nogo, a$target_go,
+                         a$target_nogo),
+    "the criterion of the calibrated design is stated by one-sided intervals"
+  )
+  expect_identical(c(cal$gamma_go, cal$gamma_nogo), c(0.7, 0.41))
+  expect_identical(cal$design$criterion$interval, "one-sided")
+  expect_silent(
+    cal <- qdm_calibrate(two, a$scenario_go, a$scenario_nogo, a$target_go,
+                         a$target_nogo, grid = c(0.6, 0.7, 0.8, 0.9))
+  )
+  expect_identical(c(cal$gamma_go, cal$gamma_nogo), c(0.7, 0.6))
+  expect_identical(cal$design$criterion$interval, "two-sided")
+})

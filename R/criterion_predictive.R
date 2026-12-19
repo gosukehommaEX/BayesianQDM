@@ -35,6 +35,23 @@
 #' \code{direction} can differ between the endpoints, and the regions are
 #' defined on the favorable side of each endpoint.
 #'
+#' With \code{interval = "one-sided"} or \code{"two-sided"}, the same
+#' criteria are stated by prediction intervals of the future treatment
+#' effect, and \code{gamma_go} and \code{gamma_nogo} are the levels of the
+#' intervals, as for \code{\link{criterion_posterior}}: the Go criterion is
+#' that the lower limit of the one-sided prediction interval of level
+#' \eqn{\gamma_{go}} is at least \eqn{\theta_{NULL}}, and the NoGo criterion
+#' is that the upper limit of the one-sided prediction interval of level
+#' \eqn{\gamma_{nogo}} is at most \eqn{\theta_{NULL}} (the other limits for
+#' \code{direction = "less"}). A two-sided level \eqn{L} is the probability
+#' threshold \eqn{(1 + L) / 2}. The criteria are evaluated through the
+#' equivalent probabilities, so the decisions and the operating
+#' characteristics do not change; \code{\link{qdm_decide}} also gives the
+#' limits of the intervals. For a binary endpoint, the future effect is
+#' discrete, and a criterion is met when its probability reaches the
+#' threshold, as without \code{interval}. For two endpoints, \code{interval}
+#' needs \code{rule = "and"} or \code{"or"}.
+#'
 #' @param theta_null Null value of the treatment effect in the future study: a
 #'   number for one endpoint or a numeric vector of length 2 for two
 #'   endpoints.
@@ -42,9 +59,12 @@
 #'   the future study (whole numbers of at least 1).
 #' @param gamma_go Probability threshold for the Go criterion, strictly
 #'   between 0 and 1. With \code{rule = "and"} or \code{"or"}, one threshold
-#'   per endpoint (a single number is used for both).
+#'   per endpoint (a single number is used for both). With \code{interval},
+#'   the level of the prediction interval of the Go criterion.
 #' @param gamma_nogo Probability threshold for the NoGo criterion, strictly
-#'   between 0 and 1, given in the same way as \code{gamma_go}.
+#'   between 0 and 1, given in the same way as \code{gamma_go}. With
+#'   \code{interval}, the level of the prediction interval of the NoGo
+#'   criterion.
 #' @param go_regions Region numbers (from 1 to 4) forming the Go region for two
 #'   endpoints with \code{rule = "joint"}. Ignored for one endpoint. The
 #'   default, region 1, requires both future effects to exceed their null
@@ -60,9 +80,18 @@
 #' @param direction \code{"greater"} (the default) if larger treatment effects
 #'   are favorable, or \code{"less"} if smaller effects are favorable. For
 #'   two endpoints, a single value for both or one value per endpoint.
+#' @param interval \code{NULL} (the default) to state the criteria by
+#'   posterior predictive probabilities, or \code{"one-sided"} or
+#'   \code{"two-sided"} to state them by prediction intervals of the future
+#'   treatment effect (see Details): \code{gamma_go} and \code{gamma_nogo} are
+#'   then the levels of the intervals. Not available for two endpoints with
+#'   \code{rule = "joint"}.
 #'
 #' @return An object of class
-#'   \code{c("qdm_criterion_predictive", "qdm_criterion")}.
+#'   \code{c("qdm_criterion_predictive", "qdm_criterion")}. With
+#'   \code{interval}, its elements \code{gamma_go} and \code{gamma_nogo} are
+#'   the equivalent probability thresholds, and the element \code{interval}
+#'   is the kind of interval.
 #'
 #' @references
 #' Yamaguchi, Y., Hu, H., Huang, Y., Han, C., Homma, G. and Wang, A.
@@ -77,12 +106,16 @@
 #' # Smaller effects are favorable
 #' criterion_predictive(theta_null = 0, m_t = 50, gamma_go = 0.9,
 #'                      gamma_nogo = 0.7, direction = "less")
+#'
+#' # The first criterion, stated by one-sided prediction intervals
+#' criterion_predictive(theta_null = 0, m_t = 50, gamma_go = 0.9,
+#'                      gamma_nogo = 0.7, interval = "one-sided")
 #' @export
 criterion_predictive <- function(theta_null, m_t, m_c = m_t, gamma_go,
                                  gamma_nogo, go_regions = 1L,
                                  nogo_regions = 4L,
                                  rule = c("joint", "and", "or"),
-                                 direction = "greater") {
+                                 direction = "greater", interval = NULL) {
   check_numeric(theta_null, "theta_null", len = NULL)
   n_endpoints <- length(theta_null)
   if (!(n_endpoints %in% c(1L, 2L))) {
@@ -96,11 +129,18 @@ criterion_predictive <- function(theta_null, m_t, m_c = m_t, gamma_go,
   given <- !missing(go_regions) || !missing(nogo_regions)
   r <- check_rule(rule, n_endpoints, gamma_go, gamma_nogo, go_regions,
                   nogo_regions, regions_given = given, n_regions = 4L)
-  structure(list(type = "predictive", n_endpoints = n_endpoints,
-                 theta_null = theta_null, m_t = as.integer(round(m_t)),
-                 m_c = as.integer(round(m_c)), gamma_go = r$gamma_go,
-                 gamma_nogo = r$gamma_nogo, go_regions = r$go,
-                 nogo_regions = r$nogo, rule = r$rule,
-                 direction = direction),
-            class = c("qdm_criterion_predictive", "qdm_criterion"))
+  interval <- check_interval(interval, n_endpoints, r$rule)
+  out <- structure(list(type = "predictive", n_endpoints = n_endpoints,
+                        theta_null = theta_null,
+                        m_t = as.integer(round(m_t)),
+                        m_c = as.integer(round(m_c)),
+                        gamma_go = interval_gamma(r$gamma_go, interval),
+                        gamma_nogo = interval_gamma(r$gamma_nogo, interval),
+                        go_regions = r$go, nogo_regions = r$nogo,
+                        rule = r$rule, direction = direction),
+                   class = c("qdm_criterion_predictive", "qdm_criterion"))
+  if (!is.null(interval)) {
+    out$interval <- interval
+  }
+  out
 }

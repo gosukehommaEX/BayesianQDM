@@ -34,10 +34,22 @@ format.qdm_calibration <- function(x, digits = 4L, ...) {
   } else {
     x$method
   }
+  # For a criterion stated by intervals, the levels of the intervals
+  levels <- character(0)
+  crit <- if (is.null(x$design)) NULL else x$design$criterion
+  if (!is.null(crit$interval)) {
+    kind <- if (crit$type == "posterior") "credible" else "prediction"
+    levels <- sprintf("  Levels of the %s %s intervals: Go %s, NoGo %s",
+                      crit$interval, kind,
+                      format_num(interval_level(x$gamma_go, crit$interval),
+                                 digits),
+                      format_num(interval_level(x$gamma_nogo,
+                                                crit$interval), digits))
+  }
   c(sprintf("Calibration of the decision thresholds (%s)", method),
     mc_se_note(list(x$design), attr(x, "se"), attr(x, "nsim")),
     describe("gamma_go  ", x$gamma_go, x$prob_go, "Go", "scenario_go",
              x$target_go),
     describe("gamma_nogo", x$gamma_nogo, x$prob_nogo, "NoGo",
-             "scenario_nogo", x$target_nogo))
+             "scenario_nogo", x$target_nogo), levels)
 }

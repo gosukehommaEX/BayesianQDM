@@ -37,7 +37,12 @@ and \code{met_nogo} for the NoGo criterion. For two endpoints with a
 marginal rule (\code{rule = "and"} or \code{"or"}), the probabilities and
 the thresholds have one column per endpoint (\code{prob_go1},
 \code{prob_go2}, \code{gamma_go1}, \code{gamma_go2}, and so on), and
-\code{met_go} and \code{met_nogo} combine the endpoints by the rule. For
+\code{met_go} and \code{met_nogo} combine the endpoints by the rule. For a
+criterion stated by intervals (see \code{\link{criterion_posterior}}),
+the limits of the intervals follow \code{met_go} and \code{met_nogo}, in
+the columns \code{limit_go} and \code{limit_nogo} (\code{limit_go1},
+\code{limit_go2} and so on for two endpoints), and \code{gamma_go} and
+\code{gamma_nogo} are the equivalent probability thresholds. For
 two endpoints, the probabilities of the regions follow, in the columns
 \code{R1} to \code{R9} (\code{R1} to \code{R4} for a predictive
 criterion; see \code{\link{qdm_regions}}).

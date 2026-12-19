@@ -89,6 +89,21 @@ report_criteria <- function(design) {
     sprintf("The criteria of the two endpoints are combined with \"%s\".",
             crit$rule))
   }
+  interval <- !is.null(crit$interval)
+  if (interval) {
+    sides <- if (crit$interval == "two-sided") {
+      "two-sided equal-tailed"
+    } else {
+      "one-sided"
+    }
+    basis <- c(basis, sprintf(
+      paste("The criteria are stated by %s %s intervals of the treatment",
+            "%s; each is equivalent to a threshold for a %s probability."),
+      sides, if (pred) "prediction" else "credible",
+      if (two) "effects" else "effect",
+      if (pred) "posterior predictive" else "posterior"
+    ))
+  }
   basis <- paste(basis, collapse = " ")
   ev <- report_events(crit)
   join <- if (two && crit$rule == "or") " or " else " and "
@@ -97,25 +112,48 @@ report_criteria <- function(design) {
     paste(sprintf("$%s \\ge %s$", e, vapply(gamma, num, character(1))),
           collapse = join)
   }
+  items <- c(paste("Go criterion:", criterion(ev$go, crit$gamma_go)),
+             paste("NoGo criterion:", criterion(ev$nogo, crit$gamma_nogo)))
+  if (interval) {
+    rl <- report_limits(crit)
+    stated <- function(lab, word, v) {
+      paste(sprintf("%s is %s $%s$", lab, word, v), collapse = join)
+    }
+    items <- c(sprintf("Go criterion: %s, that is, %s",
+                       stated(rl$go, rl$go_word, rl$go_value),
+                       criterion(ev$go, crit$gamma_go)),
+               sprintf("NoGo criterion: %s, that is, %s",
+                       stated(rl$nogo, rl$nogo_word, rl$nogo_value),
+                       criterion(ev$nogo, crit$gamma_nogo)))
+  }
   rule <- paste("The decision will be Go if only the Go criterion is met,",
                 "NoGo if only the NoGo criterion is met, and Gray if neither",
                 "is met; if both are met, the decision is called Miss.")
   # For one endpoint, the Go and NoGo regions are disjoint (their
-  # probabilities add up to at most 1, and to 1 for a predictive criterion)
+  # probabilities add up to at most 1, and to 1 for a predictive criterion).
+  # The thresholds are named gamma unless the criteria are stated by
+  # intervals.
+  sum_gt <- if (interval) {
+    "the two probability thresholds add up to more than 1"
+  } else {
+    "$\\gamma_{go} + \\gamma_{nogo} > 1$"
+  }
+  sum_le <- if (interval) {
+    "the thresholds add up to at most 1"
+  } else {
+    "$\\gamma_{go} + \\gamma_{nogo} \\le 1$"
+  }
   if (!two && crit$gamma_go + crit$gamma_nogo > 1) {
-    rule <- paste(rule, "Because $\\gamma_{go} + \\gamma_{nogo} > 1$, the",
+    rule <- paste(rule, sprintf("Because %s, the", sum_gt),
                   "two criteria cannot both be met.")
   } else if (!two && pred) {
     rule <- paste(rule, "Because the two probabilities add up to 1 and",
-                  "$\\gamma_{go} + \\gamma_{nogo} \\le 1$, a Gray decision",
+                  sprintf("%s, a Gray decision", sum_le),
                   "is not possible.")
   }
   c(list(report_block("heading", text = "Decision criteria"),
          report_block("par", text = basis)),
     if (joint) list(report_regions(crit)),
-    list(report_block("list", items = c(
-      paste("Go criterion:", criterion(ev$go, crit$gamma_go)),
-      paste("NoGo criterion:", criterion(ev$nogo, crit$gamma_nogo))
-    )),
-    report_block("par", text = rule)))
+    list(report_block("list", items = items),
+         report_block("par", text = rule)))
 }

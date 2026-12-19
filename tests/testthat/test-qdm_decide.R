@@ -339,3 +339,36 @@ test_that("qdm_decide() accepts a design specification", {
   expect_identical(spec_d1() |> qdm_decide(data_t = dt, data_c = dc),
                    qdm_decide(ref_design("D1"), data_t = dt, data_c = dc))
 })
+
+test_that("qdm_decide() gives the limits of the intervals in a pipe", {
+  dt <- data_binary(12, 9)
+  dc <- data_binary(12, 4)
+  res <- qdm_endpoint("binary") |>
+    qdm_sample_size(12, 12) |>
+    qdm_prior(prior_beta(1, 1), prior_beta(1, 1)) |>
+    qdm_criterion(criterion_posterior(0.2, 0.1, 0.5, 0.8,
+                                      interval = "one-sided")) |>
+    qdm_decide(data_t = dt, data_c = dc)
+  ref <- qdm_decide(with_interval(ref_design("D1")), dt, dc)
+  expect_identical(res$limit_go, ref$limit_go)
+  expect_identical(res$limit_nogo, ref$limit_nogo)
+  expect_identical(res$decision, "Go")
+  # The decision and the probabilities are those without intervals
+  plain <- qdm_decide(ref_design("D1"), dt, dc)
+  expect_identical(res$prob_go, plain$prob_go)
+  expect_identical(res$prob_nogo, plain$prob_nogo)
+  expect_null(plain$limit_go)
+})
+
+test_that("qdm_decide() with intervals leaves the random number stream", {
+  des <- with_interval(ref_design_cont("C5", method = "MC", nMC = 2000L))
+  d <- ref_data_cont$C5
+  set.seed(99)
+  before <- runif(1)
+  set.seed(99)
+  r1 <- qdm_decide(des, d$t, d$c, seed = 1)
+  expect_identical(runif(1), before)
+  r2 <- qdm_decide(des, d$t, d$c, seed = 1)
+  expect_identical(r1$limit_go, r2$limit_go)
+  expect_identical(r1$limit_nogo, r2$limit_nogo)
+})

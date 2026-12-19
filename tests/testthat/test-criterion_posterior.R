@@ -103,3 +103,37 @@ test_that("criterion_posterior() checks the order of the thresholds by direction
   expect_error(criterion_posterior(0.2, 0.1, 0.5, 0.5, direction = "lower"),
                "'direction' must be \"greater\" or \"less\".", fixed = TRUE)
 })
+
+test_that("criterion_posterior() stores criteria stated by intervals", {
+  expect_null(crit_post()$interval)
+  one <- criterion_posterior(0.2, 0.1, 0.5, 0.8, interval = "one-sided")
+  expect_identical(one$interval, "one-sided")
+  expect_identical(one$gamma_go, 0.5)
+  expect_identical(one$gamma_nogo, 0.8)
+  # A two-sided level L is the threshold (1 + L) / 2
+  two <- criterion_posterior(0.2, 0.1, 0.6, 0.9, interval = "two-sided")
+  expect_identical(two$interval, "two-sided")
+  expect_abs_close(two$gamma_go, 0.8, 1e-15)
+  expect_abs_close(two$gamma_nogo, 0.95, 1e-15)
+  c2 <- criterion_posterior(c(0.2, -0.1), c(0.1, 0), c(0.5, 0.6), 0.8,
+                            rule = "or", direction = c("greater", "less"),
+                            interval = "two-sided")
+  expect_abs_close(c2$gamma_go, c(0.75, 0.8), 1e-15)
+  expect_abs_close(c2$gamma_nogo, c(0.9, 0.9), 1e-15)
+  expect_identical(c2$rule, "or")
+})
+
+test_that("criterion_posterior() rejects invalid intervals", {
+  expect_error(criterion_posterior(0.2, 0.1, 0.5, 0.8, interval = "upper"),
+               "'interval' must be NULL, \"one-sided\" or \"two-sided\".",
+               fixed = TRUE)
+  expect_error(criterion_posterior(0.2, 0.1, 0.5, 0.8,
+                                   interval = c("one-sided", "two-sided")),
+               "'interval' must be NULL")
+  expect_error(criterion_posterior(0.2, 0.1, 0.5, 0.8, interval = NA),
+               "'interval' must be NULL")
+  expect_error(criterion_posterior(c(0.2, 0.15), c(0.1, 0), 0.5, 0.5,
+                                   interval = "one-sided"),
+               "'interval' cannot be used with rule = \"joint\"",
+               fixed = TRUE)
+})

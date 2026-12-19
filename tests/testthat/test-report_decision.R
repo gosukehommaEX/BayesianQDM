@@ -117,3 +117,30 @@ test_that("report_decision() describes a hypothetical control", {
   expect_match(report_decision(dec3, 3L)[[3L]][["text"]],
                "and that of $\\pi_c$ is $\\textrm{Beta}(", fixed = TRUE)
 })
+
+test_that("report_decision() gives the limits of the intervals", {
+  dec <- qdm_decide(with_interval(ref_design("D1")), data_binary(12, 9),
+                    data_binary(12, 4))
+  prob <- function(p) formatC(p, format = "f", digits = 3)
+  # Limits: Python_reference/ref_interval_limits.py (0.36497 and 0.50462)
+  expect_identical(
+    report_decision(dec, 3L)[[4L]][["items"]],
+    c(sprintf(paste("Go criterion (met): the lower limit of the one-sided",
+                    "50%% credible interval of $\\theta$ is $0.365 \\ge 0.2$",
+                    "($\\Pr(\\theta > 0.2 \\mid D) = %s \\ge 0.5$)"),
+              prob(dec$prob_go)),
+      sprintf(paste("NoGo criterion (not met): the upper limit of the",
+                    "one-sided 80%% credible interval of $\\theta$ is",
+                    "$0.5046 > 0.1$ ($\\Pr(\\theta \\le 0.1 \\mid D) = %s <",
+                    "0.8$)"), prob(dec$prob_nogo)))
+  )
+  # Marginal rule: each endpoint, joined by the rule
+  dec <- qdm_decide(with_interval(ref_design_cont2("K5")),
+                    ref_data_cont2$K5$t)
+  item <- report_decision(dec, 3L)[[4L]][["items"]][1L]
+  expect_match(item,
+               paste("^Go criterion \\(not met\\): the lower limit of the",
+                     "one-sided 60% credible interval of \\$\\\\theta_1\\$ is",
+                     "\\$[0-9.]+ < 10\\$ and the lower limit of the one-sided",
+                     "50% credible interval of \\$\\\\theta_2\\$ is"))
+})

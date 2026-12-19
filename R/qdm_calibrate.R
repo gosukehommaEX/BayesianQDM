@@ -34,6 +34,14 @@
 #' thresholds), Miss decisions (both criteria met) can occur, and a warning is
 #' given when they have positive probability.
 #'
+#' For a criterion stated by intervals (argument \code{interval} of
+#' \code{\link{criterion_posterior}} and \code{\link{criterion_predictive}}),
+#' the thresholds are the equivalent probability thresholds, which are also
+#' the levels of one-sided intervals. A two-sided interval of level
+#' \eqn{L} has the threshold \eqn{(1 + L) / 2}, so a chosen threshold of at
+#' most 0.5 has no two-sided interval: the criterion of the returned design
+#' is then stated by one-sided intervals, with a warning.
+#'
 #' @param design A design created by \code{\link{design_binary}},
 #'   \code{\link{design_continuous}}, \code{\link{design_binary2}},
 #'   \code{\link{design_continuous2}} or \code{\link{design_tte}}, or a design
@@ -203,6 +211,14 @@ qdm_calibrate <- function(design, scenario_go, scenario_nogo, target_go,
     k <- length(design$criterion$gamma_go)
     new_design$criterion$gamma_go <- rep(gamma_go, k)
     new_design$criterion$gamma_nogo <- rep(gamma_nogo, k)
+    if (identical(design$criterion$interval, "two-sided") &&
+        min(gamma_go, gamma_nogo) <= 0.5) {
+      new_design$criterion$interval <- "one-sided"
+      warning(paste("A chosen threshold is at most 0.5, which is not the",
+                    "threshold of a two-sided interval (level (1 + L) / 2);",
+                    "the criterion of the calibrated design is stated by",
+                    "one-sided intervals."), call. = FALSE)
+    }
     probs <- oc_from_sample(sample, new_design$criterion$gamma_go,
                             new_design$criterion$gamma_nogo, rule)
     oc <- cbind(data.frame(scenario = c("scenario_go", "scenario_nogo")),

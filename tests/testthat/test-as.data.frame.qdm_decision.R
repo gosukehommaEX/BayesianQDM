@@ -72,3 +72,22 @@ test_that("as.data.frame() adds the posterior parameters on request", {
   expect_error(as.data.frame(dec, posterior = NA),
                "'posterior' must be TRUE or FALSE.", fixed = TRUE)
 })
+
+test_that("as.data.frame() adds the limits of the intervals", {
+  dec <- qdm_decide(with_interval(ref_design("D1")), data_binary(12, 9),
+                    data_binary(12, 4))
+  df <- as.data.frame(dec)
+  expect_identical(names(df), c("decision", "prob_go", "gamma_go", "met_go",
+                                "limit_go", "prob_nogo", "gamma_nogo",
+                                "met_nogo", "limit_nogo"))
+  expect_identical(df$limit_go, dec$limit_go)
+  expect_identical(df$limit_nogo, dec$limit_nogo)
+  dec2 <- qdm_decide(with_interval(ref_design_cont2("K5")),
+                     ref_data_cont2$K5$t)
+  df2 <- as.data.frame(dec2)
+  expect_identical(names(df2)[1:9],
+                   c("decision", "prob_go1", "prob_go2", "gamma_go1",
+                     "gamma_go2", "met_go", "limit_go1", "limit_go2",
+                     "prob_nogo1"))
+  expect_identical(c(df2$limit_nogo1, df2$limit_nogo2), dec2$limit_nogo)
+})

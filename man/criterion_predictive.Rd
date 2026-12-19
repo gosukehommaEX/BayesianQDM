@@ -13,7 +13,8 @@ criterion_predictive(
   go_regions = 1L,
   nogo_regions = 4L,
   rule = c("joint", "and", "or"),
-  direction = "greater"
+  direction = "greater",
+  interval = NULL
 )
 }
 \arguments{
@@ -26,10 +27,13 @@ the future study (whole numbers of at least 1).}
 
 \item{gamma_go}{Probability threshold for the Go criterion, strictly
 between 0 and 1. With \code{rule = "and"} or \code{"or"}, one threshold
-per endpoint (a single number is used for both).}
+per endpoint (a single number is used for both). With \code{interval},
+the level of the prediction interval of the Go criterion.}
 
 \item{gamma_nogo}{Probability threshold for the NoGo criterion, strictly
-between 0 and 1, given in the same way as \code{gamma_go}.}
+between 0 and 1, given in the same way as \code{gamma_go}. With
+\code{interval}, the level of the prediction interval of the NoGo
+criterion.}
 
 \item{go_regions}{Region numbers (from 1 to 4) forming the Go region for two
 endpoints with \code{rule = "joint"}. Ignored for one endpoint. The
@@ -49,10 +53,20 @@ endpoint.}
 \item{direction}{\code{"greater"} (the default) if larger treatment effects
 are favorable, or \code{"less"} if smaller effects are favorable. For
 two endpoints, a single value for both or one value per endpoint.}
+
+\item{interval}{\code{NULL} (the default) to state the criteria by
+posterior predictive probabilities, or \code{"one-sided"} or
+\code{"two-sided"} to state them by prediction intervals of the future
+treatment effect (see Details): \code{gamma_go} and \code{gamma_nogo} are
+then the levels of the intervals. Not available for two endpoints with
+\code{rule = "joint"}.}
 }
 \value{
 An object of class
-\code{c("qdm_criterion_predictive", "qdm_criterion")}.
+\code{c("qdm_criterion_predictive", "qdm_criterion")}. With
+\code{interval}, its elements \code{gamma_go} and \code{gamma_nogo} are
+the equivalent probability thresholds, and the element \code{interval}
+is the kind of interval.
 }
 \description{
 Specifies a Go/NoGo decision criterion based on the posterior predictive
@@ -90,6 +104,23 @@ and \eqn{\Pr(\tilde\theta_k \le \theta_{NULLk} \mid D)} for NoGo,
 combined with AND or OR (equations 9 and 10). With two endpoints,
 \code{direction} can differ between the endpoints, and the regions are
 defined on the favorable side of each endpoint.
+
+With \code{interval = "one-sided"} or \code{"two-sided"}, the same
+criteria are stated by prediction intervals of the future treatment
+effect, and \code{gamma_go} and \code{gamma_nogo} are the levels of the
+intervals, as for \code{\link{criterion_posterior}}: the Go criterion is
+that the lower limit of the one-sided prediction interval of level
+\eqn{\gamma_{go}} is at least \eqn{\theta_{NULL}}, and the NoGo criterion
+is that the upper limit of the one-sided prediction interval of level
+\eqn{\gamma_{nogo}} is at most \eqn{\theta_{NULL}} (the other limits for
+\code{direction = "less"}). A two-sided level \eqn{L} is the probability
+threshold \eqn{(1 + L) / 2}. The criteria are evaluated through the
+equivalent probabilities, so the decisions and the operating
+characteristics do not change; \code{\link{qdm_decide}} also gives the
+limits of the intervals. For a binary endpoint, the future effect is
+discrete, and a criterion is met when its probability reaches the
+threshold, as without \code{interval}. For two endpoints, \code{interval}
+needs \code{rule = "and"} or \code{"or"}.
 }
 \examples{
 criterion_predictive(theta_null = 0, m_t = 50, gamma_go = 0.9,
@@ -98,6 +129,10 @@ criterion_predictive(theta_null = 0, m_t = 50, gamma_go = 0.9,
 # Smaller effects are favorable
 criterion_predictive(theta_null = 0, m_t = 50, gamma_go = 0.9,
                      gamma_nogo = 0.7, direction = "less")
+
+# The first criterion, stated by one-sided prediction intervals
+criterion_predictive(theta_null = 0, m_t = 50, gamma_go = 0.9,
+                     gamma_nogo = 0.7, interval = "one-sided")
 }
 \references{
 Yamaguchi, Y., Hu, H., Huang, Y., Han, C., Homma, G. and Wang, A.

@@ -4,7 +4,8 @@
 #'
 #' @return A call from \code{code_node()} of \code{criterion_posterior()} or
 #'   \code{criterion_predictive()}, without the arguments equal to their
-#'   defaults.
+#'   defaults. For a criterion stated by intervals, the thresholds are written
+#'   as the levels of the intervals, with the argument \code{interval}.
 #' @noRd
 code_criterion <- function(x) {
   two <- x$n_endpoints == 2L
@@ -33,8 +34,9 @@ code_criterion <- function(x) {
     }
     nogo_default <- 4L
   }
-  args$gamma_go <- code_num(gamma(x$gamma_go))
-  args$gamma_nogo <- code_num(gamma(x$gamma_nogo))
+  args$gamma_go <- code_num(gamma(interval_level(x$gamma_go, x$interval)))
+  args$gamma_nogo <- code_num(gamma(interval_level(x$gamma_nogo,
+                                                   x$interval)))
   if (two && x$rule == "joint") {
     if (!identical(x$go_regions, 1L)) {
       args$go_regions <- regions(x$go_regions)
@@ -53,6 +55,9 @@ code_criterion <- function(x) {
       x$direction
     }
     args$direction <- code_value(direction)
+  }
+  if (!is.null(x$interval)) {
+    args$interval <- code_value(x$interval)
   }
   code_node(fun, args)
 }

@@ -30,7 +30,27 @@ format.qdm_decision <- function(x, digits = 4L, ...) {
               vapply(gamma, num, ""),
               vapply(meets_threshold(prob, gamma), met, "")))
   }
-  out <- c(sprintf("Decision: %s", x$decision),
+  out <- sprintf("Decision: %s", x$decision)
+  if (!is.null(crit$interval) && !is.null(x$limit_go)) {
+    # The limits of the intervals, then the equivalent probabilities
+    il <- interval_labels(crit, digits)
+    limit <- function(name, lab, value, bound, prob, gamma, met_all) {
+      if (length(value) == 1L) {
+        return(sprintf("  %s %s = %s (%s, %s)", name, lab, num(value), bound,
+                       met(met_all)))
+      }
+      c(sprintf("  %s %s (rule \"%s\")", name, met(met_all), crit$rule),
+        sprintf("    %s = %s (%s, %s)", lab, vapply(value, num, ""), bound,
+                vapply(meets_threshold(prob, gamma), met, "")))
+    }
+    out <- c(out,
+             limit("Go:  ", il$go, x$limit_go, il$go_bound, x$prob_go,
+                   crit$gamma_go, x$met_go),
+             limit("NoGo:", il$nogo, x$limit_nogo, il$nogo_bound,
+                   x$prob_nogo, crit$gamma_nogo, x$met_nogo),
+             "Equivalent probabilities")
+  }
+  out <- c(out,
            describe("Go:  ", labels$go, x$prob_go, crit$gamma_go, x$met_go),
            describe("NoGo:", labels$nogo, x$prob_nogo, crit$gamma_nogo,
                     x$met_nogo))
