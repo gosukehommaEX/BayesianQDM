@@ -15,8 +15,11 @@
   label_size = NULL,
   base_size = 11,
   legend_position = "bottom",
+  type = NULL,
   overlay = FALSE,
   cell_values = TRUE,
+  percent = FALSE,
+  horizontal = TRUE,
   ...
 )
 }
@@ -45,18 +48,34 @@ which sets the size of the axis labels, tick labels, legend and caption.}
 default), \code{"top"}, \code{"left"}, \code{"right"} or \code{"none"}.
 To place the legend inside the plot, add \code{ggplot2::theme()}.}
 
-\item{overlay}{Two endpoints only: \code{FALSE} (the default) for one
-heat map per decision, or \code{TRUE} for a single heat map of the
-decision with the highest probability in each cell.}
+\item{type}{Type of the plot: \code{NULL} (the default) for the curves of
+one endpoint and the heat maps per decision of two endpoints,
+\code{"curves"} (one endpoint), \code{"heatmap"} or \code{"overlay"}
+(two endpoints), or \code{"bars"} (one or two endpoints).}
 
-\item{cell_values}{Two endpoints only: \code{TRUE} (the default) to write
-the probabilities in the cells of the heat maps (with
-\code{overlay = TRUE}, the probability of the decision shown), or
-\code{FALSE} to leave them out. Scenarios that are not evaluable are
-marked "NE" in either case. The probabilities are rounded to two
-decimals, so a probability just below a step of the overlay (for
-example 0.499) is written as the value of the step (0.50) in a cell of
-the lower step.}
+\item{overlay}{Two endpoints only: \code{TRUE} is the same as
+\code{type = "overlay"} (the argument of version 1.0.0, kept for
+compatibility); \code{FALSE} (the default) leaves the type of the plot
+to \code{type}.}
+
+\item{cell_values}{Heat maps and bar charts only: \code{TRUE} (the
+default) to write the probabilities in the cells of the heat maps (with
+\code{type = "overlay"}, the probability of the decision shown) or at
+the ends of the bars, or \code{FALSE} to leave them out. Scenarios that
+are not evaluable are marked "NE" in either case. The probabilities are
+rounded to two decimals, so a probability just below a step of the
+overlay (for example 0.499) is written as the value of the step (0.50)
+in a cell of the lower step.}
+
+\item{percent}{Bar charts only: \code{TRUE} to draw the probabilities as
+percentages (from 0 to 100, written with one decimal), or \code{FALSE}
+(the default) as probabilities (from 0 to 1, written with two
+decimals).}
+
+\item{horizontal}{Bar charts only: \code{TRUE} (the default) for
+horizontal bars, with the decisions on the vertical axis of each panel,
+or \code{FALSE} for vertical bars, with the decisions on the horizontal
+axis.}
 
 \item{...}{Not used; arguments given here are ignored with a warning.}
 }
@@ -85,22 +104,37 @@ with the same effect (for example, with several standard deviations or
 control parameters) are plotted separately.
 }
 \details{
-For two endpoints, the plot has one heat map per decision, with the true
-treatment effects of the two endpoints (or the true parameters of the
-treatment group without a concurrent control group) on the axes and the
-probability of the decision in each cell; scenarios that are not evaluable
-are marked "NE". The scenarios must have distinct values on the axes, so
-scenarios with several correlations (or several parameters of the control
-group) are plotted separately. Each panel is shaded from white
-(probability 0) to the color of its decision (probability 1); the heat maps
-have no legend. With \code{overlay = TRUE}, a single heat map is drawn
-instead: each cell has the color of the decision with the highest
+For two endpoints, the plot has by default one heat map per decision,
+with the true treatment effects of the two endpoints (or the true
+parameters of the treatment group without a concurrent control group) on
+the axes and the probability of the decision in each cell; scenarios that
+are not evaluable are marked "NE". The scenarios must have distinct values
+on the axes, so scenarios with several correlations (or several
+parameters of the control group) are plotted separately. Each panel is
+shaded from white (probability 0) to the color of its decision
+(probability 1); the heat maps have no legend. With
+\code{type = "overlay"} (or \code{overlay = TRUE}), a single heat map is
+drawn instead: each cell has the color of the decision with the highest
 probability (Go, Gray or NoGo, or Miss if it occurs; ties go to the first
 in this order), shaded in five steps of that probability (below 0.5, 0.5
 to 0.6, 0.6 to 0.7, 0.7 to 0.8, and 0.8 or more), with legends for the
 decisions and the steps (shown in gray whatever the colors of the
 decisions), as in the heat maps of Yamaguchi et al. (submitted,
 Figure 2).
+
+With \code{type = "bars"}, each scenario has a panel with a horizontal
+bar for the probability of each decision (Go, Gray and NoGo from the top,
+and Miss if it has positive probability), in the colors of the decisions
+and with the probability written at the end of the bar;
+\code{percent = TRUE} gives percentages instead, and
+\code{horizontal = FALSE} vertical bars (Go, Gray and NoGo from the
+left). For two endpoints, the panels are arranged by the values on the
+axes of the heat maps, endpoint 1 in the columns and endpoint 2 in the
+rows (the largest value at the top, as in the heat maps), and scenarios
+that are not evaluable are marked "NE"; the scenarios must have distinct
+values, as for the heat maps. For one endpoint, the panels are arranged
+in increasing order of the value on the horizontal axis of the curves.
+The bar charts have no legend.
 
 The plot is a \code{ggplot} object, so it can be changed further by adding
 \pkg{ggplot2} functions, for example \code{ggplot2::labs()} for the title
@@ -143,6 +177,12 @@ oc2 <- qdm_oc(des2, data.frame(pi_t1 = 0.2 + eff$theta1,
 plot(oc2)
 plot(oc2, overlay = TRUE)
 plot(oc2, overlay = TRUE, cell_values = FALSE)
+
+# Bar charts: one panel per scenario with the probabilities of the
+# decisions
+plot(oc2, type = "bars")
+plot(oc2, type = "bars", percent = TRUE, horizontal = FALSE)
+plot(oc, type = "bars")
 }
 \references{
 Yamaguchi, Y., Hu, H., Huang, Y., Han, C., Homma, G. and Wang, A.

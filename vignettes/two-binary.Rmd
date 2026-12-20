@@ -268,6 +268,9 @@ plot(oc_wide, overlay = TRUE)
 plot(oc_wide, overlay = TRUE, cell_values = FALSE)
 ```
 
+`type = "bars"` draws bar charts of the probabilities instead, with one
+panel per scenario (see `vignette("two-continuous")`).
+
 The decision boundaries of `qdm_boundary()` (see `vignette("single-binary")`)
 are not available for two binary endpoints, because the decision depends on
 the four cell counts of the treatment group and cannot be shown on two axes.

@@ -195,6 +195,19 @@ scen_wide <- data.frame(mu_t1 = -10 + eff_wide$theta1,
 plot(qdm_oc(des, scen_wide, nsim = 1000, seed = 1), overlay = TRUE)
 ```
 
+`type = "bars"` draws the probabilities of the decisions as bars, with one
+panel per scenario: the effect on endpoint 1 in the columns and the effect
+on endpoint 2 in the rows, with the largest effect at the top as in the
+heat maps. `percent = TRUE` writes percentages instead of probabilities,
+and `horizontal = FALSE` draws vertical bars. Scenarios with different
+correlations are drawn in separate plots, one call of `qdm_oc()` and
+`plot()` for each correlation.
+
+```{r oc-bars, fig.height = 5, fig.alt = c("Bar charts of the probabilities of the decisions, with one panel per scenario of the true effects on the two endpoints", "The same bar charts with percentages and vertical bars")}
+plot(oc, type = "bars")
+plot(oc, type = "bars", percent = TRUE, horizontal = FALSE)
+```
+
 ## Decision boundary
 
 For each observed treatment mean of endpoint 1, `qdm_boundary()` gives the

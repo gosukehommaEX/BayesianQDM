@@ -194,6 +194,19 @@
   thresholds (the levels of one-sided intervals); a chosen threshold of at
   most 0.5 has no two-sided interval, so the calibrated design is then
   stated by one-sided intervals, with a warning.
+* `plot()` of operating characteristics has a new argument `type` to choose
+  the plot: `NULL` (the default: the curves of one endpoint and the heat
+  maps per decision of two endpoints, as before), `"curves"`, `"heatmap"`,
+  `"overlay"` (the same as `overlay = TRUE`, which is kept) or `"bars"`.
+  With `type = "bars"`, each scenario has a panel with a bar for the
+  probability of each decision, written at the end of the bar unless
+  `cell_values = FALSE`; for two endpoints, the panels are arranged by the
+  effects on endpoint 1 in the columns and on endpoint 2 in the rows, as in
+  the heat maps, and for one endpoint in increasing order of the effect.
+  With the new arguments `percent = TRUE` and `horizontal = FALSE`, the
+  bars show percentages and are drawn vertically. `overlay = TRUE` and
+  `cell_values = FALSE` with the curves of one endpoint give new error
+  messages that name the types of plot.
 
 # BayesianQDM 1.1.0
 

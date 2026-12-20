@@ -123,9 +123,54 @@ test_that("plot.qdm_oc() checks the arguments of the heat maps", {
                "'cell_values' must be TRUE or FALSE.")
   oc1 <- qdm_oc(ref_design("D8"), scen_u)
   expect_error(plot(oc1, overlay = TRUE),
-               "'overlay' and 'cell_values' apply only to the heat maps of")
+               "'overlay = TRUE' are available only for two endpoints",
+               fixed = TRUE)
   expect_error(plot(oc1, cell_values = FALSE),
-               "'overlay' and 'cell_values' apply only to the heat maps of")
+               "'cell_values' applies only to the heat maps and the bar",
+               fixed = TRUE)
+  expect_error(plot(oc1, type = "pie"), "'type' must be NULL or one of",
+               fixed = TRUE)
+  expect_error(plot(oc, type = "curves"),
+               "'type = \"curves\"' is available only for one endpoint",
+               fixed = TRUE)
+})
+
+test_that("plot.qdm_oc() chooses the plot with type", {
+  oc <- qdm_oc(ref_design_bin2("B2"), scen_bin2)
+  # Layer data of the built plot, without the plot environment
+  built <- function(p) ggplot2::ggplot_build(p)$data
+  expect_identical(built(plot(oc, type = "heatmap")), built(plot(oc)))
+  expect_identical(built(plot(oc, type = "overlay")),
+                   built(plot(oc, overlay = TRUE)))
+  expect_identical(built(plot(oc, type = "overlay", overlay = TRUE)),
+                   built(plot(oc, overlay = TRUE)))
+  cols <- decision_colors(col_go = "#658D1B", col_nogo = "#D91E49",
+                          col_gray = "#939597", col_miss = "#E69F00")
+  bars <- plot(oc, type = "bars", cell_values = FALSE)
+  expect_identical(built(bars),
+                   built(plot_oc_bars(oc, ref_design_bin2("B2"), cols,
+                                      plot_style(), cell_values = FALSE)))
+  expect_error(plot(oc, type = "bars", overlay = TRUE),
+               "cannot be combined with 'type = \"bars\"'", fixed = TRUE)
+  # Percentages and vertical bars
+  bars2 <- plot(oc, type = "bars", percent = TRUE, horizontal = FALSE)
+  expect_identical(built(bars2),
+                   built(plot_oc_bars(oc, ref_design_bin2("B2"), cols,
+                                      plot_style(), percent = TRUE,
+                                      horizontal = FALSE)))
+  msg <- "'percent' and 'horizontal' apply only to the bar charts"
+  expect_error(plot(oc, percent = TRUE), msg, fixed = TRUE)
+  expect_error(plot(oc, type = "overlay", horizontal = FALSE), msg,
+               fixed = TRUE)
+  expect_error(plot(oc, type = "bars", percent = NA),
+               "'percent' must be TRUE or FALSE.", fixed = TRUE)
+  expect_error(plot(oc, type = "bars", horizontal = "no"),
+               "'horizontal' must be TRUE or FALSE.", fixed = TRUE)
+  # One endpoint: curves by default, or bars
+  oc1 <- qdm_oc(ref_design("D1"), scen_c)
+  expect_identical(built(plot(oc1, type = "curves")), built(plot(oc1)))
+  expect_identical(nrow(built(plot(oc1, type = "bars"))[[1]]),
+                   3L * nrow(scen_c))
 })
 
 test_that("plot.qdm_oc() draws heat maps for two continuous endpoints", {
