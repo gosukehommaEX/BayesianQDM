@@ -70,7 +70,7 @@ BayesianQDM), Go / NoGo / Gray:
 
 | Source | Checks | PASS | EXPLAINED | FAIL | INFO | Largest difference (except INFO) |
 |---|---|---|---|---|---|---|
-| Yamaguchi, Homma, Takeda and Maruo (submitted), Section 5.2 | 4 | 4 | 0 | 0 | 0 | 0.0000 |
+| Yamaguchi, Homma, Takeda and Maruo (2026), Section 5.2 | 4 | 4 | 0 | 0 | 0 | 0.0000 |
 | Huang et al. (submitted), Table 3 | 27 | 22 | 5 | 0 | 0 | 0.0057 |
 | Kang et al. (2026), Table 4 | 12 | 0 | 0 | 0 | 12 | - |
 
