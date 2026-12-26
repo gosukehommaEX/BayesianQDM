@@ -324,7 +324,7 @@ shows how to translate code written for version 0.1.0.
 * `inst/validation/` contains scripts that compare the package with
   published and submitted results (Kang et al., 2026; Huang, Talukder, Han
   and Kuan, 2019; Huang et al., submitted; Yamaguchi, Homma, Takeda and
-  Maruo, submitted; Yamaguchi et al., submitted), and
+  Maruo, 2026; Yamaguchi et al., submitted), and
   `inst/validation/results/summary.md` reports the comparisons, with a
   registered reason for every difference beyond rounding, including the
   results that are not reproduced.

@@ -147,7 +147,7 @@ test_that("qdm_decide() matches the references for continuous designs", {
   }
 })
 
-test_that("qdm_decide() reproduces Yamaguchi et al. (submitted), Section 5.2", {
+test_that("qdm_decide() reproduces Yamaguchi et al. (2026), Section 5.2", {
   # Glaucoma example: P(Delta < 0 | data) = 0.9949 and
   # P(Delta <= -2 | data) = 0.7011 (four decimals) with vague priors
   des <- design_continuous(36, 31, prior_vague(), prior_vague(),

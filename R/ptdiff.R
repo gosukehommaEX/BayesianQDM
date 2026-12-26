@@ -21,7 +21,7 @@
 #'     \eqn{10^{-9}} to \eqn{10^3} and degrees of freedom from 0.5 to
 #'     \code{Inf}.}
 #'   \item{\code{"MM"}}{The moment-matching approximation of Yamaguchi,
-#'     Homma, Takeda and Maruo (submitted, Theorem 1), which replaces the
+#'     Homma, Takeda and Maruo (2026, Theorem 1), which replaces the
 #'     difference by a single t
 #'     distribution with matched second and fourth moments. It requires
 #'     \eqn{\nu_t > 4} and \eqn{\nu_c > 4}, is evaluated in closed form, and is
@@ -48,9 +48,10 @@
 #'   the common length.
 #'
 #' @references
-#' Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (submitted).
+#' Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (2026).
 #' Moment-matching approximation for t-differences in clinical trials with
-#' continuous endpoints.
+#' continuous endpoints. \emph{Journal of Applied Statistics}.
+#' \doi{10.1080/02664763.2026.2779812}
 #'
 #' @family distributions
 #' @examples

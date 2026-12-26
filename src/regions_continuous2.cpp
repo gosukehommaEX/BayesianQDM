@@ -13,7 +13,7 @@
 //
 // Two methods are provided:
 // - moment matching: theta is approximated by a bivariate t distribution
-//   with the moments of Yamaguchi et al. (submitted, Moment_matching
+//   with the moments of Yamaguchi et al. (2026, Moment_matching
 //   article, Theorem 3), and the probabilities of the regions are obtained
 //   from its distribution function, computed for real degrees of freedom by
 //   Gauss-Legendre quadrature (see bvt_cdf());
@@ -201,7 +201,7 @@ void mask_coefficients(int mask, double coef[4][4]) {
   }
 }
 
-// Moment matching (Yamaguchi, Homma, Takeda and Maruo, submitted, Theorem 3
+// Moment matching (Yamaguchi, Homma, Takeda and Maruo, 2026, Theorem 3
 // with dimension 2): the difference of independent bivariate t variables
 // with n1 and n2 degrees of freedom and scale matrices v1 and v2 (elements
 // V11, V12, V22) is approximated by a bivariate t distribution with nu

@@ -1,5 +1,5 @@
 # Validation against the glaucoma example of Yamaguchi, Homma, Takeda and
-# Maruo (submitted), "Moment-matching approximation for t-differences in
+# Maruo (2026), "Moment-matching approximation for t-differences in
 # clinical trials with continuous endpoints", Section 5.2: treatment
 # n = 36, mean -5.2, variance 15.62; control n = 31, mean -2.7, variance
 # 13.28; vague priors. Published: P(Delta < 0 | data) = 0.9949 and
@@ -17,7 +17,7 @@ validate_yamaguchi_glaucoma <- function() {
                              method = method)
     res <- qdm_decide(des, data_continuous(36, -5.2, sqrt(15.62)),
                       data_continuous(31, -2.7, sqrt(13.28)))
-    study <- "Yamaguchi, Homma, Takeda and Maruo (submitted), Section 5.2"
+    study <- "Yamaguchi, Homma, Takeda and Maruo (2026), Section 5.2"
     rows <- c(rows, list(
       number_row(study, "P(Delta < 0 | data)", "glaucoma example", method,
                  0.9949, 1 - res$prob_go, 4),

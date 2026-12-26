@@ -53,7 +53,7 @@ with one of three methods (argument `method` of `design_continuous()`):
 - `"NI"` (the default): numerical integration over the whole real line,
   exact up to a small numerical error;
 - `"MM"`: the moment-matching approximation of the difference by a single t
-  distribution (Yamaguchi, Homma, Takeda and Maruo, submitted), which
+  distribution (Yamaguchi, Homma, Takeda and Maruo, 2026), which
   requires more than 4
   degrees of freedom in both groups;
 - `"MC"`: Monte Carlo simulation with `nMC` draws.
@@ -300,6 +300,7 @@ decision-making framework in cell and gene therapy development for rare
 diseases. *Journal of Biopharmaceutical Statistics*.
 <https://doi.org/10.1080/10543406.2026.2655410>
 
-Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (submitted).
+Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (2026).
 Moment-matching approximation for t-differences in clinical trials with
-continuous endpoints.
+continuous endpoints. *Journal of Applied Statistics*.
+<https://doi.org/10.1080/02664763.2026.2779812>

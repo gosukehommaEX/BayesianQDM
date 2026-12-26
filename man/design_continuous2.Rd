@@ -121,7 +121,7 @@ The probabilities of the regions are computed by one of two methods:
 \item{\code{"MM"}}{moment-matching approximation: the effect is
 approximated by a bivariate t distribution with the same mean,
 covariance matrix and radial fourth moment (Yamaguchi, Homma, Takeda
-and Maruo, submitted, Theorem 3), whose rectangle
+and Maruo, 2026, Theorem 3), whose rectangle
 probabilities are computed by numerical integration, also for
 non-integer degrees of freedom. It requires more than 4 degrees of
 freedom for both groups and is the fastest method.}
@@ -183,9 +183,10 @@ Yamaguchi, Y., Hu, H., Huang, Y., Han, C., Homma, G. and Wang, A.
 (submitted). Bivariate Bayesian quantitative decision-making for two
 endpoints in rare disease drug development.
 
-Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (submitted).
+Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (2026).
 Moment-matching approximation for t-differences in clinical trials with
-continuous endpoints.
+continuous endpoints. \emph{Journal of Applied Statistics}.
+\doi{10.1080/02664763.2026.2779812}
 }
 \seealso{
 Other designs:

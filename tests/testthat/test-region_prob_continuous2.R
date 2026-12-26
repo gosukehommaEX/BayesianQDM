@@ -1,5 +1,5 @@
 # References: Python_reference/ref_continuous2_qdm.py, section C (moment
-# matching: Theorem 3 of Yamaguchi, Homma, Takeda and Maruo (submitted) with
+# matching: Theorem 3 of Yamaguchi, Homma, Takeda and Maruo (2026) with
 # rectangle probabilities of the bivariate t distribution by adaptive
 # quadrature;
 # exact probabilities by Monte Carlo simulation with 2e7 draws). Regions

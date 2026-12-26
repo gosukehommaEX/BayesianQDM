@@ -2,7 +2,7 @@
 #'
 #' Approximates \eqn{\Pr(T_t - T_c > q)} by a single scaled t distribution
 #' whose second and fourth moments match those of the difference (Yamaguchi et
-#' al., submitted, Theorem 1). The matched degrees of freedom are
+#' al., 2026, Theorem 1). The matched degrees of freedom are
 #' \deqn{\nu^* = 4 + \frac{(v_t + v_c)^2}{v_t^2 / (\nu_t - 4) +
 #'   v_c^2 / (\nu_c - 4)},}
 #' where \eqn{v_k = s_k^2 \nu_k / (\nu_k - 2)} is the variance of group

@@ -314,7 +314,7 @@ final design.
 The scripts in the folder `validation` of the installed package compare
 BayesianQDM with published and submitted results (Kang et al., 2026; Huang,
 Talukder, Han and Kuan, 2019; Huang et al., submitted; Yamaguchi, Homma,
-Takeda and Maruo, submitted; Yamaguchi et al., submitted). The file
+Takeda and Maruo, 2026; Yamaguchi et al., submitted). The file
 `results/summary.md` in that folder reports the comparisons, with a
 registered reason for every difference beyond rounding:
 
@@ -352,9 +352,10 @@ decision-making framework in cell and gene therapy development for rare
 diseases. *Journal of Biopharmaceutical Statistics*.
 <https://doi.org/10.1080/10543406.2026.2655410>
 
-Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (submitted).
+Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (2026).
 Moment-matching approximation for t-differences in clinical trials with
-continuous endpoints.
+continuous endpoints. *Journal of Applied Statistics*.
+<https://doi.org/10.1080/02664763.2026.2779812>
 
 Yamaguchi, Y., Hu, H., Huang, Y., Han, C., Homma, G. and Wang, A.
 (submitted). Bivariate Bayesian quantitative decision-making for two

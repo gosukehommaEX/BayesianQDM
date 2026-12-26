@@ -49,7 +49,7 @@ the probabilities of the regions are computed by one of two methods
 
 - `"MM"` (the default): the difference of the two bivariate t
   distributions is approximated by a bivariate t distribution with matched
-  moments (Yamaguchi, Homma, Takeda and Maruo, submitted, Theorem 3), whose
+  moments (Yamaguchi, Homma, Takeda and Maruo, 2026, Theorem 3), whose
   rectangle probabilities are computed by numerical integration, also for
   non-integer degrees of freedom; it requires more than 4 degrees of
   freedom in both groups;
@@ -268,9 +268,10 @@ decisions are impossible because the thresholds add up to more than 1.
 
 ## References
 
-Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (submitted).
+Yamaguchi, Y., Homma, G., Takeda, K. and Maruo, K. (2026).
 Moment-matching approximation for t-differences in clinical trials with
-continuous endpoints.
+continuous endpoints. *Journal of Applied Statistics*.
+<https://doi.org/10.1080/02664763.2026.2779812>
 
 Yamaguchi, Y., Hu, H., Huang, Y., Han, C., Homma, G. and Wang, A.
 (submitted). Bivariate Bayesian quantitative decision-making for two
